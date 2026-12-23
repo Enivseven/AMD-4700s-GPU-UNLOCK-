@@ -1,0 +1,175 @@
+=== TARGET 902 ===
+write_rc=0
+[  313.389765] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900 target=902 phase=before cntl=0x1 gpm=0xb40016 smu_safe=0x0 pg=0x800000 dyn_stat=0xffffffff dyn_req=0xffffffff wgp_stat=0x0 lb_cntl=0x0 lb_init=0xffffffff lb_aon=0x1 pg_aon=0x3 max_pg=0xa auto_pg=0x0 lb_wgp_stat=0x0
+[  313.390490] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900sa target=902 phase=before se=0 sa=0 cc=0xffe00000 user=0x0 spi_static=0xffff pg_aon=0x3
+[  313.390865] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900sa target=902 phase=before se=0 sa=1 cc=0xffe00000 user=0x0 spi_static=0xffff pg_aon=0x3
+[  313.391576] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900sa target=902 phase=before se=1 sa=0 cc=0xffe00000 user=0x0 spi_static=0xffff pg_aon=0x3
+[  313.392219] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900sa target=902 phase=before se=1 sa=1 cc=0xffe00000 user=0x0 spi_static=0xffff pg_aon=0x3
+[  313.392566] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900 target=902 write pg_cntl 0x800000 -> 0x800008
+[  313.427021] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900 target=902 phase=after cntl=0x1 gpm=0xb40016 smu_safe=0x0 pg=0x800008 dyn_stat=0xffffffff dyn_req=0xffffffff wgp_stat=0x0 lb_cntl=0x0 lb_init=0xffffffff lb_aon=0x1f pg_aon=0x1f max_pg=0x14 auto_pg=0x0 lb_wgp_stat=0x0
+[  313.427883] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900sa target=902 phase=after se=0 sa=0 cc=0xffe00000 user=0x0 spi_static=0x1f pg_aon=0x1f
+[  313.428643] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900sa target=902 phase=after se=0 sa=1 cc=0xffe00000 user=0x0 spi_static=0x1f pg_aon=0x1f
+[  313.429272] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900sa target=902 phase=after se=1 sa=0 cc=0xffe00000 user=0x0 spi_static=0x1f pg_aon=0x1f
+[  313.429866] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900sa target=902 phase=after se=1 sa=1 cc=0xffe00000 user=0x0 spi_static=0x1f pg_aon=0x1f
+=== TARGET 62 ===
+write_rc=0
+[  313.680011] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: bound122 begin target=62 seq=9 wide=1
+[  313.682415] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=0 se=0 sa=0 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  313.682627] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=0 se=0 sa=1 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  313.682838] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=0 se=1 sa=0 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  313.683050] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=0 se=1 sa=1 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  313.683262] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi125 trial=0 active=0x0/0x0/0x0/0x0 count0=0x0/0x0/0x0/0x0
+[  313.683476] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc125 trial=0 lb=0x0 pending=0x0 init=0xffffffff always=0x1f aon=0x1f max_pg=0x14 stat=0x0
+[  313.683898] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 gates trial=0 pg=0x800008 mgcg=0xffffffff index=0x0 spi_static=0x1f/0x1f/0x1f/0x1f
+[  313.684336] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: pair129 target=62 se=1 mask=0x3
+[  313.684980] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sched119 trial=1 start=9 emitted=11 completed=11 status=1 mapping=10 verified=1 vmid=7
+[  313.685411] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=62 variant=0 bit_index=20 entry=0x40000400 pairs=0 value=0xcafedead id=0x0 se=0 sa=0 wgp=0 simd=0 wrong=0 outside=0 guard_changes=0 completed=11 rc=0
+[  313.687318] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=1 se=0 sa=0 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  313.687524] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=1 se=0 sa=1 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  313.687727] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=1 se=1 sa=0 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  313.687937] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=1 se=1 sa=1 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  313.688156] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi125 trial=1 active=0x0/0x0/0x0/0x0 count0=0x0/0x0/0x0/0x0
+[  313.688361] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc125 trial=1 lb=0x0 pending=0x0 init=0xffffffff always=0x1f aon=0x1f max_pg=0x14 stat=0x0
+[  313.688768] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 gates trial=1 pg=0x800008 mgcg=0xffffffff index=0x0 spi_static=0x1f/0x1f/0x1f/0x1f
+[  313.688977] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 status trial=1 rc=0 cpc=0x0 grbm=0xa0003028 se0=0x6 se1=0x6 spi_wf=0x0
+[  313.689199] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sched119 job_id_count=0 credits=0 rc=0
+[  313.689409] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: bound122 end target=62 seq=11 rc=0
+=== TARGET 64 ===
+write_rc=0
+[  313.935010] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: bound122 begin target=64 seq=11 wide=1
+[  313.937354] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=0 se=0 sa=0 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  313.937565] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=0 se=0 sa=1 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  313.937776] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=0 se=1 sa=0 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  313.937987] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=0 se=1 sa=1 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  313.938208] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi125 trial=0 active=0x0/0x0/0x0/0x0 count0=0x0/0x0/0x0/0x0
+[  313.938412] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc125 trial=0 lb=0x0 pending=0x0 init=0xffffffff always=0x1f aon=0x1f max_pg=0x14 stat=0x0
+[  313.938823] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 gates trial=0 pg=0x800008 mgcg=0xffffffff index=0x0 spi_static=0x1f/0x1f/0x1f/0x1f
+[  313.939246] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: pair129 target=64 se=1 mask=0xc
+[  313.939667] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sched119 trial=1 start=11 emitted=13 completed=13 status=1 mapping=12 verified=1 vmid=7
+[  313.940094] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=64 variant=0 bit_index=22 entry=0x40000400 pairs=0 value=0xcafedead id=0x0 se=0 sa=0 wgp=0 simd=0 wrong=0 outside=0 guard_changes=0 completed=13 rc=0
+[  313.941967] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=1 se=0 sa=0 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  313.942179] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=1 se=0 sa=1 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  313.942386] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=1 se=1 sa=0 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  313.942591] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=1 se=1 sa=1 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  313.942793] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi125 trial=1 active=0x0/0x0/0x0/0x0 count0=0x0/0x0/0x0/0x0
+[  313.943009] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc125 trial=1 lb=0x0 pending=0x0 init=0xffffffff always=0x1f aon=0x1f max_pg=0x14 stat=0x0
+[  313.943425] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 gates trial=1 pg=0x800008 mgcg=0xffffffff index=0x0 spi_static=0x1f/0x1f/0x1f/0x1f
+[  313.943631] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 status trial=1 rc=0 cpc=0x0 grbm=0xa0003028 se0=0x6 se1=0x6 spi_wf=0x0
+[  313.943837] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sched119 job_id_count=0 credits=0 rc=0
+[  313.944049] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: bound122 end target=64 seq=13 rc=0
+=== TARGET 144 ===
+write_rc=0
+[  314.191010] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: bound122 begin target=144 seq=13 wide=1
+[  314.193733] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=0 se=0 sa=0 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.193944] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=0 se=0 sa=1 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.194166] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=0 se=1 sa=0 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.194367] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=0 se=1 sa=1 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.194570] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi125 trial=0 active=0x0/0x0/0x0/0x0 count0=0x0/0x0/0x0/0x0
+[  314.194774] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc125 trial=0 lb=0x0 pending=0x0 init=0xffffffff always=0x1f aon=0x1f max_pg=0x14 stat=0x0
+[  314.195198] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 gates trial=0 pg=0x800008 mgcg=0xffffffff index=0x0 spi_static=0x1f/0x1f/0x1f/0x1f
+[  314.195610] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: pair129 target=144 se=1 mask=0xc
+[  314.196030] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sched119 trial=1 start=13 emitted=15 completed=15 status=1 mapping=14 verified=1 vmid=7
+[  314.196447] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=144 variant=2 bit_index=22 entry=0x40000600 pairs=1 value=0x12600011 id=0x40600 se=1 sa=0 wgp=1 simd=2 wrong=0 outside=0 guard_changes=0 completed=15 rc=0
+[  314.198334] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=1 se=0 sa=0 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.198530] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=1 se=0 sa=1 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.198732] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=1 se=1 sa=0 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.198938] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=1 se=1 sa=1 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.199158] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi125 trial=1 active=0x0/0x0/0x0/0x0 count0=0x0/0x0/0x0/0x0
+[  314.199365] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc125 trial=1 lb=0x0 pending=0x0 init=0xffffffff always=0x1f aon=0x1f max_pg=0x14 stat=0x0
+[  314.199772] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 gates trial=1 pg=0x800008 mgcg=0xffffffff index=0x0 spi_static=0x1f/0x1f/0x1f/0x1f
+[  314.199968] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 status trial=1 rc=0 cpc=0x0 grbm=0xa0003028 se0=0x6 se1=0x6 spi_wf=0x0
+[  314.200179] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sched119 job_id_count=0 credits=0 rc=0
+[  314.200384] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: bound122 end target=144 seq=15 rc=0
+=== TARGET 66 ===
+write_rc=0
+[  314.447011] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: bound122 begin target=66 seq=15 wide=1
+[  314.449330] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=0 se=0 sa=0 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.449535] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=0 se=0 sa=1 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.449740] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=0 se=1 sa=0 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.449962] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=0 se=1 sa=1 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.450182] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi125 trial=0 active=0x0/0x0/0x0/0x0 count0=0x0/0x0/0x0/0x0
+[  314.450387] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc125 trial=0 lb=0x0 pending=0x0 init=0xffffffff always=0x1f aon=0x1f max_pg=0x14 stat=0x0
+[  314.450807] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 gates trial=0 pg=0x800008 mgcg=0xffffffff index=0x0 spi_static=0x1f/0x1f/0x1f/0x1f
+[  314.451231] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: pair129 target=66 se=1 mask=0x30
+[  314.451645] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sched119 trial=1 start=15 emitted=17 completed=17 status=1 mapping=16 verified=1 vmid=7
+[  314.452066] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=66 variant=0 bit_index=24 entry=0x40000400 pairs=0 value=0xcafedead id=0x0 se=0 sa=0 wgp=0 simd=0 wrong=0 outside=0 guard_changes=0 completed=17 rc=0
+[  314.453944] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=1 se=0 sa=0 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.454160] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=1 se=0 sa=1 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.454373] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=1 se=1 sa=0 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.454579] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=1 se=1 sa=1 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.454785] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi125 trial=1 active=0x0/0x0/0x0/0x0 count0=0x0/0x0/0x0/0x0
+[  314.454983] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc125 trial=1 lb=0x0 pending=0x0 init=0xffffffff always=0x1f aon=0x1f max_pg=0x14 stat=0x0
+[  314.455387] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 gates trial=1 pg=0x800008 mgcg=0xffffffff index=0x0 spi_static=0x1f/0x1f/0x1f/0x1f
+[  314.455593] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 status trial=1 rc=0 cpc=0x0 grbm=0xa0003028 se0=0x6 se1=0x6 spi_wf=0x0
+[  314.455798] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sched119 job_id_count=0 credits=0 rc=0
+[  314.456004] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: bound122 end target=66 seq=17 rc=0
+=== TARGET 146 ===
+write_rc=0
+[  314.706012] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: bound122 begin target=146 seq=17 wide=1
+[  314.708321] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=0 se=0 sa=0 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.708525] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=0 se=0 sa=1 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.708728] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=0 se=1 sa=0 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.708939] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=0 se=1 sa=1 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.709170] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi125 trial=0 active=0x0/0x0/0x0/0x0 count0=0x0/0x0/0x0/0x0
+[  314.709377] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc125 trial=0 lb=0x0 pending=0x0 init=0xffffffff always=0x1f aon=0x1f max_pg=0x14 stat=0x0
+[  314.709773] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 gates trial=0 pg=0x800008 mgcg=0xffffffff index=0x0 spi_static=0x1f/0x1f/0x1f/0x1f
+[  314.710193] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: pair129 target=146 se=1 mask=0x30
+[  314.710607] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sched119 trial=1 start=17 emitted=19 completed=19 status=1 mapping=18 verified=1 vmid=7
+[  314.711034] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=146 variant=2 bit_index=24 entry=0x40000600 pairs=1 value=0x12600011 id=0x40b00 se=1 sa=0 wgp=2 simd=3 wrong=0 outside=0 guard_changes=0 completed=19 rc=0
+[  314.712904] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=1 se=0 sa=0 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.713117] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=1 se=0 sa=1 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.713326] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=1 se=1 sa=0 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.713533] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=1 se=1 sa=1 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.713731] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi125 trial=1 active=0x0/0x0/0x0/0x0 count0=0x0/0x0/0x0/0x0
+[  314.713931] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc125 trial=1 lb=0x0 pending=0x0 init=0xffffffff always=0x1f aon=0x1f max_pg=0x14 stat=0x0
+[  314.714359] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 gates trial=1 pg=0x800008 mgcg=0xffffffff index=0x0 spi_static=0x1f/0x1f/0x1f/0x1f
+[  314.714568] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 status trial=1 rc=0 cpc=0x0 grbm=0xa0003028 se0=0x6 se1=0x6 spi_wf=0x0
+[  314.714771] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sched119 job_id_count=0 credits=0 rc=0
+[  314.714968] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: bound122 end target=146 seq=19 rc=0
+=== TARGET 124 ===
+write_rc=0
+[  314.962014] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: bound122 begin target=124 seq=19 wide=1
+[  314.964336] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=0 se=0 sa=0 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.964544] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=0 se=0 sa=1 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.964753] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=0 se=1 sa=0 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.964963] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=0 se=1 sa=1 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.965175] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi125 trial=0 active=0x0/0x0/0x0/0x0 count0=0x0/0x0/0x0/0x0
+[  314.965375] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc125 trial=0 lb=0x0 pending=0x0 init=0xffffffff always=0x1f aon=0x1f max_pg=0x14 stat=0x0
+[  314.965795] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 gates trial=0 pg=0x800008 mgcg=0xffffffff index=0x0 spi_static=0x1f/0x1f/0x1f/0x1f
+[  314.966220] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: pair129 target=124 se=0 mask=0xc
+[  314.966634] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sched119 trial=1 start=19 emitted=21 completed=21 status=1 mapping=20 verified=1 vmid=7
+[  314.967042] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=124 variant=2 bit_index=2 entry=0x40000600 pairs=1 value=0x12600011 id=0x400 se=0 sa=0 wgp=1 simd=0 wrong=0 outside=0 guard_changes=0 completed=21 rc=0
+[  314.968908] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=1 se=0 sa=0 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.969124] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=1 se=0 sa=1 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.969324] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=1 se=1 sa=0 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.969525] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=1 se=1 sa=1 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  314.969736] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi125 trial=1 active=0x0/0x0/0x0/0x0 count0=0x0/0x0/0x0/0x0
+[  314.969934] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc125 trial=1 lb=0x0 pending=0x0 init=0xffffffff always=0x1f aon=0x1f max_pg=0x14 stat=0x0
+[  314.970343] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 gates trial=1 pg=0x800008 mgcg=0xffffffff index=0x0 spi_static=0x1f/0x1f/0x1f/0x1f
+[  314.970545] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 status trial=1 rc=0 cpc=0x0 grbm=0xa0003028 se0=0x6 se1=0x6 spi_wf=0x0
+[  314.970749] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sched119 job_id_count=0 credits=0 rc=0
+[  314.970951] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: bound122 end target=124 seq=21 rc=0
+=== TARGET 126 ===
+write_rc=0
+[  315.218011] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: bound122 begin target=126 seq=21 wide=1
+[  315.220346] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=0 se=0 sa=0 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  315.220556] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=0 se=0 sa=1 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  315.220755] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=0 se=1 sa=0 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  315.220965] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=0 se=1 sa=1 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  315.221185] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi125 trial=0 active=0x0/0x0/0x0/0x0 count0=0x0/0x0/0x0/0x0
+[  315.221393] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc125 trial=0 lb=0x0 pending=0x0 init=0xffffffff always=0x1f aon=0x1f max_pg=0x14 stat=0x0
+[  315.221801] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 gates trial=0 pg=0x800008 mgcg=0xffffffff index=0x0 spi_static=0x1f/0x1f/0x1f/0x1f
+[  315.222238] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: pair129 target=126 se=0 mask=0x30
+[  315.222648] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sched119 trial=1 start=21 emitted=23 completed=23 status=1 mapping=22 verified=1 vmid=7
+[  315.223072] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=126 variant=2 bit_index=4 entry=0x40000600 pairs=1 value=0x12600011 id=0xa00 se=0 sa=0 wgp=2 simd=2 wrong=0 outside=0 guard_changes=0 completed=23 rc=0
+[  315.224924] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=1 se=0 sa=0 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  315.225144] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=1 se=0 sa=1 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  315.225345] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=1 se=1 sa=0 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  315.225551] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi129 trial=1 se=1 sa=1 cc=0xffe00000 user=0x0 reserve=0x0/0x0/0x0/0x0 count1=0x0
+[  315.225756] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi125 trial=1 active=0x0/0x0/0x0/0x0 count0=0x0/0x0/0x0/0x0
+[  315.225954] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc125 trial=1 lb=0x0 pending=0x0 init=0xffffffff always=0x1f aon=0x1f max_pg=0x14 stat=0x0
+[  315.226375] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 gates trial=1 pg=0x800008 mgcg=0xffffffff index=0x0 spi_static=0x1f/0x1f/0x1f/0x1f
+[  315.226579] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 status trial=1 rc=0 cpc=0x0 grbm=0xa0003028 se0=0x6 se1=0x6 spi_wf=0x0
+[  315.226777] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sched119 job_id_count=0 credits=0 rc=0
+[  315.226979] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: bound122 end target=126 seq=23 rc=0
+ALL_TARGETS_PASSED

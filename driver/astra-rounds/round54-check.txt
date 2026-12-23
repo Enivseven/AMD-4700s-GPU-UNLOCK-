@@ -1,0 +1,20 @@
+slot 0 offset=0xa52a bytes=53 identical
+slot 26 offset=0xa560 bytes=36 identical
+slot 25 offset=0xad46 bytes=10 identical
+slot 22 offset=0xa676 bytes=1623 identical
+slot 6 offset=0xa584 bytes=75 identical
+slot 24 offset=0xad2e bytes=23 identical
+slot 61 offset=0xbe74 bytes=7 identical
+ROM 0xa7e6 dword=0x2afa value=0x3f3f3f4f match
+ROM 0xaab5 dword=0xcc00 value=0x55555 match
+ROM 0xaabd dword=0xcc1e value=0x555555 match
+ROM 0xaac5 dword=0xcc44 value=0x1ffe match
+ROM 0xaacd dword=0xcc34 value=0x3f3fff match
+ROM 0xaad5 dword=0xcc3c value=0x8017 match
+ROM 0xaadd dword=0xcc4a value=0x1 match
+bank_request_limit 20 20
+write_threshold 16 16
+burst_data 32 32
+bank cycles 91 write timeout 30 denominator 1750
+consistent range for floor(indexed input / 10) 1991 2009
+raw input interval 19910 20099

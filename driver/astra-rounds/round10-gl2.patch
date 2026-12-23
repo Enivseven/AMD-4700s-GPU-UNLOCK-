@@ -1,0 +1,193 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -5326,6 +5326,10 @@
+ 	mutex_unlock(&adev->grbm_idx_mutex);
+ }
+ 
++static unsigned int prime_gl2_mode;
++module_param_named(prime_gl2_mode, prime_gl2_mode, uint, 0444);
++MODULE_PARM_DESC(prime_gl2_mode, "4700S: 0 normal, 1 survey, 2 GL2C replay, 3 add GL2A and pipe steering");
++
+ static bool prime_tcc_trial;
+ module_param_named(prime_tcc_trial, prime_tcc_trial, bool, 0444);
+ MODULE_PARM_DESC(prime_tcc_trial, "4700S: test clearing the 16 mapped TCC disable bits at GFX init");
+@@ -5337,7 +5341,7 @@
+ 	u32 nc = adev->gfx.config.max_texture_channel_caches;
+ 	u32 target = hw & ~CGTS_TCC_DISABLE__TCC_DISABLE_MASK;
+ 	u32 rb = hw, user_rb = user, mask;
+-	bool write = init && prime_tcc_trial && !amdgpu_sriov_vf(adev) &&
++	bool write = init && prime_tcc_trial && !prime_gl2_mode && !amdgpu_sriov_vf(adev) &&
+ 		     nc == 16 && hw == 0xffffff00 && !user;
+ 
+ 	/* One write only. Preserve HI_TCC_DISABLE and the undescribed low byte. */
+@@ -6277,6 +6281,122 @@
+ #define PRIME_COUNTER(block, event_id) \
+ 	{ mm##block##_SELECT, mm##block##_LO, mm##block##_HI, event_id }
+ 
++struct gfx10_gl2_word {
++	u32 offset, mask, value;
++};
++
++/* Segment 1 DWORD offsets. Never replay DONE, status, reset or stall words. */
++static const struct gfx10_gl2_word gfx10_gl2c_words[] = {
++	{ mmGL2C_CTRL, U32_MAX, 0xf35fff7f },
++	{ mmGL2C_CTRL2, U32_MAX, 0x9402002f },
++	{ mmGL2C_ADDR_MATCH_MASK, U32_MAX, 0xffffffcf },
++	{ mmGL2C_ADDR_MATCH_SIZE, GL2C_ADDR_MATCH_SIZE__MAX_COUNT_MASK, 7 },
++	{ mmGL2C_CM_CTRL0, U32_MAX, 0x42108421 },
++	{ mmGL2C_CM_CTRL1, 0xff8fff0f, 0x180f1008 },
++	{ mmGL2C_MDC_PF_FLAG_CTRL, GL2C_MDC_PF_FLAG_CTRL__TIMER_MASK, 0x10000 },
++	/* Last, including IO_CHANNEL_ENABLE. Preserve scratch and clock override. */
++	{ mmGL2C_CTRL3, 0x00001fff, 0x188 },
++};
++
++static const struct gfx10_gl2_word gfx10_gl2a_words[] = {
++	{ mmGL2A_ADDR_MATCH_MASK, U32_MAX, 0xffffffcf },
++	{ mmGL2A_ADDR_MATCH_SIZE, GL2A_ADDR_MATCH_SIZE__MAX_COUNT_MASK, 7 },
++	{ mmGL2A_CTRL, GL2A_CTRL__STAY_ON_BURST_MASK |
++			GL2A_CTRL__RTN_ARB_TIMER_RESET_VALUE_MASK, 2 },
++};
++
++static const struct gfx10_gl2_word gfx10_pipe_words[] = {
++	{ mmGL2_PIPE_STEER_0, 0x77707770, 0x21302130 },
++	{ mmGL2_PIPE_STEER_1, 0x77707770, 0x21302130 },
++};
++
++/* Caller holds grbm_idx_mutex. Collect every original view before any replay. */
++static void gfx10_4700s_gl2_views(struct amdgpu_device *adev, u32 mode)
++{
++	const u32 base = adev->reg_offset[GC_HWIP][0][mmGL2C_CTRL_BASE_IDX];
++	unsigned int pass, i, j;
++	u32 values[13];
++
++	for (pass = 0; pass < (mode == 1 ? 1 : 3); pass++) {
++		for (i = 0; i < 16; i++) {
++			const char *phase = pass ? "after" : "before";
++
++			gfx_v10_0_select_se_sh(adev, 0, 0, i, 0);
++			if (pass == 1) {
++				const struct gfx10_gl2_word *table;
++				unsigned int k, count;
++				u32 ctrl = RREG32(base + mmGL2C_CTRL);
++				u32 rst = RREG32(base + mmGL2C_SOFT_RESET);
++				u32 ctrl2 = RREG32(base + mmGL2C_CTRL2);
++
++				for (k = 0; k < 3; k++) {
++					u32 changed = 0, failed = 0;
++
++					if (!k) {
++						if (ctrl == U32_MAX || ctrl2 == U32_MAX ||
++						    (rst & GL2C_SOFT_RESET__HALT_FOR_RESET_MASK) ||
++						    (ctrl2 & GL2C_CTRL2__FORCE_MDC_INV_MASK)) {
++							dev_info(adev->dev, "4700S prime: gl2c[%u] replay skipped ctrl=%#x ctrl2=%#x reset=%#x\\n",
++								 i, ctrl, ctrl2, rst);
++							continue;
++						}
++						table = gfx10_gl2c_words;
++						count = ARRAY_SIZE(gfx10_gl2c_words);
++					} else if (k == 1 && mode == 3 && i < 4) {
++						table = gfx10_gl2a_words;
++						count = ARRAY_SIZE(gfx10_gl2a_words);
++					} else if (k == 2 && mode == 3 && !i) {
++						table = gfx10_pipe_words;
++						count = ARRAY_SIZE(gfx10_pipe_words);
++					} else {
++						continue;
++					}
++					for (j = 0; j < count; j++) {
++						u32 reg = base + table[j].offset;
++						u32 mask = table[j].mask;
++						u32 old = RREG32(reg);
++						u32 target = (old & ~mask) | (table[j].value & mask);
++						u32 rb;
++
++						if (old == target)
++							continue;
++						if (old == U32_MAX &&
++						    table[j].offset != mmGL2C_ADDR_MATCH_MASK &&
++						    table[j].offset != mmGL2A_ADDR_MATCH_MASK) {
++							failed |= BIT(j);
++							continue;
++						}
++						WREG32(reg, target);
++						rb = RREG32(reg);
++						changed |= BIT(j);
++						if ((rb ^ target) & mask)
++							failed |= BIT(j);
++					}
++					dev_info(adev->dev, "4700S prime: replay %s[%u] written=%#x failed=%#x\\n",
++						 !k ? "gl2c" : k == 1 ? "gl2a" : "pipe", i, changed, failed);
++				}
++				continue;
++			}
++			for (j = 0; j < ARRAY_SIZE(values); j++)
++				values[j] = RREG32(base + mmGL2C_CTRL + j);
++			dev_info(adev->dev,
++				 "4700S prime: %s gl2c[%u] 2e00..0c %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x\\n",
++				 phase, i, values[0], values[1], values[2], values[3],
++				 values[4], values[5], values[6], values[7], values[8],
++				 values[9], values[10], values[11], values[12]);
++			if (i >= 4)
++				continue;
++			for (j = 0; j < 7; j++)
++				values[j] = RREG32(base + mmGL2A_ADDR_MATCH_CTRL + j);
++			dev_info(adev->dev,
++				 "4700S prime: %s gl2a[%u] 2e20..26 %08x %08x %08x %08x %08x %08x %08x\\n",
++				 phase, i, values[0], values[1], values[2], values[3],
++				 values[4], values[5], values[6]);
++		}
++	}
++	gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
++}
++
+ static void gfx_v10_0_prime_4700s(struct amdgpu_device *adev, unsigned int timeout)
+ {
+ 	static const struct gfx10_prime_counter cp[] = {
+@@ -6306,8 +6426,15 @@
+ 	u32 saved_cntl, op;
+ 	u32 utcl1 = 0, stalled = 0, tci = 0, l2 = 0;
+ 	bool measure, primed;
++	u32 mode = prime_gl2_mode;
++
++	if (mode > 3 || !gfx10_4700s_tcc_profile(adev) || nc != 16 ||
++	    na != 4 || amdgpu_sriov_vf(adev) || prime_tcc_trial)
++		mode = 0;
++	dev_info(adev->dev, "4700S prime: gl2_mode requested=%u effective=%u nc=%u na=%u\n",
++		 prime_gl2_mode, mode, nc, na);
+ 
+-	/* RLC may have changed the mask. Only sample live, enabled instances. */
++	/* Survey modes also sample masked slots without changing the TCC mask. */
+ 	if (gfx10_4700s_tcc_profile(adev)) {
+ 		disabled = gfx10_4700s_tcc_read(adev, false);
+ 		adev->gfx.config.tcc_disabled_mask = disabled;
+@@ -6323,7 +6450,7 @@
+ 		groups[num].regs = cp;
+ 		groups[num++].num = ARRAY_SIZE(cp);
+ 		for (i = 0; i < nc; i++) {
+-			if (disabled & BIT_ULL(i))
++			if (!mode && (disabled & BIT_ULL(i)))
+ 				continue;
+ 			group = &groups[num++];
+ 			group->instance = i;
+@@ -6344,6 +6471,8 @@
+ 	measure = groups && !(saved_cntl & (CP_PERFMON_CNTL__PERFMON_STATE_MASK |
+ 					    CP_PERFMON_CNTL__SPM_PERFMON_STATE_MASK |
+ 					    CP_PERFMON_CNTL__PERFMON_SAMPLE_ENABLE_MASK));
++	if (measure && mode)
++		gfx10_4700s_gl2_views(adev, mode);
+ 	if (measure) {
+ 		gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
+ 		WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_DISABLE_AND_RESET);
+@@ -6433,9 +6562,10 @@
+ 	for (n = 1; n < first_arb; n++) {
+ 		group = &groups[n];
+ 		dev_info(adev->dev,
+-			 "4700S perf: gl2c[%u] req=%llu cycle=%llu dram_credit_stall=%llu retdata=%llu\n",
++			 "4700S perf: gl2c[%u] req=%llu cycle=%llu dram_credit_stall=%llu retdata=%llu masked=%u\n",
+ 			 group->instance, group->count[0], group->count[1],
+-			 group->count[2], group->count[3]);
++			 group->count[2], group->count[3],
++			 (unsigned int)!!(disabled & BIT_ULL(group->instance)));
+ 	}
+ 	for (n = first_arb; n < num; n++) {
+ 		group = &groups[n];

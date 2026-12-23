@@ -1,0 +1,135 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -6864,7 +6864,7 @@
+ 		     gfx10_4700s_tcc_profile(adev) && !amdgpu_sriov_vf(adev) &&
+ 		     !prime_tcc_trial && mode <= 1 && !adev->gfx.kiq[0].ring.sched.ready;
+ 
+-	dev_info(adev->dev, "4700S prime: round=31 probe=%u pair=%u\n", probe, prime_utcl1_pair);
++	dev_info(adev->dev, "4700S prime: round=32 probe=%u pair=%u\n", probe, prime_utcl1_pair);
+ 	if (prime_vm_mode && !probe)
+ 		dev_info(adev->dev, "4700S prime: VM probe skipped (mode, selector, profile, KIQ or conflicting trial)\n");
+ 	if (mode > 3 || !gfx10_4700s_tcc_profile(adev) || nc != 16 ||
+@@ -7265,6 +7265,103 @@
+ module_param_named(prime_map_observe, prime_map_observe, bool, 0444);
+ MODULE_PARM_DESC(prime_map_observe, "4700S: observe retained range, stop after PFP PRIME");
+ 
++static bool prime_gus_observe;
++static bool prime_decoder_trial;
++module_param_named(prime_decoder_trial, prime_decoder_trial, bool, 0444);
++MODULE_PARM_DESC(prime_decoder_trial, "4700S: guarded graphics decoder copy, stop after PRIME");
++
++/* Absolute BAR DWORDs from the matched 13fe firmware transfer list.
++ * The generic GC 10.1 field names diverge in this part of the Cyan map.
++ * Row zero enables the chip select. Stage other rows on all views first.
++ */
++static int gfx10_decoder_trial(struct amdgpu_device *adev)
++{
++	static const struct {
++		u32 src, gc, expected, initial;
++	} rows[] = {
++		{ 0x14000, 0x2a67, 0x00000001, 0x00000000 },
++		{ 0x14004, 0x2a6b, 0x00000000, 0x00000000 },
++		{ 0x14008, 0x2a6f, 0x003ffffe, 0xfffffffe },
++		{ 0x1400a, 0x2a71, 0x00000000, 0xfffffffe },
++		{ 0x1400c, 0x2a73, 0x00124008, 0x00050408 },
++		{ 0x14010, 0x2a75, 0x24008765, 0x04076543 },
++		{ 0x14014, 0x2a79, 0xfdc76543, 0x87654321 },
++		{ 0x14015, 0x2a7b, 0x00000000, 0xa9876543 },
++		{ 0x1401c, 0x2a7d, 0x00000000, 0x00000000 },
++		{ 0x1401e, 0x2a7f, 0x00000000, 0x00000000 },
++		{ 0x14032, 0x2a49, 0x22220001, 0x00000000 },
++		{ 0x14033, 0x2a4a, 0x11110001, 0x00000000 },
++		{ 0x14034, 0x2a4b, 0x08888001, 0x00000000 },
++		{ 0x14035, 0x2a4c, 0x04444001, 0x00000000 },
++		{ 0x14036, 0x2a4d, 0x00000000, 0x00000000 },
++		{ 0x1403a, 0x2a51, 0x00000000, 0x00000000 },
++	};
++	u32 src[ARRAY_SIZE(rows)], actual = 0;
++	unsigned int view = 0, j, pass = 0, writes = 0;
++	int ret = -EBUSY;
++
++	if (!prime_map_observe || !prime_gus_observe || prime_pfp_pages ||
++	    !gfx10_4700s_tcc_profile(adev) || adev->gfx.config.max_texture_channel_caches != 16 ||
++	    adev->rmmio_size < 0x68600 || prime_gl2_mode != 1 || prime_tcc_trial ||
++	    RREG32_SOC15(GC, 0, mmGRBM_STATUS2) != 0x118008 ||
++	    RREG32_SOC15(GC, 0, mmGRBM_STATUS3) != 0x10000000)
++		return -EINVAL;
++
++	mutex_lock(&adev->grbm_idx_mutex);
++	gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
++	for (j = 0; j < ARRAY_SIZE(rows); j++) {
++		actual = src[j] = RREG32(rows[j].src);
++		if (actual != rows[j].expected)
++			goto stop;
++	}
++	/* Validate, stage, enable, verify. Never broadcast a decoder write. */
++	for (pass = 1; pass <= 4; pass++) {
++		for (view = 0; view < 16; view++) {
++			gfx_v10_0_select_se_sh(adev, 0, 0, view, 0);
++			j = ARRAY_SIZE(rows);
++			if (RREG32_SOC15(GC, 0, mmGCEA_ADDRNORM_BASE_ADDR0) != 0x1f ||
++			    RREG32_SOC15(GC, 0, mmGCEA_ADDRNORM_LIMIT_ADDR0) != 0x47000 ||
++			    RREG32_SOC15(GC, 0, mmGCEA_ADDRNORMDRAM_HOLE_CNTL) != 0x8001 ||
++			    RREG32_SOC15(GC, 0, mmGCEA_ERR_STATUS) != 0x300 ||
++			    RREG32_SOC15(GC, 0, mmGCEA_SDP_ENABLE) ||
++			    RREG32_SOC15(GC, 0, mmGCEA_SDP_CREDITS) != 0x101bf)
++				goto stop;
++			for (j = 0; j < ARRAY_SIZE(rows); j++) {
++				u32 expected = pass == 4 || (pass == 3 && j) ?
++					       src[j] : rows[j].initial;
++
++				actual = RREG32(rows[j].gc);
++				if (actual != expected)
++					goto stop;
++				if (pass != 2 || !j || actual == src[j])
++					continue;
++				WREG32(rows[j].gc, src[j]);
++				writes++;
++				actual = RREG32(rows[j].gc);
++				if (actual != src[j])
++					goto stop;
++			}
++			if (pass == 3) {
++				j = 0;
++				WREG32(rows[0].gc, src[0]);
++				writes++;
++				actual = RREG32(rows[0].gc);
++				if (actual != src[0])
++					goto stop;
++			}
++		}
++	}
++	ret = 0;
++stop:
++	gfx_v10_0_select_se_sh(adev, U32_MAX, U32_MAX, U32_MAX, 0);
++	mutex_unlock(&adev->grbm_idx_mutex);
++	if (ret && writes)
++		ret = -EIO;
++	dev_info(adev->dev, "4700S prime: decoder trial ret=%d writes=%u pass=%u view=%u row=%u last=%#x\n",
++		 ret, writes, pass, view, j, actual);
++	return ret;
++}
++
+ static int gfx_v10_0_cp_gfx_load_pfp_microcode(struct amdgpu_device *adev)
+ {
+ 	int r;
+@@ -7362,6 +7459,11 @@
+ 		if (offset)
+ 			dev_info(adev->dev, "4700S prime: placement bo=%#llx offset=%#x ic=%#llx\n",
+ 				 adev->gfx.pfp.pfp_fw_gpu_addr, offset, ic_addr);
++		if (prime_decoder_trial) {
++			r = gfx10_decoder_trial(adev);
++			if (r)
++				return r;
++		}
+ 		gfx_v10_0_prime_4700s(adev, usec_timeout);
+ 		if (prime_map_observe) {
+ 			dev_info(adev->dev, "4700S prime: map diagnostic stop before CP unhalt\n");
+@@ -8872,7 +8974,6 @@
+ 		 RREG32_SOC15(GC, 0, mmGUS_ERR_STATUS));
+ }
+ 
+-static bool prime_gus_observe;
+ module_param_named(prime_gus_observe, prime_gus_observe, bool, 0444);
+ MODULE_PARM_DESC(prime_gus_observe, "4700S: verify retained round 17 GUS state before normal PRIME");
+ 

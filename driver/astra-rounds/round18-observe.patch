@@ -1,0 +1,124 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -6745,7 +6745,7 @@
+ 		     gfx10_4700s_tcc_profile(adev) && !amdgpu_sriov_vf(adev) &&
+ 		     !prime_tcc_trial && mode <= 1 && !adev->gfx.kiq[0].ring.sched.ready;
+ 
+-	dev_info(adev->dev, "4700S prime: round=17 probe=%u pair=%u\n", probe, prime_utcl1_pair);
++	dev_info(adev->dev, "4700S prime: round=18 probe=%u pair=%u\n", probe, prime_utcl1_pair);
+ 	if (prime_vm_mode && !probe)
+ 		dev_info(adev->dev, "4700S prime: VM probe skipped (mode, selector, profile, KIQ or conflicting trial)\n");
+ 	if (mode > 3 || !gfx10_4700s_tcc_profile(adev) || nc != 16 ||
+@@ -8631,19 +8631,19 @@
+ 		 RREG32_SOC15(GC, 0, mmGUS_ERR_STATUS));
+ }
+ 
+-static bool prime_gus_trial;
+-module_param_named(prime_gus_trial, prime_gus_trial, bool, 0444);
+-MODULE_PARM_DESC(prime_gus_trial, "4700S: experimental GUS response credits and SDP enable after reset");
++static bool prime_gus_observe;
++module_param_named(prime_gus_observe, prime_gus_observe, bool, 0444);
++MODULE_PARM_DESC(prime_gus_observe, "4700S: verify retained round 17 GUS state before normal PRIME");
+ 
+-/* Only the measured Cyan2 baseline. No EA, clock, reserve or MISC writes.
+- * A running interface cannot safely be reconfigured or rolled back here.
++/* No SDP writes. LINK_BUSY alone has no documented ready polarity here.
++ * Require a stable link indication and idle GUS throughout the observation.
+  */
+-static int gfx10_4700s_gus_trial(struct amdgpu_device *adev)
++static int gfx10_4700s_gus_observe(struct amdgpu_device *adev)
+ {
+-	u32 en, credits, s2, s3, err, target;
++	u32 en, credits, s3, err, link, first = 0;
+ 	unsigned int i;
+ 
+-	if (!prime_gus_trial)
++	if (!prime_gus_observe)
+ 		return 0;
+ 	if (!gfx10_4700s_tcc_profile(adev) || adev->pdev->vendor != 0x1002 ||
+ 	    !(adev->apu_flags & AMD_APU_IS_CYAN_SKILLFISH2) ||
+@@ -8653,56 +8653,26 @@
+ 	    adev->gmc.vram_start != 0x460000000ULL || adev->gmc.vram_end != 0x46fffffffULL)
+ 		return -EINVAL;
+ 
+-	en = RREG32_SOC15(GC, 0, mmGUS_SDP_ENABLE);
+-	credits = RREG32_SOC15(GC, 0, mmGUS_SDP_CREDITS);
+-	s2 = RREG32_SOC15(GC, 0, mmGRBM_STATUS2);
+-	s3 = RREG32_SOC15(GC, 0, mmGRBM_STATUS3);
+-	err = RREG32_SOC15(GC, 0, mmGUS_ERR_STATUS);
+-	if (en || credits != 0x000100ff || err != 0x300 ||
+-	    s2 != 0x00118008 || s3 != 0x30000000 ||
+-	    RREG32_SOC15(GC, 0, mmGUS_MISC) != 0x3c07 ||
+-	    RREG32_SOC15(GC, 0, mmGUS_MISC2) != 0x17fe ||
+-	    RREG32_SOC15(GC, 0, mmGUS_SDP_REQ_CNTL) != 0x1f ||
+-	    RREG32_SOC15(GC, 0, mmGUS_SDP_TAG_RESERVE0) != 0x07070000 ||
+-	    RREG32_SOC15(GC, 0, mmGUS_SDP_TAG_RESERVE1) != 0x707 ||
+-	    RREG32_SOC15(GC, 0, mmGUS_SDP_VCC_RESERVE0) != 0x02041000 ||
+-	    RREG32_SOC15(GC, 0, mmGUS_SDP_VCC_RESERVE1) != 2 ||
+-	    RREG32_SOC15(GC, 0, mmGUS_SDP_VCD_RESERVE0) != 0x02040000 ||
+-	    RREG32_SOC15(GC, 0, mmGUS_SDP_VCD_RESERVE1) != 2) {
+-		dev_err(adev->dev, "4700S prime: GUS precondition mismatch, no writes en=%#x credits=%#x status2=%#x status3=%#x err=%#x\n",
+-			en, credits, s2, s3, err);
+-		return -EBUSY;
+-	}
+-
+-	/* Reference GUS 0x003f3fff. Preserve tag limit and reserved fields. */
+-	target = REG_SET_FIELD(credits, GUS_SDP_CREDITS, WR_RESP_CREDITS, 63);
+-	target = REG_SET_FIELD(target, GUS_SDP_CREDITS, RD_RESP_CREDITS, 63);
+-	dev_info(adev->dev, "4700S prime: GUS trial credits=%#x target=%#x\n", credits, target);
+-	WREG32_SOC15(GC, 0, mmGUS_SDP_CREDITS, target);
+-	credits = RREG32_SOC15(GC, 0, mmGUS_SDP_CREDITS);
+-	if (credits != target || RREG32_SOC15(GC, 0, mmGUS_SDP_ENABLE) != 0 ||
+-	    RREG32_SOC15(GC, 0, mmGUS_ERR_STATUS) != 0x300) {
+-		dev_err(adev->dev, "4700S prime: GUS credit check failed rb=%#x, enable skipped\n", credits);
+-		return -EIO;
+-	}
+-
+-	WREG32_SOC15(GC, 0, mmGUS_SDP_ENABLE, GUS_SDP_ENABLE__ENABLE_MASK);
+-	for (i = 0; i < 100; i++) {
++	for (i = 0; i <= 50; i++) {
++		if (i)
++			usleep_range(1000, 1200);
+ 		en = RREG32_SOC15(GC, 0, mmGUS_SDP_ENABLE);
++		credits = RREG32_SOC15(GC, 0, mmGUS_SDP_CREDITS);
+ 		err = RREG32_SOC15(GC, 0, mmGUS_ERR_STATUS);
+ 		s3 = RREG32_SOC15(GC, 0, mmGRBM_STATUS3);
+-		if (en == U32_MAX || err != 0x300 || s3 == U32_MAX ||
+-		    (en == 1 && !(s3 & (GRBM_STATUS3__GUS_BUSY_MASK |
+-				       GRBM_STATUS3__GUS_LINK_BUSY_MASK))))
+-			break;
+-		udelay(10);
++		link = s3 & GRBM_STATUS3__GUS_LINK_BUSY_MASK;
++		if (!i)
++			first = link;
++		if (en != 1 || credits != 0x003f3fff || err != 0x300 ||
++		    (s3 & GRBM_STATUS3__GUS_BUSY_MASK) || link != first) {
++			dev_err(adev->dev, "4700S prime: GUS observe rejected sample=%u en=%#x credits=%#x err=%#x status3=%#x first_link=%#x\n",
++				i, en, credits, err, s3, first);
++			return -EIO;
++		}
+ 	}
+-	credits = RREG32_SOC15(GC, 0, mmGUS_SDP_CREDITS);
+-	dev_info(adev->dev, "4700S prime: GUS result en=%#x credits=%#x err=%#x status3=%#x polls=%u\n",
+-		 en, credits, err, s3, i);
+-	if (en != 1 || credits != target || err != 0x300 || s3 == U32_MAX)
+-		return -EIO;
+-	return i == 100 ? -ETIMEDOUT : 0;
++	dev_info(adev->dev, "4700S prime: GUS observe stable samples=%u link_busy=%u status3=%#x\n",
++		 i, !!first, s3);
++	return 0;
+ }
+ 
+ static int gfx_v10_0_hw_init(struct amdgpu_ip_block *ip_block)
+@@ -8725,9 +8695,9 @@
+ 		WREG32_SOC15(GC, 0, mmGRBM_SOFT_RESET, 0);
+ 		udelay(50);
+ 		gfx10_sdp_state(adev, "after-reset");
+-		r = gfx10_4700s_gus_trial(adev);
++		r = gfx10_4700s_gus_observe(adev);
+ 		if (r) {
+-			dev_err(adev->dev, "4700S prime: GUS trial stopped before PRIME (%d)\n", r);
++			dev_err(adev->dev, "4700S prime: GUS observe stopped before PRIME (%d)\n", r);
+ 			return r;
+ 		}
+ 	}

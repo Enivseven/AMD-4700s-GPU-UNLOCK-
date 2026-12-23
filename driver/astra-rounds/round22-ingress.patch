@@ -1,0 +1,64 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -6728,10 +6728,10 @@
+ 		PRIME_COUNTER(CHC_PERFCOUNTER3, CHC_PERF_SEL_CYCLE),
+ 	};
+ 	static const struct gfx10_prime_counter gl2c[] = {
+-		PRIME_COUNTER(GL2C_PERFCOUNTER0, GL2C_PERF_SEL_MC_RDREQ),
+-		PRIME_COUNTER(GL2C_PERFCOUNTER1, GL2C_PERF_SEL_MC_RDREQ_LEVEL),
+-		PRIME_COUNTER(GL2C_PERFCOUNTER2, GL2C_PERF_SEL_EA_RDREQ_DRAM),
+-		PRIME_COUNTER(GL2C_PERFCOUNTER3, GL2C_PERF_SEL_RETURN_DATA),
++		PRIME_COUNTER(GL2C_PERFCOUNTER0, GL2C_PERF_SEL_REQ),
++		PRIME_COUNTER(GL2C_PERFCOUNTER1, GL2C_PERF_SEL_BUSY),
++		PRIME_COUNTER(GL2C_PERFCOUNTER2, GL2C_PERF_SEL_HIT),
++		PRIME_COUNTER(GL2C_PERFCOUNTER3, GL2C_PERF_SEL_MISS),
+ 	};
+ 	const unsigned int first = prime_gl2a_upper ? 4 : 0;
+ 	const struct gfx10_prime_counter gl2a[] = {
+@@ -6757,7 +6757,7 @@
+ 		     gfx10_4700s_tcc_profile(adev) && !amdgpu_sriov_vf(adev) &&
+ 		     !prime_tcc_trial && mode <= 1 && !adev->gfx.kiq[0].ring.sched.ready;
+ 
+-	dev_info(adev->dev, "4700S prime: round=21 probe=%u pair=%u\n", probe, prime_utcl1_pair);
++	dev_info(adev->dev, "4700S prime: round=22 probe=%u pair=%u\n", probe, prime_utcl1_pair);
+ 	if (prime_vm_mode && !probe)
+ 		dev_info(adev->dev, "4700S prime: VM probe skipped (mode, selector, profile, KIQ or conflicting trial)\n");
+ 	if (mode > 3 || !gfx10_4700s_tcc_profile(adev) || nc != 16 ||
+@@ -7038,7 +7038,7 @@
+ 	for (n = 1; n < first_arb; n++) {
+ 		group = &groups[n];
+ 		dev_info(adev->dev,
+-			 "4700S perf: gl2c[%u] mc_rdreq=%llu rdreq_level=%llu ea_dram_rd=%llu retdata=%llu masked=%u\n",
++			 "4700S perf: gl2c[%u] req=%llu busy=%llu hit=%llu miss=%llu masked=%u\n",
+ 			 group->instance, group->count[0], group->count[1],
+ 			 group->count[2], group->count[3],
+ 			 (unsigned int)!!(disabled & BIT_ULL(group->instance)));
+--- a/amdgpu_fence.c
++++ b/amdgpu_fence.c
+@@ -571,7 +571,11 @@
+ 
+ 		if (!drm_dev_is_unplugged(adev_to_drm(adev)) &&
+ 		    ring->fence_drv.irq_src &&
+-		    amdgpu_fence_need_ring_interrupt_restore(ring))
++		    amdgpu_fence_need_ring_interrupt_restore(ring) &&
++		    /* A failed 13fd probe can precede fence HW initialization. */
++		    (adev->pdev->vendor != 0x1002 || adev->pdev->device != 0x13fd ||
++		     amdgpu_irq_enabled(adev, ring->fence_drv.irq_src,
++					ring->fence_drv.irq_type)))
+ 			amdgpu_irq_put(adev, ring->fence_drv.irq_src,
+ 				       ring->fence_drv.irq_type);
+ 
+--- a/gmc_v10_0.c
++++ b/gmc_v10_0.c
+@@ -1179,7 +1179,10 @@
+ 		return 0;
+ 	}
+ 
+-	amdgpu_irq_put(adev, &adev->gmc.vm_fault, 0);
++	/* On early 13fd failure, late_init has not acquired this IRQ. */
++	if (adev->pdev->vendor != 0x1002 || adev->pdev->device != 0x13fd ||
++	    amdgpu_irq_enabled(adev, &adev->gmc.vm_fault, 0))
++		amdgpu_irq_put(adev, &adev->gmc.vm_fault, 0);
+ 
+ 	if (adev->gmc.ecc_irq.funcs &&
+ 		amdgpu_ras_is_supported(adev, AMDGPU_RAS_BLOCK__UMC))

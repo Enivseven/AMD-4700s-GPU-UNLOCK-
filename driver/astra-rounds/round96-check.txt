@@ -1,0 +1,12 @@
+runner rc=0
+[  448.437251] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kiq89 test=0 check=0 scratch=0xdeadbeef
+[  448.438847] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kcq93 fence=0x9300cafe expected=0x9300cafe polls=9 rc=0
+[  448.439057] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader96 code=0xb29000 output=0xb2a000 fence=0x401680 lanes=128
+[  448.527154] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kcq93 after-dispatch queue=1.0.0 active=0x1 base=0x64b0 vmid=0x0 db=0xe0000018 rptr=0x300 wptr=0x300 sw=0x300 err=0x0 fault=0x0
+[  448.527605] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader96 valid=32/128 missing=96 inconsistent=0 guard_changes=0 masks=0x1/0x0/0x0/0x0 first=0x47009500 last=0xcafedead fence=0x69ff3501 polls=100000 check=0
+[  448.744018] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kcq93 unmapped queue=1.0.0 active=0x1 base=0x64b0 vmid=0x0 db=0xe0000018 rptr=0x300 wptr=0x300 sw=0x300 err=0x0 fault=0x0
+[  448.744380] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kcq93 unmap=-110 issued=1 check=-5 result=-110
+[  448.959611] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kiq89 stop active=0x1 mec=0x50000000 cpc=0xa0000083
+[  448.959809] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kiq89 stop unconfirmed, leaving TCC unchanged
+[  448.961223] 4700s kernel: amdgpu 0000:01:00.0: probe with driver amdgpu failed with error -5
+[  448.961506] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader96 deferred cleanup complete

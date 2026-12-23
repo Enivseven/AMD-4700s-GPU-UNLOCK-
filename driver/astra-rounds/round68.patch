@@ -1,0 +1,77 @@
+--- a/drivers/gpu/drm/amd/amdgpu/mmhub_v2_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/mmhub_v2_0.c
+@@ -426,8 +426,74 @@
+ 	}
+ }
+ 
++static bool mmhub_13fd_sync_fb;
++module_param_named(mmhub_13fd_sync_fb, mmhub_13fd_sync_fb, bool, 0444);
++MODULE_PARM_DESC(mmhub_13fd_sync_fb,
++	"4700S: synchronize a reset MMHUB FB base with verified GFXHUB before GART");
++
++/* Reference ATOM slot 22 programs both hubs. GMC has already validated
++ * the UMA root and enabled GFXHUB. Only correct the observed zero base.
++ */
++static int mmhub_v2_0_13fd_sync_fb(struct amdgpu_device *adev)
++{
++	u32 base, top, offset, mm_base, ctx, rb;
++	unsigned int i;
++
++	if (!mmhub_13fd_sync_fb || adev->pdev->vendor != 0x1002 ||
++	    adev->pdev->device != 0x13fd || adev->in_s0ix)
++		return 0;
++	if (amdgpu_sriov_vf(adev) || amdgpu_passthrough(adev) ||
++	    adev->no_hw_access || !adev->rmmio ||
++	    adev->rmmio_size < 0x1a86e * 4 ||
++	    amdgpu_ip_version(adev, GC_HWIP, 0) != IP_VERSION(10, 1, 3) ||
++	    amdgpu_ip_version(adev, MMHUB_HWIP, 0) != IP_VERSION(2, 0, 3) ||
++	    SOC15_REG_OFFSET(GC, 0, mmGCMC_VM_FB_LOCATION_BASE) != 0x2980 ||
++	    SOC15_REG_OFFSET(MMHUB, 0, mmMMMC_VM_FB_LOCATION_BASE) != 0x1a86c ||
++	    adev->gmc.fb_start != 0x460000000ULL ||
++	    adev->gmc.fb_end != 0x46fffffffULL ||
++	    adev->vm_manager.vram_base_offset != adev->gmc.fb_start ||
++	    adev->gmc.gart_start != 0 || adev->gmc.gart_end != 0x1fffffff)
++		return -EINVAL;
++
++	base = RREG32_SOC15(GC, 0, mmGCMC_VM_FB_LOCATION_BASE);
++	top = RREG32_SOC15(GC, 0, mmGCMC_VM_FB_LOCATION_TOP);
++	offset = RREG32_SOC15(GC, 0, mmGCMC_VM_FB_OFFSET);
++	mm_base = RREG32_SOC15(MMHUB, 0, mmMMMC_VM_FB_LOCATION_BASE);
++	dev_info(adev->dev, "4700S prime: hub68 gfx=%#x..%#x offset=%#x mm_base=%#x\n",
++		 base, top, offset, mm_base);
++	if (base != 0x460 || top != 0x46f || offset != base ||
++	    RREG32_SOC15(MMHUB, 0, mmMMMC_VM_FB_LOCATION_TOP) != top ||
++	    RREG32_SOC15(MMHUB, 0, mmMMMC_VM_FB_OFFSET) != offset)
++		return -EIO;
++	if (mm_base == base)
++		return 0;
++	if (mm_base)
++		return -EINVAL;
++
++	for (i = 0; i < 16; i++) {
++		ctx = RREG32_SOC15_OFFSET(MMHUB, 0, mmMMVM_CONTEXT0_CNTL,
++					 i * (mmMMVM_CONTEXT1_CNTL - mmMMVM_CONTEXT0_CNTL));
++		if (ctx == U32_MAX || (ctx & MMVM_CONTEXT0_CNTL__ENABLE_CONTEXT_MASK))
++			return -EBUSY;
++	}
++	if (RREG32_SOC15(MMHUB, 0, mmMMMC_VM_FB_LOCATION_BASE) ||
++	    RREG32_SOC15(GC, 0, mmGCMC_VM_FB_LOCATION_BASE) != base)
++		return -EIO;
++	WREG32_SOC15(MMHUB, 0, mmMMMC_VM_FB_LOCATION_BASE, base);
++	rb = RREG32_SOC15(MMHUB, 0, mmMMMC_VM_FB_LOCATION_BASE);
++	dev_info(adev->dev, "4700S prime: hub68 MMHUB base readback=%#x\n", rb);
++	return rb == base ? 0 : -EIO;
++}
++
+ static int mmhub_v2_0_gart_enable(struct amdgpu_device *adev)
+ {
++	int r = mmhub_v2_0_13fd_sync_fb(adev);
++
++	if (r) {
++		dev_err(adev->dev, "4700S prime: hub68 stopped before MMHUB GART (%d)\n", r);
++		return r;
++	}
++
+ 	/* GART Enable. */
+ 	mmhub_v2_0_init_gart_aperture_regs(adev);
+ 	mmhub_v2_0_init_system_aperture_regs(adev);

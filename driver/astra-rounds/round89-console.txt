@@ -1,0 +1,38 @@
+/home/user/.cache/4700s-round4.XBDwQHE5/r89.OIw7tw/amd/amdgpu/amdgpu.ko: OK
+round89.patch: OK
+round89-once.sh: OK
+round89-post.py: OK
+round89-capture.sh: OK
+runner rc=0
+[  305.289750] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S CP debug: enable=0 post CP_ME_CNTL=0x15000000 CP_STAT=0x0 waited=0 PFP_PC=0x0 ME_PC=0x0 RB_RPTR=0x0 RB_WPTR=0x0 RB_BASE=0x0_0x6490 VMID=0x0
+[  305.291424] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c_enabled=0xffff eligible_slots=16
+[  305.426933] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: op=0x22 primed=1 waited=15
+[  305.442116] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[0] req=0 miss=0 mc_rdreq=0 retdata=0 masked=0
+[  305.442512] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[2] req=0 miss=0 mc_rdreq=0 retdata=0 masked=0
+[  305.446333] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring76 PRIME confirmed op=0x22 tcc=0xff00
+[  305.446529] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: jt85 PFP writes=128 version=0x94 me_cntl=0x15000000
+[  305.446722] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: aux78 CE control_old=0x10
+[  305.446916] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: aux78 CE control=0x10 rb=0x10
+[  305.447128] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: aux78 ME control_old=0x10
+[  305.447333] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: aux78 ME control=0x10 rb=0x10
+[  305.447538] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S MEC debug: enable=0 pre=0x50000000 CPC=0x0 CPF=0x90000001
+[  305.447742] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S MEC debug: enable=0 post=0x50000000 CPC=0x0 CPF=0x90000001
+[  305.447937] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S MEC debug: ME1 ver=0x90 jt=224 fw_gpu=0x46ff00000 ucode_addr=0x90 mec_cntl=0x50000000
+[  305.448137] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S MEC debug: ME2 ver=0x90 jt=224 ucode_addr=0x90 mec_cntl=0x50000000
+[  305.448337] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kiq89 owner=2.1.0 ctl=0x10 version=0x90
+[  305.448533] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: jt87 MEC1 addr=0x90 restored=0x90 select_failed=0 samples=4 matches=0 zero=0 ones=0
+[  305.448934] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kiq89 restored=0xffffff00 result=-5 diagnostic stop
+[  305.450157] 4700s kernel: amdgpu 0000:01:00.0: probe with driver amdgpu failed with error -5
+51621259-720c-4255-b082-a0829a8db0b3
+live
+0
+N
+2
+ 04 00 00 00 14 00 00 00 03 00 00 00 47 4e 55 00
+ d5 b9 f6 5e c8 c7 60 db 11 59 76 62 5f b5 fe 46
+ fa 02 a9 07
+Y
+N
+N
+N
+N

@@ -1,0 +1,62 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -9967,6 +9967,10 @@
+ }
+ 
+ /* Exercise the normal direct-load path, with no scheduler or IRQ dependency. */
++static bool prime_kiq_both;
++module_param_named(prime_kiq_both, prime_kiq_both, bool, 0444);
++MODULE_PARM_DESC(prime_kiq_both, "13fd KIQ trial: release both verified MECs together");
++
+ /* Diagnostic only. Select the KIQ bank only for the duration of MMIO. */
+ static int gfx10_kiq89_state(struct amdgpu_ring *ring, const char *phase,
+ 			     bool configured, bool submitted)
+@@ -9997,6 +10001,17 @@
+ 		 RREG32_SOC15(GC, 0, mmCP_CPC_IC_OP_CNTL), active, base,
+ 		 vmid, rp, wh, wp, (u64)ring->wptr, db, pq,
+ 		 RREG32_SOC15(GC, 0, mmSCRATCH_REG0), fault);
++	dev_info(adev->dev, "4700S prime: kiq92 %s both=%u busy=%#x/%#x stalled=%#x cpf_busy=%#x cpf_stalled=%#x hq=%#x/%#x error=%#x dequeue=%#x power=%#x\n",
++		 phase, prime_kiq_both, RREG32_SOC15(GC, 0, mmCP_CPC_BUSY_STAT),
++		 RREG32_SOC15(GC, 0, mmCP_CPC_BUSY_STAT2),
++		 RREG32_SOC15(GC, 0, mmCP_CPC_STALLED_STAT1),
++		 RREG32_SOC15(GC, 0, mmCP_CPF_BUSY_STAT),
++		 RREG32_SOC15(GC, 0, mmCP_CPF_STALLED_STAT1),
++		 RREG32_SOC15(GC, 0, mmCP_HQD_HQ_STATUS0),
++		 RREG32_SOC15(GC, 0, mmCP_HQD_HQ_STATUS1),
++		 RREG32_SOC15(GC, 0, mmCP_HQD_ERROR),
++		 RREG32_SOC15(GC, 0, mmCP_HQD_DEQUEUE_STATUS),
++		 RREG32_SOC15(GC, 0, mmCP_PWR_CNTL));
+ 	nv_grbm_select(adev, 0, 0, 0, 0);
+ 	mutex_unlock(&adev->srbm_mutex);
+ 
+@@ -10060,7 +10075,7 @@
+ 	    ring->sched.ready || !ring->ring || !ring->mqd_ptr || !ring->use_doorbell ||
+ 	    !ring->wptr_cpu_addr || !ring->rptr_cpu_addr || ring->wptr ||
+ 	    (ring->me != 1 && ring->me != 2) || ring->queue ||
+-	    (ring->me == 2 && !adev->gfx.mec2_fw) ||
++	    ((ring->me == 2 || prime_kiq_both) && !adev->gfx.mec2_fw) ||
+ 	    !adev->gfx.mec_fw || !adev->gfx.mec.mec_fw_obj)
+ 		return -EINVAL;
+ 	saved = RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE);
+@@ -10086,7 +10101,7 @@
+ 	r = gfx10_mec90_check(adev, "MEC1", adev->gfx.mec_fw, adev->gfx.mec_fw_version,
+ 			     SOC15_REG_OFFSET(GC, 0, mmCP_MEC_ME1_UCODE_ADDR),
+ 			     SOC15_REG_OFFSET(GC, 0, mmCP_MEC_ME1_UCODE_DATA));
+-	if ((r == 0 || r == -ENODATA) && ring->me == 2) {
++	if ((r == 0 || r == -ENODATA) && (ring->me == 2 || prime_kiq_both)) {
+ 		check = gfx10_mec90_check(adev, "MEC2", adev->gfx.mec2_fw, adev->gfx.mec2_fw_version,
+ 				     SOC15_REG_OFFSET(GC, 0, mmCP_MEC_ME2_UCODE_ADDR),
+ 				     SOC15_REG_OFFSET(GC, 0, mmCP_MEC_ME2_UCODE_DATA));
+@@ -10120,9 +10135,11 @@
+ 		r = gfx10_kiq89_state(ring, "configured", true, false);
+ 	if (r)
+ 		goto stop;
+-	/* Normal 13fd enable invalidates the primed cache. Release only the owner. */
++	/* Normal 13fd enable invalidates the primed cache. Preserve the primed cache. */
+ 	run = ring->me == 1 ? CP_MEC_CNTL__MEC_ME2_HALT_MASK :
+ 			      CP_MEC_CNTL__MEC_ME1_HALT_MASK;
++	if (prime_kiq_both)
++		run = 0;
+ 	WREG32_SOC15(GC, 0, mmCP_MEC_CNTL, run);
+ 	udelay(50);
+ 	r = gfx10_kiq89_state(ring, "running", true, false);

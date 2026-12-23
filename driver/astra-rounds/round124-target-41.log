@@ -1,0 +1,16 @@
+[  250.346027] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: bound122 begin target=41 seq=9 wide=1
+[  250.346425] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kcq93 bound queue=1.0.0 active=0x1 base=0x64b0 vmid=0x700 db=0xe0000018 rptr=0x200 wptr=0xa00 sw=0xa00 err=0x0 fault=0x0
+[  250.346640] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi124 trial=0 lb_wgp=0xffff/0xffff/0xffff/0xffff
+[  250.346842] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 gates trial=0 pg=0x800000 mgcg=0xffffffff index=0x0 spi_static=0xffff/0xffff/0xffff/0xffff
+[  250.347049] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 code=0x40000000 output=0x40001000 lanes=32768
+[  250.347263] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 ib=0x40209000 dw=256 trial=1
+[  250.347462] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: (-95) failed to disable fullscreen 3D power profile mode
+[  250.852029] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sched119 trial=1 start=9 emitted=11 completed=10 status=-110 mapping=0 verified=0 vmid=0
+[  250.852813] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: partial124 target=41 trial=1 matched=0/32768 missing=32768 wrong=0 inconsistent=0 guard_changes=0 outside=0 masks=0x0/0x0/0x0/0x0 unconfirmed
+[  250.853455] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: spi124 trial=1 lb_wgp=0xffff/0xffff/0xffff/0xffff
+[  250.854047] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 gates trial=1 pg=0x800000 mgcg=0xffffffff index=0x0 spi_static=0xffff/0xffff/0xffff/0xffff
+[  250.854638] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 status trial=1 rc=-110 cpc=0x80000001 grbm=0xa0403028 se0=0x8000006 se1=0x8000006 spi_wf=0x0
+[  250.855230] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kcq93 before-abort queue=1.0.0 active=0x1 base=0x64b0 vmid=0x700 db=0xe0000018 rptr=0x300 wptr=0xb00 sw=0xb00 err=0x0 fault=0x0
+[  250.855837] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: hardware fence pending, software cancellation only, cold boot before further trials
+[  250.856471] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sched119 job_id_count=0 credits=0 rc=-110
+[  250.857075] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: bound122 end target=41 seq=11 rc=-110

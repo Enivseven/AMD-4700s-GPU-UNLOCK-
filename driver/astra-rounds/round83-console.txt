@@ -1,0 +1,82 @@
+/home/user/.cache/4700s-round4.XBDwQHE5/r83.UbF6iP/amd/amdgpu/amdgpu.ko: OK
+round83.patch: OK
+round83-once.sh: OK
+round83-post.py: OK
+runner rc=0
+[  193.520552] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S CP debug: enable=0 post CP_ME_CNTL=0x15000000 CP_STAT=0x0 waited=0 PFP_PC=0x0 ME_PC=0x0 RB_RPTR=0x0 RB_WPTR=0x0 RB_BASE=0x0_0x6490 VMID=0x0
+[  193.522224] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c_enabled=0xffff eligible_slots=16
+[  193.657290] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: op=0x22 primed=1 waited=19
+[  193.672468] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[0] req=0 miss=0 mc_rdreq=0 retdata=0 masked=0
+[  193.672876] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[2] req=0 miss=0 mc_rdreq=0 retdata=0 masked=0
+[  193.676686] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring76 PRIME confirmed op=0x22 tcc=0xff00
+[  193.676887] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: aux78 CE control_old=0x10
+[  193.677094] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: aux78 CE control=0x10 rb=0x10
+[  193.677289] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: aux78 ME control_old=0x10
+[  193.677488] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: aux78 ME control=0x10 rb=0x10
+[  193.678494] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring83 pre-setup index grbm_gfx_cntl=0x0 gfx_queue_index=0x0 fetcher_source=0x0 me0_pipe0_vmid=0x0 me0_pipe0_priority=0x2 me0_pipe_priority_cnts=0x8081020
+[  193.678689] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring83 pre-setup rb rb_active=0x1 rb0_base_hi=0x0 rb0_base=0x6490 rb0_cntl=0x80a rb0_wptr_hi=0x0 rb0_wptr=0x0 rb0_rptr=0x0 rb_vmid=0x0
+[  193.678893] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring83 pre-setup hqd active=0x1 base_hi=0x0 base=0x6490 cntl=0x80a wptr_hi=0x0 wptr=0x0 rptr=0x0 vmid=0x0
+[  193.679100] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring83 pre-setup ce ce_base_hi=0x0 ce_base=0x6490 ce_cntl=0x80a ce_wptr_hi=0x0 ce_wptr=0x0 ce_rptr=0x0 ce_csmd_rptr=0x0
+[  193.679302] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring83 pre-setup queue mapped=0x0 csmd_rptr=0x0 offset=0x0 queue_priority=0x0 quantum=0xa01 dequeue_request=0x0 que_mgr_control=0x0 hq_status0=0x40000000
+[  193.679497] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring83 pre-setup context gfx_mqd_control=0x100 cntx_stat=0x0 meq_stat=0x0 meq_avail=0x200 ce_roq_rb_stat=0x0 queue_thresholds=0x0 int_status_ring0=0x0 busy_stat=0x0
+[  193.680496] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: aux78 CE base=0xaa6000 before=0x2 mode=2
+[  193.680700] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: aux78 CE after=0x22 polls=17 fault=0x0
+[  193.680901] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: aux78 ME base=0xae7000 before=0x2 mode=2
+[  193.681116] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: aux78 ME after=0x22 polls=18 fault=0x0
+[  193.681312] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring83 halted index grbm_gfx_cntl=0x0 gfx_queue_index=0x0 fetcher_source=0x0 me0_pipe0_vmid=0x0 me0_pipe0_priority=0x2 me0_pipe_priority_cnts=0x8081020
+[  193.681517] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring83 halted rb rb_active=0x1 rb0_base_hi=0x0 rb0_base=0x6490 rb0_cntl=0x80a rb0_wptr_hi=0x0 rb0_wptr=0x0 rb0_rptr=0x0 rb_vmid=0x0
+[  193.681718] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring83 halted hqd active=0x1 base_hi=0x0 base=0x6490 cntl=0x80a wptr_hi=0x0 wptr=0x0 rptr=0x0 vmid=0x0
+[  193.681914] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring83 halted ce ce_base_hi=0x0 ce_base=0x6490 ce_cntl=0x80a ce_wptr_hi=0x0 ce_wptr=0x0 ce_rptr=0x0 ce_csmd_rptr=0x0
+[  193.682136] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring83 halted queue mapped=0x0 csmd_rptr=0x0 offset=0x0 queue_priority=0x0 quantum=0xa01 dequeue_request=0x0 que_mgr_control=0x0 hq_status0=0x40000000
+[  193.682339] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring83 halted context gfx_mqd_control=0x100 cntx_stat=0x0 meq_stat=0x0 meq_avail=0x200 ce_roq_rb_stat=0x0 queue_thresholds=0x0 int_status_ring0=0x0 busy_stat=0x0
+[  193.682540] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring81 halted async=0 rings=1 db=0 idx=0x116 ctrl=0x458 range=0x458/0xffffffc status=0x0 roq123=0x6008010/0x380a0/0x4c120 avail2=0x800200 hqd=0x1 mapped=0x0
+[  193.682741] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring80 halted csf=0x0 rb=0x0 mask=0x7ff roq=0x0 avail=0x2000080 threshold=0x0 busy=0x0/0x0 cpf_stall=0x0 cp_stall=0x0/0x0/0x0
+[  193.683160] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S CP debug: enable=1 post CP_ME_CNTL=0x0 CP_STAT=0x0 waited=0 PFP_PC=0x2 ME_PC=0x2 RB_RPTR=0x0 RB_WPTR=0x0 RB_BASE=0x0_0x6490 VMID=0x0
+[  193.683549] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring77 before-first rc=0 scratch=0x0 sw=0x0 hw=0x0/0x0 cp=0x0 cpf=0x90000001 pc=0x2/0x2/0x2 ic=0x22/0x22/0x22 fault=0x0
+[  193.683743] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring83 before index grbm_gfx_cntl=0x0 gfx_queue_index=0x0 fetcher_source=0x0 me0_pipe0_vmid=0x0 me0_pipe0_priority=0x2 me0_pipe_priority_cnts=0x8081020
+[  193.683937] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring83 before rb rb_active=0x1 rb0_base_hi=0x0 rb0_base=0x6490 rb0_cntl=0x80a rb0_wptr_hi=0x0 rb0_wptr=0x0 rb0_rptr=0x0 rb_vmid=0x0
+[  193.684143] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring83 before hqd active=0x1 base_hi=0x0 base=0x6490 cntl=0x80a wptr_hi=0x0 wptr=0x0 rptr=0x0 vmid=0x0
+[  193.684345] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring83 before ce ce_base_hi=0x0 ce_base=0x6490 ce_cntl=0x80a ce_wptr_hi=0x0 ce_wptr=0x0 ce_rptr=0x0 ce_csmd_rptr=0x0
+[  193.684553] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring83 before queue mapped=0x0 csmd_rptr=0x0 offset=0x0 queue_priority=0x0 quantum=0xa01 dequeue_request=0x0 que_mgr_control=0x0 hq_status0=0x40000000
+[  193.684749] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring83 before context gfx_mqd_control=0x100 cntx_stat=0x0 meq_stat=0x0 meq_avail=0x200 ce_roq_rb_stat=0x0 queue_thresholds=0x0 int_status_ring0=0x0 busy_stat=0x0
+[  193.684948] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring81 before async=0 rings=1 db=0 idx=0x116 ctrl=0x458 range=0x458/0xffffffc status=0x0 roq123=0x6008010/0x380a0/0x4c120 avail2=0x800200 hqd=0x1 mapped=0x0
+[  193.685157] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring80 before csf=0x0 rb=0x0 mask=0x7ff roq=0x0 avail=0x2000080 threshold=0x0 busy=0x0/0x0 cpf_stall=0x0 cp_stall=0x0/0x0/0x0
+[  193.685353] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring79 addr=0x649000 hw=0x0:0x6490 cntl=0x80a vmid=0x0 active=0x1
+[  193.685546] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: (-95) failed to disable fullscreen 3D power profile mode
+[  193.836016] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring83 after index grbm_gfx_cntl=0x0 gfx_queue_index=0x0 fetcher_source=0x0 me0_pipe0_vmid=0x0 me0_pipe0_priority=0x2 me0_pipe_priority_cnts=0x8081020
+[  193.836401] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring83 after rb rb_active=0x1 rb0_base_hi=0x0 rb0_base=0x6490 rb0_cntl=0x80a rb0_wptr_hi=0x0 rb0_wptr=0x100 rb0_rptr=0x0 rb_vmid=0x0
+[  193.836603] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring83 after hqd active=0x1 base_hi=0x0 base=0x6490 cntl=0x80a wptr_hi=0x0 wptr=0x100 rptr=0x0 vmid=0x0
+[  193.836802] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring83 after ce ce_base_hi=0x0 ce_base=0x6490 ce_cntl=0x80a ce_wptr_hi=0x0 ce_wptr=0x100 ce_rptr=0x0 ce_csmd_rptr=0x0
+[  193.837012] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring83 after queue mapped=0x0 csmd_rptr=0x0 offset=0x0 queue_priority=0x0 quantum=0xa01 dequeue_request=0x0 que_mgr_control=0x0 hq_status0=0x0
+[  193.837246] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring83 after context gfx_mqd_control=0x100 cntx_stat=0x0 meq_stat=0x0 meq_avail=0x200 ce_roq_rb_stat=0x0 queue_thresholds=0x0 int_status_ring0=0x0 busy_stat=0x0
+[  193.837450] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring81 after async=0 rings=1 db=0 idx=0x116 ctrl=0x458 range=0x458/0xffffffc status=0x0 roq123=0x6008010/0x380a0/0x4c120 avail2=0x800200 hqd=0x1 mapped=0x0
+[  193.837658] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring80 after csf=0x0 rb=0x0 mask=0x7ff roq=0x0 avail=0x2000080 threshold=0x0 busy=0x0/0x0 cpf_stall=0x0 cp_stall=0x0/0x0/0x0
+[  193.837861] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: ring80 ctl=1078484,1078484,1078484,1078484 idle=0,0,0,1076561 csf_ring=0 miu_wait=0 pfp_roq=0 cycles=107848535
+[  193.838070] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: ring80 late=0 cpf_ids=0x4,0x9 cpf=0,0 cycles=1080121 ce_roq=0
+[  193.840009] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: ring80 late=1 cpf_ids=0xa,0x1 cpf=0,0 cycles=1100872 ce_roq=0
+[  193.843018] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: ring80 late=2 cpf_ids=0x8,0x13 cpf=0,0 cycles=1082686 ce_roq=0
+[  193.845008] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: ring80 late=3 cpf_ids=0x11,0x12 cpf=0,0 cycles=1079094 ce_roq=0
+[  193.847008] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: ring80 late=4 cpf_ids=0x2,0x3 cpf=0,0 cycles=1089954 ce_roq=0
+[  193.849007] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: ring80 late=5 cpf_ids=0xd,0xe cpf=1078006,1078006 cycles=1078006 ce_roq=0
+[  193.849210] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring79 words=0xc0017900,0x40,0xdeadbeef,0xc0fb1000 cpf=0x94000003
+[  193.849404] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring77 after-first rc=-110 scratch=0xcafedead sw=0x100 hw=0x100/0x0 cp=0x84008000 cpf=0x94000003 pc=0x2/0x2/0x2 ic=0x22/0x22/0x22 fault=0x0
+[  193.849598] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring76 resume=-110 tcc=0xff00 scratch=0xcafedead wb=0x401680
+[  194.067019] 4700s kernel: [drm:gfx_v10_0_cp_gfx_enable.cold [amdgpu]] *ERROR* failed to halt cp gfx
+[  194.067140] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S CP debug: enable=0 post CP_ME_CNTL=0x15000000 CP_STAT=0x84008000 waited=100000 PFP_PC=0x0 ME_PC=0x0 RB_RPTR=0x0 RB_WPTR=0x100 RB_BASE=0x0_0x6490 VMID=0x0
+[  194.067455] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S VMHUB debug: CTX0_CNTL=0x7ffe01 PT_LO=0x6fe00001 PT_HI=0x4 FAULT_STS=0x0 FAULT_LO=0x0 FAULT_HI=0x0 L2_CNTL=0x80e01 L2_CNTL2=0x0 L2_CNTL3=0x80130009 L2_CNTL4=0x1 L2_CNTL5=0x3fe0 MX_L1=0x1d59
+[  194.101440] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring76 halt unconfirmed, leaving TCC unchanged
+[  194.102657] 4700s kernel: amdgpu 0000:01:00.0: probe with driver amdgpu failed with error -5
+[  194.626020] 4700s kernel: pci 0000:01:00.0: amdgpu: (-95) failed to disable fullscreen 3D power profile mode
+7af33b43-effd-4201-98c1-af13a26ce052
+live
+0
+N
+2
+ 04 00 00 00 14 00 00 00 03 00 00 00 47 4e 55 00
+ 5b 30 3e 2e 88 28 f6 90 c3 a3 46 9c 48 b4 0a 45
+ 3a 4f ef 65
+Y
+2
+0
+Y
+Y

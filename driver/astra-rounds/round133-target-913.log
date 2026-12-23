@@ -1,0 +1,12 @@
+starting 913 boot=[REDACTED_UUID]
+[ 1619.147019] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: bound122 begin target=913 seq=9 wide=1
+[ 1619.147538] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kcq93 bound queue=1.0.0 active=0x1 base=0x64b0 vmid=0x700 db=0xe0000018 rptr=0x200 wptr=0xa00 sw=0xa00 err=0x0 fault=0x0
+[ 1619.147761] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: power131 phase=before_wake target=913 ctl=0x800000 auto=0x0 dyn=0xffffffff req=0xffffffff static=0xffffffff change=0x1 wgp=0x0 pending=0x0 aon=0x1f lb=0x0
+[ 1619.147978] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wake132 mode=913 safe=0 cmd=0x0 pg=0x800000
+[ 1619.198025] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: power131 phase=after_wake target=913 ctl=0x800008 auto=0x0 dyn=0xffffffff req=0xffffffff static=0xffffffff change=0x1 wgp=0x0 pending=0x0 aon=0x1f lb=0x0
+[ 1619.198867] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wake132 bank=0 cc=0xffe00000 spi=0x1f aon=0x1f
+[ 1619.199534] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wake132 bank=1 cc=0xffe00000 spi=0x1f aon=0x1f
+[ 1619.200150] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wake132 bank=2 cc=0xffe00000 spi=0x1f aon=0x1f
+[ 1619.200757] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wake132 bank=3 cc=0xffe00000 spi=0x1f aon=0x1f
+[ 1619.201391] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wake132 mode=913 pg=0x800008 lb=0x1f max=0x14 rc=0
+[ 1619.202081] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: bound122 end target=913 seq=9 rc=0

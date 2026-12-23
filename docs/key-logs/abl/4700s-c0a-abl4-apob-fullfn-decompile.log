@@ -1,0 +1,115 @@
+openjdk version "25.0.5.1" 2026-11-17 LTS
+OpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)
+OpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode)
+INFO  Using log config file: jar:file:/home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+INFO  Using log file: /home/user/ai-projects/amd-4700s-research/tools/ghidra-home/.config/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+INFO  Loading user preferences: /home/user/ai-projects/amd-4700s-research/tools/ghidra-home/.config/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+INFO  Searching for classes... (ClassSearcher)  
+INFO  Class search complete (1347 ms) (ClassSearcher)  
+INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+INFO  Loaded 118 trusted CA certificate(s) from /etc/ssl/certs/ca-certificates.crt (UnixSystemTrustKeyStoreUtil)  
+INFO  Loaded 118 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+INFO  Loaded 117 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+INFO  Headless startup complete (4421 ms) (AnalyzeHeadless)  
+INFO  Class searcher loaded 188 extension points (87 false positives) (ClassSearcher)  
+INFO  HEADLESS Script Paths:
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/FunctionID/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/BSim/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/Swift/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/VersionTracking/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/Decompiler/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/PDB/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/PyGhidra/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Processors/Atmel/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/Base/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Debug/Debugger/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Processors/PIC/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/BytePatterns/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Processors/8051/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/FileFormats/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Processors/DATA/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Processors/JVM/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/scripts (HeadlessAnalyzer)  
+INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+INFO  Creating project: /home/user/ai-projects/amd-4700s-research/tools/ghidra-projects/abl4-c0a-apob-fullfn (HeadlessAnalyzer)  
+INFO  Creating project: /home/user/ai-projects/amd-4700s-research/tools/ghidra-projects/abl4-c0a-apob-fullfn (DefaultProject)  
+INFO  REPORT: Processing input files:  (HeadlessAnalyzer)  
+INFO       project: /home/user/ai-projects/amd-4700s-research/tools/ghidra-projects/abl4-c0a-apob-fullfn (HeadlessAnalyzer)  
+INFO  IMPORTING: file:///home/user/ai-projects/amd-4700s-research/extracted/psp/abl-all-full/4700s-c0a-abl4.bin (HeadlessAnalyzer)  
+INFO  Successfully applied "-loader-baseAddr" to "Base Address" (old: "null", new: "0x0") (ProgramLoader)  
+INFO  Using Loader: Raw Binary (ProgramLoader)  
+INFO  Using Language/Compiler: ARM:LE:32:v7:default (ProgramLoader)  
+INFO  Using Library Search Path: [., /bin, /lib, /lib64, /lib/x86_64-linux-gnu, /lib/aarch64-linux-gnu, /usr/bin, /usr/lib, /usr/X11R6/bin, /usr/X11R6/lib, /usr/java/packages/lib, /usr/lib64] (ProgramLoader)  
+INFO  IMPORTING: Loaded 0 additional files (HeadlessAnalyzer)  
+INFO  ANALYZING all memory and code: file:///home/user/ai-projects/amd-4700s-research/extracted/psp/abl-all-full/4700s-c0a-abl4.bin (HeadlessAnalyzer)  
+INFO  Packed database cache: /var/tmp/user-ghidra/packed-db-cache (PackedDatabaseCache)  
+INFO  Applied data type archive: generic_clib (ApplyDataArchiveAnalyzer)  
+INFO  -----------------------------------------------------
+    ARM Constant Reference Analyzer            0.848 secs
+    ARM Symbol                                 0.002 secs
+    ASCII Strings                              0.379 secs
+    Apply Data Archives                        0.618 secs
+    Call-Fixup Installer                       0.006 secs
+    Create Address Tables                      0.045 secs
+    Create Function                            0.133 secs
+    Data Reference                             0.002 secs
+    Decompiler Switch Analysis                 2.954 secs
+    Demangler GNU                              0.021 secs
+    Disassemble                                1.377 secs
+    Disassemble Entry Points                   0.085 secs
+    Embedded Media                             0.010 secs
+    External Entry References                  0.001 secs
+    Function ID                                0.035 secs
+    Function Start Pre Search                  0.018 secs
+    Function Start Search                      0.095 secs
+    Function Start Search After Code           0.036 secs
+    Function Start Search After Data           0.002 secs
+    Non-Returning Functions - Discovered       0.045 secs
+    Reference                                  0.211 secs
+    Shared Return Calls                        0.020 secs
+    Source Language Support                    0.002 secs
+    Stack                                      0.716 secs
+    Subroutine References                      0.037 secs
+-----------------------------------------------------
+     Total Time   7 secs
+-----------------------------------------------------
+ (AutoAnalysisManager)  
+INFO  REPORT: Analysis succeeded for file: file:///home/user/ai-projects/amd-4700s-research/extracted/psp/abl-all-full/4700s-c0a-abl4.bin (HeadlessAnalyzer)  
+INFO  REPORT: Execute script: SeedArmFunctions.java '0x34c'  (HeadlessAnalyzer)  
+INFO  SCRIPT: /home/user/ai-projects/amd-4700s-research/scripts/SeedArmFunctions.java (HeadlessAnalyzer)  
+ERROR REPORT SCRIPT ERROR:  (HeadlessAnalyzer) ghidra.program.model.listing.ContextChangeException: Context register change conflicts with one or more instructions
+	at ghidra.program.database.code.CodeManager.checkContextWrite(CodeManager.java:2402)
+	at ghidra.program.database.register.ProgramRegisterContextDB.checkContextWrite(ProgramRegisterContextDB.java:213)
+	at ghidra.program.database.register.ProgramRegisterContextDB.setValue(ProgramRegisterContextDB.java:252)
+	at SeedArmFunctions.run(SeedArmFunctions.java:18)
+	at ghidra.app.script.GhidraScript.executeNormal(GhidraScript.java:460)
+	at ghidra.app.script.GhidraScript.doExecute(GhidraScript.java:314)
+	at ghidra.app.script.GhidraScript.execute(GhidraScript.java:290)
+	at ghidra.app.util.headless.HeadlessAnalyzer.runScript(HeadlessAnalyzer.java:597)
+	at ghidra.app.util.headless.HeadlessAnalyzer.runScriptsList(HeadlessAnalyzer.java:949)
+	at ghidra.app.util.headless.HeadlessAnalyzer.analyzeProgram(HeadlessAnalyzer.java:1107)
+	at ghidra.app.util.headless.HeadlessAnalyzer.processFileWithImport(HeadlessAnalyzer.java:1606)
+	at ghidra.app.util.headless.HeadlessAnalyzer.processWithLoader(HeadlessAnalyzer.java:1770)
+	at ghidra.app.util.headless.HeadlessAnalyzer.processWithImport(HeadlessAnalyzer.java:1705)
+	at ghidra.app.util.headless.HeadlessAnalyzer.processWithImport(HeadlessAnalyzer.java:1795)
+	at ghidra.app.util.headless.HeadlessAnalyzer.processLocal(HeadlessAnalyzer.java:464)
+	at ghidra.app.util.headless.AnalyzeHeadless.launch(AnalyzeHeadless.java:211)
+	at ghidra.GhidraLauncher.launch(GhidraLauncher.java:78)
+	at ghidra.Ghidra.main(Ghidra.java:41)
+ 
+INFO  REPORT: Execute script: DecompileArmToFile.java 'disassembly/abl-full-relocated/4700s-c0a-abl4-fn-34c.c' '0x34c'  (HeadlessAnalyzer)  
+INFO  SCRIPT: /home/user/ai-projects/amd-4700s-research/scripts/DecompileArmToFile.java (HeadlessAnalyzer)  
+INFO  DecompileArmToFile.java> Wrote 2 arguments to disassembly/abl-full-relocated/4700s-c0a-abl4-fn-34c.c (GhidraScript)  
+INFO  ANALYZING changes made by post scripts: file:///home/user/ai-projects/amd-4700s-research/extracted/psp/abl-all-full/4700s-c0a-abl4.bin (HeadlessAnalyzer)  
+INFO  REPORT: Post-analysis succeeded for file: file:///home/user/ai-projects/amd-4700s-research/extracted/psp/abl-all-full/4700s-c0a-abl4.bin (HeadlessAnalyzer)  
+INFO  /4700s-c0a-abl4.bin: file created (user) (LocalFileSystem)  
+INFO  REPORT: Save succeeded for: /4700s-c0a-abl4.bin (abl4-c0a-apob-fullfn:/4700s-c0a-abl4.bin) (HeadlessAnalyzer)  
+INFO  REPORT: Import succeeded (HeadlessAnalyzer)  

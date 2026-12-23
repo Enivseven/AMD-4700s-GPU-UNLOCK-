@@ -1,0 +1,116 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -10287,6 +10287,7 @@
+ 	};
+ 	static const u32 groups[GFX102_TRIALS] = { 16, 64, 256, 1024 };
+ 	u32 lanes;
++	bool survey = s->target == 41;
+ 	const u32 bytes = GFX102_BYTES;
+ 	u32 masks[2][2] = {}, group_id = 0, inconsistent = 0, missing = 0, outside = 0;
+ 	struct amdgpu_device *adev = q->adev;
+@@ -10306,7 +10307,7 @@
+ 	    s->gpu < adev->gmc.gart_start || s->gpu > adev->gmc.gart_end ||
+ 	    adev->gmc.gart_end - s->gpu < bytes - 1 || s->gpu > U32_MAX - bytes)
+ 		return -ERANGE;
+-	lanes = groups[trial - 1] * 32;
++	lanes = (survey ? 1024 : groups[trial - 1]) * 32;
+ 	mem = s->cpu;
+ 	dst = GFX119_VA + PAGE_SIZE + (trial - 1) * GFX102_STRIDE;
+ 	out = mem + (dst - GFX119_VA) / sizeof(*mem);
+@@ -10319,7 +10320,7 @@
+ 		for (t = 0; t < GFX102_TRIALS; t++) {
+ 			u32 *v = in + t * (GFX102_STRIDE / sizeof(*in));
+ 
+-			for (i = 0; i < groups[t] * 32; i++) {
++			for (i = 0; i < (survey ? 1024 : groups[t]) * 32; i++) {
+ 				v[2 * i] = 0x9e3779b9U * (i + 1) ^ (t + 1);
+ 				v[2 * i + 1] = 0x7f4a7c15U * (i ^ 0x1357U) + t;
+ 			}
+@@ -10377,7 +10378,11 @@
+ 	IB112(upper_32_bits(dst));
+ 	/* Target 0 is the probed mask. 1..40 request one thread-management bit. */
+ 	SH94(COMPUTE_STATIC_THREAD_MGMT_SE0, 2);
+-	if (s->target) {
++	if (survey) {
++		/* Even CU selection bits across all 20 WGP positions. */
++		IB112(0x01550155);
++		IB112(0x01550155);
++	} else if (s->target) {
+ 		u32 idx = s->target - 1;
+ 		u32 bit = BIT(idx % 10 + ((idx / 10) % 2) * 16);
+ 
+@@ -10444,9 +10449,14 @@
+ 	}
+ 	dev_info(adev->dev, "4700S prime: sched119 trial=%u start=%u emitted=%u completed=%u status=%d mapping=%u verified=%u vmid=%u\n",
+ 		 trial, start, q->fence_drv.sync_seq, completed, r, mapping, mapped, vmid);
+-	if (r <= 0 || !vmid || (!mapped && !s->last_ib_vmid) ||
+-	    q->fence_drv.sync_seq != completed || completed != start + 1 + mapped)
++	if (r <= 0 && r != -ETIMEDOUT)
+ 		return r < 0 ? r : -EIO;
++	if (r > 0 && (!vmid || (!mapped && !s->last_ib_vmid) ||
++	    q->fence_drv.sync_seq != completed || completed != start + 1 + mapped))
++		return -EIO;
++	/* On timeout, sample only the still-pinned output. Concurrent GPU
++	 * writes can make this incomplete. Never certify a timed-out job.
++	 */
+ 	dma_rmb();
+ 	for (i = 0; i < lanes; i++) {
+ 		u32 sum = READ_ONCE(out[2 * i]);
+@@ -10474,8 +10484,8 @@
+ 			continue;
+ 		}
+ 		if (se >= 2 || sa >= 2 || wgp >= 5 ||
+-		    (s->target ? (se * 10 + sa * 5 + wgp != (s->target - 1) / 2) :
+-		     (!(prime_shader_se & BIT(se)) || !(prime_shader_sa & BIT(sa)) || wgp))) {
++		    (!survey && (s->target ? (se * 10 + sa * 5 + wgp != (s->target - 1) / 2) :
++		     (!(prime_shader_se & BIT(se)) || !(prime_shader_sa & BIT(sa)) || wgp)))) {
+ 			outside++;
+ 			continue;
+ 		}
+@@ -10490,6 +10500,12 @@
+ 		guards += READ_ONCE(out[i]) != 0xcafedead;
+ 		guards += READ_ONCE(in[i]) != 0xcafedead;
+ 	}
++	if (r == -ETIMEDOUT) {
++		dev_info(adev->dev, "4700S prime: partial124 target=%u trial=%u matched=%u/%u missing=%u wrong=%u inconsistent=%u guard_changes=%u outside=%u masks=%#x/%#x/%#x/%#x unconfirmed\n",
++			 s->target, trial, good, lanes, missing, wrong, inconsistent,
++			 guards, outside, masks[0][0], masks[0][1], masks[1][0], masks[1][1]);
++		return r;
++	}
+ 	s->last_ib_vmid = vmid;
+ 	r = gfx10_hqd121(q, "after-dispatch", true, vmid);
+ 	dev_info(adev->dev, "4700S prime: shader119 trial=%u valid=%u/%u missing=%u inconsistent=%u guard_changes=%u outside=%u masks=%#x/%#x/%#x/%#x first=%#x last=%#x seq=%u check=%d wrong=%u\n",
+@@ -10528,6 +10544,7 @@
+ static void gfx10_gates104(struct amdgpu_device *adev, u32 trial)
+ {
+ 	u32 saved, i, spi[4] = { U32_MAX, U32_MAX, U32_MAX, U32_MAX };
++	u32 lb[4] = { U32_MAX, U32_MAX, U32_MAX, U32_MAX };
+ 	u32 pg = RREG32_SOC15(GC, 0, mmRLC_PG_CNTL);
+ 	u32 mgcg = RREG32_SOC15(GC, 0, mmRLC_CGTT_MGCG_OVERRIDE);
+ 
+@@ -10537,10 +10554,13 @@
+ 		for (i = 0; i < 4; i++) {
+ 			gfx_v10_0_select_se_sh(adev, i / 2, i % 2, U32_MAX, 0);
+ 			spi[i] = RREG32_SOC15(GC, 0, mmSPI_PG_ENABLE_STATIC_WGP_MASK);
++			lb[i] = RREG32_SOC15(GC, 0, mmSPI_LB_WGP_MASK);
+ 		}
+ 		WREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX, saved);
+ 	}
+ 	mutex_unlock(&adev->grbm_idx_mutex);
++	dev_info(adev->dev, "4700S prime: spi124 trial=%u lb_wgp=%#x/%#x/%#x/%#x\n",
++		 trial, lb[0], lb[1], lb[2], lb[3]);
+ 	dev_info(adev->dev, "4700S prime: shader119 gates trial=%u pg=%#x mgcg=%#x index=%#x spi_static=%#x/%#x/%#x/%#x\n",
+ 		 trial, pg, mgcg, saved, spi[0], spi[1], spi[2], spi[3]);
+ }
+@@ -10796,8 +10816,10 @@
+ 
+ 	if (!capable(CAP_SYS_ADMIN))
+ 		return -EPERM;
+-	if (kstrtouint(buf, 10, &target) || target > 40)
++	if (kstrtouint(buf, 10, &target) || target > 41)
+ 		return -EINVAL;
++	if (target == 41 && !prime_wide_mqd)
++		return -ERANGE;
+ 	if (target && !prime_wide_mqd &&
+ 	    !(gfx10_array110((target - 1) / 20) &
+ 	      BIT((target - 1) % 10 + (((target - 1) / 10) % 2) * 16)))

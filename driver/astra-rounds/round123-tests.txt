@@ -1,0 +1,6 @@
+PASS target None sums 43520 seq 9 masks 0x5 0x0 0x5 0x0
+PASS target 0 sums 43520 seq 17 masks 0x5 0x0 0x5 0x0
+PASS target 1 sums 43520 seq 25 masks 0x5 0x0 0x0 0x0
+PASS target 21 sums 43520 seq 33 masks 0x0 0x0 0x5 0x0
+PASS rejected target 3 timeout
+PASS 40 unique one-bit dispatch targets fit wide MQD and exclude reserved bits

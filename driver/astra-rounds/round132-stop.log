@@ -1,0 +1,10 @@
+[ 1424.621015] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kcq93 unmapped queue=1.0.0 active=0x0 base=0x64b0 vmid=0x700 db=0x0 rptr=0x0 wptr=0x0 sw=0x5100 err=0x0 fault=0x0
+[ 1424.621427] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S MEC debug: enable=0 pre=0x0 CPC=0x0 CPF=0x90000001
+[ 1424.621652] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S MEC debug: enable=0 post=0x50000000 CPC=0x0 CPF=0x90000001
+[ 1424.621866] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kiq89 stop active=0x0 mec=0x50000000 cpc=0x0
+[ 1424.622091] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: vm119 released
+[ 1424.623008] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: tcc phase=preprime trial=0 wrote=0 nc=16 hw=0xffffff00 user=0x0 target=0xff00 rb=0xffffff00 user_rb=0x0 mask=0xffffff
+[ 1424.623233] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: bound122 unmap=0 issued=1 check=0 stop=0 tcc=0xffffff00
+[ 1424.623444] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: amdgpu: finishing device.
+[ 1424.623678] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: atom74 failed probe, skip APU reset
+[ 1424.625011] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: amdgpu: ttm finalized

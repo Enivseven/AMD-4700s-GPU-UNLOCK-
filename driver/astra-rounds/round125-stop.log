@@ -1,0 +1,11 @@
+[  289.486010] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kcq93 unmapped queue=1.0.0 active=0x1 base=0x64b0 vmid=0x700 db=0xe0000018 rptr=0x500 wptr=0xd00 sw=0xd00 err=0x0 fault=0x0
+[  289.701019] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S MEC debug: enable=0 pre=0x0 CPC=0xa0000083 CPF=0xb8008001
+[  289.701368] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S MEC debug: enable=0 post=0x50000000 CPC=0xa0000083 CPF=0xb8008001
+[  289.701588] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kiq89 stop active=0x1 mec=0x50000000 cpc=0xa0000083
+[  289.701811] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: bound122 stop unconfirmed
+[  289.702045] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: bound122 unmap=-110 issued=1 check=-5 stop=-5 tcc=0xff00
+[  289.702265] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: amdgpu: finishing device.
+[  289.702480] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: atom74 failed probe, skip APU reset
+[  289.702713] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: vm119 released
+[  289.702988] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 deferred cleanup complete
+[  289.703265] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: amdgpu: ttm finalized

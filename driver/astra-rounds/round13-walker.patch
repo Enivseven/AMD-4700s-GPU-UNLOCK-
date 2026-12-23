@@ -1,0 +1,334 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -6410,7 +6410,25 @@
+ MODULE_PARM_DESC(prime_vm_event0, "4700S: GCVML2 selector 0 (0..90, default 90)");
+ MODULE_PARM_DESC(prime_vm_event1, "4700S: GCVML2 selector 1 (0..90, default 0)");
+ 
++static unsigned int prime_utcl1_pair;
++module_param_named(prime_utcl1_pair, prime_utcl1_pair, uint, 0444);
++MODULE_PARM_DESC(prime_utcl1_pair, "4700S: 0 hits/misses, 1 requests/to-L2, 2 outstanding/credit stalls");
++
++static const u32 gfx10_l1_events[][2] = {
++	{ UTCL1_PERF_SEL_HITS, UTCL1_PERF_SEL_MISSES },
++	{ UTCL1_PERF_SEL_REQS, UTCL1_PERF_SEL_TOTAL_UTCL2_REQS },
++	{ UTCL1_PERF_SEL_OUTSTANDING_UTCL2_REQS_ACCUM, UTCL1_PERF_SEL_STALL_ON_UTCL2_CREDITS },
++};
++
++static const struct gfx10_prime_counter gfx10_l1_regs[] = {
++	PRIME_COUNTER(UTCL1_PERFCOUNTER0, 0),
++	PRIME_COUNTER(UTCL1_PERFCOUNTER1, 0),
++};
++
+ struct gfx10_vm_probe {
++	u32 l1_saved[2], l1_rb[2];
++	u64 l1[3][2];
++	u32 cp[4], stalls[4], gcr[4], status3[4];
+ 	u32 saved[6], aux[4], sel[2], ctx0;
+ 	u64 counts[3][6], control[4], cpg_control;
+ 	u32 status2[4], fault[4], client[4], tci[4], rb[4], ctl_rb[4];
+@@ -6435,6 +6453,10 @@
+ static void gfx10_vm_status(struct amdgpu_device *adev, struct gfx10_vm_probe *p,
+ 			    unsigned int i)
+ {
++	p->cp[i] = RREG32_SOC15(GC, 0, mmCP_STAT);
++	p->stalls[i] = RREG32_SOC15(GC, 0, mmCP_STALLED_STAT3);
++	p->gcr[i] = RREG32_SOC15(GC, 0, mmGCR_CMD_STATUS);
++	p->status3[i] = RREG32_SOC15(GC, 0, mmGRBM_STATUS3);
+ 	p->status2[i] = RREG32_SOC15(GC, 0, mmGRBM_STATUS2);
+ 	p->l2[i] = RREG32_SOC15(GC, 0, mmGCVM_L2_STATUS);
+ 	p->chc[i] = RREG32_SOC15(GC, 0, mmCHC_STATUS);
+@@ -6459,6 +6481,8 @@
+ 	unsigned int j;
+ 
+ 	gfx10_vm_status(adev, p, window + 1);
++	for (j = 0; j < ARRAY_SIZE(gfx10_l1_regs); j++)
++		p->l1[window][j] = gfx10_vm_read(adev, base, &gfx10_l1_regs[j]);
+ 	for (j = 0; j < ARRAY_SIZE(gfx10_vm_regs); j++)
+ 		p->counts[window][j] = gfx10_vm_read(adev, base, &gfx10_vm_regs[j]);
+ }
+@@ -6506,6 +6530,13 @@
+ 		p->control[j] = gfx10_vm_read(adev, base, &gfx10_vm_regs[j < 2 ? j : j + 2]);
+ 	WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_DISABLE_AND_RESET);
+ 	WREG32(base + ref.select, cp_sel);
++	for (j = 0; j < ARRAY_SIZE(gfx10_l1_regs); j++) {
++		u32 reg = base + gfx10_l1_regs[j].select;
++
++		p->l1_saved[j] = RREG32(reg);
++		WREG32(reg, gfx10_l1_events[prime_utcl1_pair][j]);
++		p->l1_rb[j] = RREG32(reg);
++	}
+ 	for (j = 0; j < ARRAY_SIZE(gfx10_vm_regs); j++) {
+ 		u32 reg = base + gfx10_vm_regs[j].select;
+ 
+@@ -6572,6 +6603,10 @@
+ 		static const char * const phase[] = { "pre", "prepare", "idle", "prime" };
+ 
+ 		dev_info(adev->dev,
++			 "4700S prime: iu phase=%s cp=%#x stalls=%#x gcr=%#x status3=%#x\n",
++			 phase[j], p->cp[j], p->stalls[j], p->gcr[j], p->status3[j]);
++
++		dev_info(adev->dev,
+ 			 "4700S prime: phase=%s status2=%#x busy=%u rq_pending=%u vm_l2=%#x domains=%#x chc=%#x pending=%u cpg_l1=%#x tci=%#x fault=%#x\n",
+ 			 phase[j], p->status2[j],
+ 			 (u32)REG_GET_FIELD(p->status2[j], GRBM_STATUS2, UTCL2_BUSY),
+@@ -6584,12 +6619,60 @@
+ 		const u64 *v = p->counts[j];
+ 
+ 		dev_info(adev->dev,
++			 "4700S perf: l1 se=0 sa=0 window=%s ids=%#x,%#x rb=%#x,%#x counts=%llu,%llu\n",
++			 j == 0 ? "prepare" : j == 1 ? "idle" : "prime",
++			 gfx10_l1_events[prime_utcl1_pair][0], gfx10_l1_events[prime_utcl1_pair][1],
++			 p->l1_rb[0], p->l1_rb[1], p->l1[j][0], p->l1[j][1]);
++
++		dev_info(adev->dev,
+ 			 "4700S perf: window=%s gcvm_ids=%u,%u select_rb=%#x,%#x gcvm=%llu,%llu gcr_utcl2_req=%llu gcr_utcl2_ret=%llu grbm_count=%llu grbm_utcl2_busy=%llu\n",
+ 			 j == 0 ? "prepare" : j == 1 ? "idle" : "prime", prime_vm_event0, prime_vm_event1,
+ 			 p->sel[0], p->sel[1], v[0], v[1], v[2], v[3], v[4], v[5]);
+ 	}
+ }
+ 
++/* Named read-only snapshot, including zero values. No range holes or triggers. */
++static void gfx10_walker_snapshot(struct amdgpu_device *adev)
++{
++#define WALKER_REG(name) { mm##name##_BASE_IDX, mm##name, #name }
++	static const struct {
++		u32 segment, offset;
++		const char *name;
++	} regs[] = {
++		WALKER_REG(GRBM_UTCL2_INVAL_RANGE_START),
++		WALKER_REG(GRBM_UTCL2_INVAL_RANGE_END),
++		WALKER_REG(CP_CPC_STATUS), WALKER_REG(CP_CPC_STALLED_STAT1),
++		WALKER_REG(CP_CPF_STATUS), WALKER_REG(CP_CPF_STALLED_STAT1),
++		WALKER_REG(CPG_UTCL1_CNTL), WALKER_REG(CPG_UTCL1_ERROR),
++		WALKER_REG(CP_PFP_IC_BASE_LO), WALKER_REG(CP_PFP_IC_BASE_HI),
++		WALKER_REG(CP_PFP_IC_BASE_CNTL),
++		WALKER_REG(GCR_GENERAL_CNTL), WALKER_REG(UTCL1_CTRL),
++		WALKER_REG(UTCL1_UTCL0_INVREQ_DISABLE),
++		WALKER_REG(GCVM_L2_CNTL), WALKER_REG(GCVM_L2_CNTL2),
++		WALKER_REG(GCVM_L2_CNTL3), WALKER_REG(GCVM_L2_CNTL4),
++		WALKER_REG(GCVM_L2_CNTL5), WALKER_REG(GCVM_L2_GCR_CNTL),
++		WALKER_REG(GCVM_L2_CGTT_CLK_CTRL), WALKER_REG(GCVM_CONTEXTS_DISABLE),
++		WALKER_REG(GCVML2_WALKER_MACRO_THROTTLE_TIME),
++		WALKER_REG(GCVML2_WALKER_MACRO_THROTTLE_FETCH_LIMIT),
++		WALKER_REG(GCVML2_WALKER_MICRO_THROTTLE_TIME),
++		WALKER_REG(GCVML2_WALKER_MICRO_THROTTLE_FETCH_LIMIT),
++		WALKER_REG(GCVM_CONTEXT0_PAGE_TABLE_BASE_ADDR_LO32),
++		WALKER_REG(GCVM_CONTEXT0_PAGE_TABLE_BASE_ADDR_HI32),
++		WALKER_REG(GCMC_VM_MX_L1_TLB_CNTL), WALKER_REG(CH_VC5_ENABLE),
++		WALKER_REG(RLC_RLCS_UTCL2_CNTL), WALKER_REG(GCUTCL2_CGTT_CLK_CTRL),
++	};
++	unsigned int j;
++
++	for (j = 0; j < ARRAY_SIZE(regs); j++) {
++		u32 base = adev->reg_offset[GC_HWIP][0][regs[j].segment];
++
++		dev_info(adev->dev, "4700S prime: walker seg%u %04x = %08x %s\n",
++			 regs[j].segment, regs[j].offset, RREG32(base + regs[j].offset),
++			 regs[j].name);
++	}
++#undef WALKER_REG
++}
++
+ static void gfx_v10_0_prime_4700s(struct amdgpu_device *adev, unsigned int timeout)
+ {
+ 	static const struct gfx10_prime_counter cp[] = {
+@@ -6622,10 +6705,12 @@
+ 	u32 mode = prime_gl2_mode;
+ 	struct gfx10_vm_probe vm = {};
+ 	bool probe = prime_vm_mode && prime_vm_mode <= 3 &&
++		     prime_utcl1_pair < ARRAY_SIZE(gfx10_l1_events) &&
+ 		     prime_vm_event0 <= 90 && prime_vm_event1 <= 90 &&
+ 		     gfx10_4700s_tcc_profile(adev) && !amdgpu_sriov_vf(adev) &&
+ 		     !prime_tcc_trial && mode <= 1 && !adev->gfx.kiq[0].ring.sched.ready;
+ 
++	dev_info(adev->dev, "4700S prime: round=13 probe=%u pair=%u\n", probe, prime_utcl1_pair);
+ 	if (prime_vm_mode && !probe)
+ 		dev_info(adev->dev, "4700S prime: VM probe skipped (mode, selector, profile, KIQ or conflicting trial)\n");
+ 	if (mode > 3 || !gfx10_4700s_tcc_profile(adev) || nc != 16 ||
+@@ -6749,12 +6834,16 @@
+ 		}
+ 		gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
+ 		if (probe) {
++			for (j = 0; j < ARRAY_SIZE(gfx10_l1_regs); j++)
++				WREG32(base + gfx10_l1_regs[j].select, vm.l1_saved[j]);
+ 			for (j = 0; j < ARRAY_SIZE(gfx10_vm_regs); j++)
+ 				WREG32(base + gfx10_vm_regs[j].select, vm.saved[j]);
+ 			for (j = 0; j < ARRAY_SIZE(gfx10_vm_aux); j++)
+ 				WREG32(base + gfx10_vm_aux[j], vm.aux[j]);
+ 		}
+ 		WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, saved_cntl);
++		if (probe)
++			gfx10_walker_snapshot(adev);
+ 		if (!primed) {
+ 			gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
+ 			gfx_v10_0_prime_window(adev, 0x2d00, 0x2e80);
+@@ -6811,6 +6900,64 @@
+ }
+ #undef PRIME_COUNTER
+ 
++static unsigned int prime_local_fw;
++module_param_named(prime_local_fw, prime_local_fw, uint, 0444);
++MODULE_PARM_DESC(prime_local_fw, "4700S: 0 GTT, 1 local PFP, 2 local PFP/CE/ME");
++
++static bool gfx10_local_fw(struct amdgpu_device *adev, bool pfp)
++{
++	return adev->pdev->vendor == 0x1002 && adev->pdev->device == 0x13fd &&
++	       (prime_local_fw == 2 || (prime_local_fw == 1 && pfp));
++}
++
++static bool gfx10_local_fw_valid(struct amdgpu_device *adev, struct amdgpu_bo *bo,
++				 u64 addr)
++{
++	u64 size;
++
++	if (!bo || !bo->tbo.resource || bo->tbo.resource->mem_type != TTM_PL_VRAM)
++		return false;
++	size = amdgpu_bo_size(bo);
++	return size && size <= SZ_256M && IS_ALIGNED(addr, AMDGPU_GPU_PAGE_SIZE) &&
++	       adev->gmc.vram_start == 0x460000000ULL &&
++	       adev->gmc.vram_end == 0x46fffffffULL &&
++	       addr >= adev->gmc.vram_start && addr <= adev->gmc.vram_end - (size - 1) &&
++	       (addr > adev->gmc.gart_end || addr + size - 1 < adev->gmc.gart_start) &&
++	       amdgpu_gmc_vram_mc2pa(adev, addr) == addr;
++}
++
++static int gfx10_copy_local_fw(struct amdgpu_device *adev, struct amdgpu_bo *bo,
++			       u64 addr, const void *src, unsigned int len, const char *name)
++{
++	bool io;
++	u8 *dst;
++	u8 check[128];
++	unsigned int pos, bytes;
++
++	if (!gfx10_local_fw_valid(adev, bo, addr) || !len || len > amdgpu_bo_size(bo))
++		return -ERANGE;
++	dst = ttm_kmap_obj_virtual(&bo->kmap, &io);
++	if (!dst)
++		return -ENODEV;
++	if (io)
++		memcpy_toio((void __iomem *)dst, src, len);
++	else
++		memcpy(dst, src, len);
++	wmb();
++	for (pos = 0; pos < len; pos += bytes) {
++		bytes = min_t(unsigned int, sizeof(check), len - pos);
++		if (io)
++			memcpy_fromio(check, (void __iomem *)(dst + pos), bytes);
++		else
++			memcpy(check, dst + pos, bytes);
++		if (memcmp(check, (const u8 *)src + pos, bytes))
++			return -EIO;
++	}
++	dev_info(adev->dev, "4700S prime: local %s verified addr=%#llx bytes=%u io=%u\n",
++		 name, addr, len, io);
++	return 0;
++}
++
+ static int gfx_v10_0_cp_gfx_load_pfp_microcode(struct amdgpu_device *adev)
+ {
+ 	int r;
+@@ -6830,7 +6977,8 @@
+ 	fw_size = le32_to_cpu(pfp_hdr->header.ucode_size_bytes);
+ 
+ 	r = amdgpu_bo_create_reserved(adev, pfp_hdr->header.ucode_size_bytes,
+-				      PAGE_SIZE, AMDGPU_GEM_DOMAIN_GTT,
++				      PAGE_SIZE, gfx10_local_fw(adev, true) ?
++				      AMDGPU_GEM_DOMAIN_VRAM : AMDGPU_GEM_DOMAIN_GTT,
+ 				      &adev->gfx.pfp.pfp_fw_obj,
+ 				      &adev->gfx.pfp.pfp_fw_gpu_addr,
+ 				      (void **)&adev->gfx.pfp.pfp_fw_ptr);
+@@ -6840,10 +6988,19 @@
+ 		return r;
+ 	}
+ 
+-	memcpy(adev->gfx.pfp.pfp_fw_ptr, fw_data, fw_size);
++	if (gfx10_local_fw(adev, true))
++		r = gfx10_copy_local_fw(adev, adev->gfx.pfp.pfp_fw_obj,
++					adev->gfx.pfp.pfp_fw_gpu_addr, fw_data, fw_size, "PFP");
++	else
++		memcpy(adev->gfx.pfp.pfp_fw_ptr, fw_data, fw_size);
+ 
+ 	amdgpu_bo_kunmap(adev->gfx.pfp.pfp_fw_obj);
+ 	amdgpu_bo_unreserve(adev->gfx.pfp.pfp_fw_obj);
++	if (r) {
++		dev_err(adev->dev, "4700S prime: local PFP validation failed %d\n", r);
++		gfx_v10_0_pfp_fini(adev);
++		return r;
++	}
+ 
+ 	/* Trigger an invalidation of the L1 instruction caches */
+ 	tmp = RREG32_SOC15(GC, 0, mmCP_PFP_IC_OP_CNTL);
+@@ -6910,7 +7067,8 @@
+ 	fw_size = le32_to_cpu(ce_hdr->header.ucode_size_bytes);
+ 
+ 	r = amdgpu_bo_create_reserved(adev, ce_hdr->header.ucode_size_bytes,
+-				      PAGE_SIZE, AMDGPU_GEM_DOMAIN_GTT,
++				      PAGE_SIZE, gfx10_local_fw(adev, false) ?
++				      AMDGPU_GEM_DOMAIN_VRAM : AMDGPU_GEM_DOMAIN_GTT,
+ 				      &adev->gfx.ce.ce_fw_obj,
+ 				      &adev->gfx.ce.ce_fw_gpu_addr,
+ 				      (void **)&adev->gfx.ce.ce_fw_ptr);
+@@ -6920,10 +7078,19 @@
+ 		return r;
+ 	}
+ 
+-	memcpy(adev->gfx.ce.ce_fw_ptr, fw_data, fw_size);
++	if (gfx10_local_fw(adev, false))
++		r = gfx10_copy_local_fw(adev, adev->gfx.ce.ce_fw_obj,
++					adev->gfx.ce.ce_fw_gpu_addr, fw_data, fw_size, "CE");
++	else
++		memcpy(adev->gfx.ce.ce_fw_ptr, fw_data, fw_size);
+ 
+ 	amdgpu_bo_kunmap(adev->gfx.ce.ce_fw_obj);
+ 	amdgpu_bo_unreserve(adev->gfx.ce.ce_fw_obj);
++	if (r) {
++		dev_err(adev->dev, "4700S prime: local CE validation failed %d\n", r);
++		gfx_v10_0_ce_fini(adev);
++		return r;
++	}
+ 
+ 	/* Trigger an invalidation of the L1 instruction caches */
+ 	tmp = RREG32_SOC15(GC, 0, mmCP_CE_IC_OP_CNTL);
+@@ -6987,7 +7154,8 @@
+ 	fw_size = le32_to_cpu(me_hdr->header.ucode_size_bytes);
+ 
+ 	r = amdgpu_bo_create_reserved(adev, me_hdr->header.ucode_size_bytes,
+-				      PAGE_SIZE, AMDGPU_GEM_DOMAIN_GTT,
++				      PAGE_SIZE, gfx10_local_fw(adev, false) ?
++				      AMDGPU_GEM_DOMAIN_VRAM : AMDGPU_GEM_DOMAIN_GTT,
+ 				      &adev->gfx.me.me_fw_obj,
+ 				      &adev->gfx.me.me_fw_gpu_addr,
+ 				      (void **)&adev->gfx.me.me_fw_ptr);
+@@ -6997,10 +7165,19 @@
+ 		return r;
+ 	}
+ 
+-	memcpy(adev->gfx.me.me_fw_ptr, fw_data, fw_size);
++	if (gfx10_local_fw(adev, false))
++		r = gfx10_copy_local_fw(adev, adev->gfx.me.me_fw_obj,
++					adev->gfx.me.me_fw_gpu_addr, fw_data, fw_size, "ME");
++	else
++		memcpy(adev->gfx.me.me_fw_ptr, fw_data, fw_size);
+ 
+ 	amdgpu_bo_kunmap(adev->gfx.me.me_fw_obj);
+ 	amdgpu_bo_unreserve(adev->gfx.me.me_fw_obj);
++	if (r) {
++		dev_err(adev->dev, "4700S prime: local ME validation failed %d\n", r);
++		gfx_v10_0_me_fini(adev);
++		return r;
++	}
+ 
+ 	/* Trigger an invalidation of the L1 instruction caches */
+ 	tmp = RREG32_SOC15(GC, 0, mmCP_ME_IC_OP_CNTL);
+@@ -7103,6 +7280,11 @@
+ 		u64 page = (buffers[i].addr - adev->gmc.gart_start) >> AMDGPU_GPU_PAGE_SHIFT;
+ 		unsigned long j, pages;
+ 
++		if (buffers[i].firmware && gfx10_local_fw(adev, i == 0)) {
++			if (!gfx10_local_fw_valid(adev, bo, buffers[i].addr))
++				return -ERANGE;
++			continue;
++		}
+ 		if (!bo || !bo->tbo.ttm || !bo->tbo.ttm->dma_address)
+ 			return -ENODEV;
+ 		pages = amdgpu_bo_size(bo) >> AMDGPU_GPU_PAGE_SHIFT;

@@ -1,0 +1,91 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -10166,7 +10166,7 @@
+ 	struct amdgpu_bo *bo;
+ 	void *cpu;
+ 	u64 gpu, pd;
+-	u32 last_ib_vmid, target;
++	u32 last_ib_vmid, target, salt131;
+ 	struct amdgpu_vm *vm;
+ 	struct amdgpu_bo_va *va;
+ 	struct amdgpu_ring *owner;
+@@ -10278,6 +10278,29 @@
+ 	}
+ }
+ 
++/* Report RLC policy and status separately. The mask polarity and indexing
++ * are not specified by the GC10.1 field definitions. No power writes.
++ */
++static void gfx10_power131(struct amdgpu_device *adev, const char *phase, u32 target)
++{
++	u32 ctl, automatic, dyn, req, stat, changes, wgp, pending, aon, lb;
++
++	if (adev->pdev->device != 0x13fd || !prime_compute_bind)
++		return;
++	ctl = RREG32_SOC15(GC, 0, mmRLC_PG_CNTL);
++	automatic = RREG32_SOC15(GC, 0, mmRLC_AUTO_PG_CTRL);
++	dyn = RREG32_SOC15(GC, 0, mmRLC_DYN_PG_STATUS);
++	req = RREG32_SOC15(GC, 0, mmRLC_DYN_PG_REQUEST);
++	stat = RREG32_SOC15(GC, 0, mmRLC_STATIC_PG_STATUS);
++	changes = RREG32_SOC15(GC, 0, mmRLC_RLCS_PG_CHANGE_STATUS);
++	wgp = RREG32_SOC15(GC, 0, mmRLC_RLCS_WGP_STATUS);
++	pending = RREG32_SOC15(GC, 0, mmRLC_WGP_STATUS);
++	aon = RREG32_SOC15(GC, 0, mmRLC_PG_ALWAYS_ON_WGP_MASK);
++	lb = RREG32_SOC15(GC, 0, mmRLC_LB_WGP_STAT);
++	dev_info(adev->dev, "4700S prime: power131 phase=%s target=%u ctl=%#x auto=%#x dyn=%#x req=%#x static=%#x change=%#x wgp=%#x pending=%#x aon=%#x lb=%#x\n",
++		 phase, target, ctl, automatic, dyn, req, stat, changes, wgp, pending, aon, lb);
++}
++
+ static int gfx10_shader98_once(struct amdgpu_ring *q, struct gfx10_shader94 *s,
+ 			      u32 trial, struct drm_sched_entity *entity)
+ {
+@@ -10345,6 +10368,10 @@
+ 	if (trial == 1) {
+ 		for (i = 0; i < PAGE_SIZE / sizeof(*mem); i++)
+ 			mem[i] = i < ARRAY_SIZE(code) ? code[i] : 0xbf9f0000;
++		/* Distinct input vectors for each completed baseline batch. */
++		s->salt131 = !s->target && prime_compute_bind ? start * 0x9e3779b9U : 0;
++		dev_info(adev->dev, "4700S prime: input131 target=%u start=%u salt=%#x\n",
++			 s->target, start, s->salt131);
+ 		/* Stable second entry point, one s_endpgm and no data accesses. */
+ 		mem[1024 / sizeof(*mem)] = 0xbf810000;
+ 		memcpy(mem + 320, alu126, sizeof(alu126));
+@@ -10357,7 +10384,7 @@
+ 			u32 *v = in + t * (GFX102_STRIDE / sizeof(*in));
+ 
+ 			for (i = 0; i < (survey ? 1024 : groups[t]) * 32; i++) {
+-				v[2 * i] = 0x9e3779b9U * (i + 1) ^ (t + 1);
++				v[2 * i] = (0x9e3779b9U * (i + 1) ^ (t + 1)) + s->salt131;
+ 				v[2 * i + 1] = 0x7f4a7c15U * (i ^ 0x1357U) + t;
+ 			}
+ 		}
+@@ -10536,7 +10563,7 @@
+ 	for (i = 0; i < lanes; i++) {
+ 		u32 sum = READ_ONCE(out[2 * i]);
+ 		u32 id = READ_ONCE(out[2 * i + 1]);
+-		u32 x = 0x9e3779b9U * (i + 1) ^ trial;
++		u32 x = (0x9e3779b9U * (i + 1) ^ trial) + s->salt131;
+ 		u32 y = 0x7f4a7c15U * (i ^ 0x1357U) + (trial - 1);
+ 		u32 se = REG_GET_FIELD(id, SQ_WAVE_HW_ID1, SE_ID);
+ 		u32 sa = REG_GET_FIELD(id, SQ_WAVE_HW_ID1, SA_ID);
+@@ -10733,7 +10760,9 @@
+ 			if (r)
+ 				return r;
+ 		}
++		gfx10_power131(adev, "pre", s->target);
+ 		r = gfx10_shader98_once(q, s, trial, entity);
++		gfx10_power131(adev, r ? "error" : "post", s->target);
+ 		if (s->target >= 42)
+ 			gfx10_tcp127(adev, s->target, r ? "error" : "post");
+ 		gfx10_gates104(adev, trial);
+@@ -11784,7 +11813,10 @@
+ 
+ 	gfx_v10_0_constants_init(adev);
+ 
++	gfx10_power131(adev, "before_rlc", 0);
+ 	r = gfx_v10_0_rlc_resume(adev);
++	if (!r)
++		gfx10_power131(adev, "after_rlc", 0);
+ 	if (r)
+ 		return r;
+ 

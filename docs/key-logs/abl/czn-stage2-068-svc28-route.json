@@ -1,0 +1,88 @@
+{
+  "input": "originals/public-cezanne-psp/history/33fc7df8-TypeId0x01_PspBootLoader_CZN.sbin",
+  "sha256": "5c0ecde28a9770b54760ac9b4bc49befa6d08a19bab45de863c100fe7bd8b398",
+  "header": {
+    "entry_header_file_offset": 0,
+    "version_bytes": [
+      0,
+      17,
+      0,
+      112
+    ],
+    "load_address": 256,
+    "signed_body_size": 66944
+  },
+  "svc_vector_va": 296,
+  "svc_handler_va": 648,
+  "dispatcher_va": 29168,
+  "dispatcher_pointer_load_va": 720,
+  "tbb_va": 29216,
+  "tbb_range_exclusive": 99,
+  "out_of_range_target_va": 29466,
+  "svc_id": 40,
+  "svc_route": {
+    "supported_by_table_range": true,
+    "table_va": 29220,
+    "table_file_offset": 29220,
+    "table_byte_file_offset": 29260,
+    "table_byte": 224,
+    "first_target_va": 29668,
+    "first_target_instructions": [
+      {
+        "va": 29668,
+        "bytes": "9de1",
+        "mnemonic": "b",
+        "op_str": "#0x7722"
+      },
+      {
+        "va": 29670,
+        "bytes": "98e1",
+        "mnemonic": "b",
+        "op_str": "#0x771a"
+      },
+      {
+        "va": 29672,
+        "bytes": "93e1",
+        "mnemonic": "b",
+        "op_str": "#0x7712"
+      },
+      {
+        "va": 29674,
+        "bytes": "8be1",
+        "mnemonic": "b",
+        "op_str": "#0x7704"
+      },
+      {
+        "va": 29676,
+        "bytes": "84e1",
+        "mnemonic": "b",
+        "op_str": "#0x76f8"
+      },
+      {
+        "va": 29678,
+        "bytes": "7fe1",
+        "mnemonic": "b",
+        "op_str": "#0x76f0"
+      }
+    ]
+  },
+  "handler_pointer_candidates": [
+    {
+      "ldr_va": 700,
+      "literal_va": 1196,
+      "target": 31561,
+      "tbb_va": null
+    },
+    {
+      "ldr_va": 720,
+      "literal_va": 1200,
+      "target": 29169,
+      "tbb_va": 29216
+    }
+  ],
+  "limits": [
+    "Static disassembly only; this does not prove which PSP execution context an external ABL caller uses.",
+    "The TBB route can enter shared or conditional code; the route alone does not establish runtime success.",
+    "This does not identify the separately documented Cezanne iGPU-disabled service."
+  ]
+}

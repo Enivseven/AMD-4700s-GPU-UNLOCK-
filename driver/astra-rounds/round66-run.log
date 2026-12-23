@@ -1,0 +1,16 @@
+[ 7832.687021] 4700s kernel: amdgpu: Virtual CRAT table created for CPU
+[ 7832.687194] 4700s kernel: amdgpu: Topology: Add CPU node
+[ 7832.687213] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: initializing kernel modesetting (IP DISCOVERY 0x1002:0x13FD 0x1022:0x0000 0x00).
+[ 7832.687723] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: register mmio base: 0xFD400000
+[ 7832.687954] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: register mmio size: 524288
+[ 7832.688188] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: early65 poll=1 gc=unavailable fb=0xffffffff status2=0xffffffff
+[ 7832.813030] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: early65 poll=64 gc=unavailable fb=0xffffffff status2=0xffffffff
+[ 7833.709033] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: early65 poll=512 gc=unavailable fb=0xffffffff status2=0xffffffff
+[ 7836.692032] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: early65 poll=2000 gc=unavailable fb=0xffffffff status2=0xffffffff
+[ 7836.694608] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: native IPD msg33 first=0xffffffff last=0xffffffff polls=2000 unavailable=2000 ready=0
+[ 7836.695531] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: native IPD memsize=0x100 scratch7=0x0 scratch11=0x0 scratch12=0x0 scratch13=0x0
+[ 7836.696315] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: native IPD pos=0xfff0000 signature=ff ff ff ff all_ff=1
+[ 7836.696979] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: get invalid ip discovery binary signature
+[ 7836.697685] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: [drm] *ERROR* discovery failed: -22
+[ 7836.698343] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: Fatal error during GPU init
+[ 7836.698998] 4700s kernel: amdgpu 0000:01:00.0: probe with driver amdgpu failed with error -22

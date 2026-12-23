@@ -1,0 +1,62 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -8921,13 +8921,27 @@
+ 	return 0;
+ }
+ 
++static bool prime_rb_avail;
++module_param_named(prime_rb_avail, prime_rb_avail, bool, 0444);
++MODULE_PARM_DESC(prime_rb_avail, "13fd halted legacy RB0 trial: use GC10.1 availability defaults");
++
++static u32 gfx10_rb88_cntl(u32 cntl)
++{
++	/* gc_10_1_0_default.h: mmCP_RB0_CNTL_DEFAULT = 0x00a00000. */
++	cntl = REG_SET_FIELD(cntl, CP_RB0_CNTL, MIN_AVAILSZ, 2);
++	return REG_SET_FIELD(cntl, CP_RB0_CNTL, MIN_IB_AVAILSZ, 2);
++}
++
+ static int gfx_v10_0_cp_gfx_resume(struct amdgpu_device *adev)
+ {
+ 	struct amdgpu_ring *ring;
+ 	u32 tmp;
+ 	u32 rb_bufsz;
+ 	u64 rb_addr, rptr_addr, wptr_gpu_addr;
++	bool avail = prime_rb_avail && adev->pdev->device == 0x13fd;
+ 
++	if (avail && !prime_rb_rearm)
++		return -EINVAL;
+ 	gfx10_ring83_status(adev, "pre-setup");
+ 	/* Set the write pointer delay */
+ 	WREG32_SOC15(GC, 0, mmCP_RB_WPTR_DELAY, 0);
+@@ -8957,6 +8971,8 @@
+ #ifdef __BIG_ENDIAN
+ 	tmp = REG_SET_FIELD(tmp, CP_RB0_CNTL, BUF_SWAP, 1);
+ #endif
++	if (avail)
++		tmp = gfx10_rb88_cntl(tmp);
+ 	WREG32_SOC15(GC, 0, mmCP_RB0_CNTL, tmp);
+ 
+ 	/* Initialize the ring buffer's write pointers */
+@@ -8979,6 +8995,22 @@
+ 	mdelay(1);
+ 	WREG32_SOC15(GC, 0, mmCP_RB0_CNTL, tmp);
+ 
++	if (avail) {
++		u32 rb = RREG32_SOC15(GC, 0, mmCP_RB0_CNTL);
++		u32 hqd = RREG32_SOC15(GC, 0, mmCP_GFX_HQD_CNTL);
++		u32 power = RREG32_SOC15(GC, 0, mmCP_PWR_CNTL);
++
++		dev_info(adev->dev, "4700S prime: ring88 target=%#x rb=%#x hqd=%#x pwr=%#x\n",
++			 tmp, rb, hqd, power);
++		if (rb != tmp || hqd != tmp ||
++		    (power & CP_PWR_CNTL__GFX_CLK_HALT_ME0_PIPE0_MASK) ||
++		    RREG32_SOC15(GC, 0, mmCP_ME_CNTL) != 0x15000000 ||
++		    RREG32_SOC15(GC, 0, mmCP_STAT)) {
++			mutex_unlock(&adev->srbm_mutex);
++			return -EIO;
++		}
++	}
++
+ 	rb_addr = ring->gpu_addr >> 8;
+ 	WREG32_SOC15(GC, 0, mmCP_RB0_BASE, rb_addr);
+ 	WREG32_SOC15(GC, 0, mmCP_RB0_BASE_HI, upper_32_bits(rb_addr));

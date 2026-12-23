@@ -1,0 +1,125 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -6260,6 +6260,8 @@
+ 	u32 saved[4];
+ 	u64 count[4], idle[4], cycles[4];
+ 	u32 sel_rb[4], ch_status[2], tag_rb;
++	u64 late[4][4];
++	u32 late_rb[4][4], late_ch[4];
+ };
+ 
+ /* Capture a single indexed view, including zero values. All offsets are GC segment 1. */
+@@ -6444,7 +6446,7 @@
+ 	PRIME_COUNTER(GCR_PERFCOUNTER0, GCR_PERF_SEL_UTCL2_REQ),
+ 	PRIME_COUNTER(GCR_PERFCOUNTER1, GCR_PERF_SEL_UTCL2_RET),
+ 	PRIME_COUNTER(GRBM_PERFCOUNTER0, GRBM_PERF_SEL_COUNT),
+-	PRIME_COUNTER(GRBM_PERFCOUNTER1, GRBM_PERF_SEL_EA_BUSY),
++	PRIME_COUNTER(GRBM_PERFCOUNTER1, GRBM_PERF_SEL_GL2CC_BUSY),
+ };
+ 
+ static const u32 gfx10_vm_aux[] = {
+@@ -6645,7 +6647,7 @@
+ 			 p->l1_rb[0], p->l1_rb[1], p->l1[j][0], p->l1[j][1]);
+ 
+ 		dev_info(adev->dev,
+-			 "4700S perf: window=%s gcvm_ids=%u,%u select_rb=%#x,%#x gcvm=%llu,%llu gcr_utcl2_req=%llu gcr_utcl2_ret=%llu grbm_count=%llu grbm_ea_busy=%llu\n",
++			 "4700S perf: window=%s gcvm_ids=%u,%u select_rb=%#x,%#x gcvm=%llu,%llu gcr_utcl2_req=%llu gcr_utcl2_ret=%llu grbm_count=%llu grbm_gl2cc_busy=%llu\n",
+ 			 j == 0 ? "prepare" : j == 1 ? "idle" : "prime", prime_vm_event0, prime_vm_event1,
+ 			 p->sel[0], p->sel[1], v[0], v[1], v[2], v[3], v[4], v[5]);
+ 	}
+@@ -6717,9 +6719,9 @@
+ 	};
+ 	static const struct gfx10_prime_counter cha[] = {
+ 		PRIME_COUNTER(CHA_PERFCOUNTER0, CHA_PERF_SEL_CYCLE),
+-		PRIME_COUNTER(CHA_PERFCOUNTER1, CHA_PERF_SEL_REQUEST_CHC0),
+-		PRIME_COUNTER(CHA_PERFCOUNTER2, CHA_PERF_SEL_REQ_INFLIGHT_LEVEL),
+-		PRIME_COUNTER(CHA_PERFCOUNTER3, CHA_PERF_SEL_REQUEST_CHC2),
++		PRIME_COUNTER(CHA_PERFCOUNTER1, CHA_PERF_SEL_STALL_CHC0),
++		PRIME_COUNTER(CHA_PERFCOUNTER2, CHA_PERF_SEL_ARB_REQUESTS),
++		PRIME_COUNTER(CHA_PERFCOUNTER3, CHA_PERF_SEL_STALL_CHC2),
+ 	};
+ 	static const struct gfx10_prime_counter chc[] = {
+ 		PRIME_COUNTER(CHC_PERFCOUNTER0, CHC_PERF_SEL_CYCLE),
+@@ -6735,10 +6737,10 @@
+ 	};
+ 	const unsigned int first = prime_gl2a_upper ? 4 : 0;
+ 	const struct gfx10_prime_counter gl2a[] = {
+-		PRIME_COUNTER(GL2A_PERFCOUNTER0, GL2A_PERF_SEL_REQ_GL2C0 + first),
+-		PRIME_COUNTER(GL2A_PERFCOUNTER1, GL2A_PERF_SEL_REQ_GL2C1 + first),
+-		PRIME_COUNTER(GL2A_PERFCOUNTER2, GL2A_PERF_SEL_REQ_GL2C2 + first),
+-		PRIME_COUNTER(GL2A_PERFCOUNTER3, GL2A_PERF_SEL_REQ_GL2C3 + first),
++		PRIME_COUNTER(GL2A_PERFCOUNTER0, GL2A_PERF_SEL_BUSY),
++		PRIME_COUNTER(GL2A_PERFCOUNTER1, GL2A_PERF_SEL_REQ_STALL_GL2C0 + first),
++		PRIME_COUNTER(GL2A_PERFCOUNTER2, GL2A_PERF_SEL_REQ_STALL_GL2C2 + first),
++		PRIME_COUNTER(GL2A_PERFCOUNTER3, GL2A_PERF_SEL_RTN_STALL_GL2C0 + first),
+ 	};
+ 	const u32 base = adev->reg_offset[GC_HWIP][0][mmCP_PERFMON_CNTL_BASE_IDX];
+ 	u64 disabled = adev->gfx.config.tcc_disabled_mask;
+@@ -6757,7 +6759,7 @@
+ 		     gfx10_4700s_tcc_profile(adev) && !amdgpu_sriov_vf(adev) &&
+ 		     !prime_tcc_trial && mode <= 1 && !adev->gfx.kiq[0].ring.sched.ready;
+ 
+-	dev_info(adev->dev, "4700S prime: round=22 probe=%u pair=%u\n", probe, prime_utcl1_pair);
++	dev_info(adev->dev, "4700S prime: round=23 probe=%u pair=%u\n", probe, prime_utcl1_pair);
+ 	if (prime_vm_mode && !probe)
+ 		dev_info(adev->dev, "4700S prime: VM probe skipped (mode, selector, profile, KIQ or conflicting trial)\n");
+ 	if (mode > 3 || !gfx10_4700s_tcc_profile(adev) || nc != 16 ||
+@@ -6959,6 +6961,36 @@
+ 		}
+ 		gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
+ 		gfx10_prime_monitor(adev, CP_PERFMON_STATE_DISABLE_AND_RESET);
++		/* Measure sustained stalls after timeout without issuing another PRIME.
++		 * These windows cannot observe a transient at issue time. */
++		if (probe && !primed && na == 4) {
++			unsigned int bank;
++
++			for (bank = 0; bank < 4; bank++) {
++				u32 event = GL2A_PERF_SEL_REQ_STALL_GL2C0 + 4 * bank;
++
++				for (n = first_arb; n < first_ch; n++) {
++					group = &groups[n];
++					gfx_v10_0_select_se_sh(adev, 0, 0, group->instance, 0);
++					for (j = 0; j < group->num; j++) {
++						u32 reg = base + group->regs[j].select;
++
++						WREG32(reg, event + j);
++						group->late_rb[bank][j] = RREG32(reg);
++					}
++				}
++				gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
++				gfx10_vm_wait(adev, 1000);
++				for (n = first_arb; n < first_ch; n++) {
++					group = &groups[n];
++					gfx_v10_0_select_se_sh(adev, 0, 0, group->instance, 0);
++					group->late_ch[bank] = RREG32_SOC15(GC, 0, mmCHC_STATUS);
++					for (j = 0; j < group->num; j++)
++						group->late[bank][j] = gfx10_vm_read(adev, base, &group->regs[j]);
++				}
++				gfx10_prime_monitor(adev, CP_PERFMON_STATE_DISABLE_AND_RESET);
++			}
++		}
+ 		/* Reverse the saves even when indexed views alias. */
+ 		for (n = num; n > 0; n--) {
+ 			group = &groups[n - 1];
+@@ -7046,9 +7078,18 @@
+ 	for (n = first_arb; n < first_ch; n++) {
+ 		group = &groups[n];
+ 		dev_info(adev->dev,
+-			 "4700S perf: gl2a[%u] req_gl2c%u=%llu req_gl2c%u=%llu req_gl2c%u=%llu req_gl2c%u=%llu\n",
+-			 group->instance, first, group->count[0], first + 1, group->count[1],
+-			 first + 2, group->count[2], first + 3, group->count[3]);
++			 "4700S perf: gl2a[%u] busy=%llu req_stall%u=%llu req_stall%u=%llu rtn_stall%u=%llu\n",
++			 group->instance, group->count[0], first, group->count[1],
++			 first + 2, group->count[2], first, group->count[3]);
++		if (probe && !primed && na == 4) {
++			for (j = 0; j < 4; j++)
++				dev_info(adev->dev,
++					 "4700S perf: late gl2a[%u] %s%u rb=%#x,%#x,%#x,%#x counts=%llu,%llu,%llu,%llu chc[%u]=%#x\n",
++					 group->instance, j < 2 ? "req_stall" : "rtn_stall", (j & 1) * 4,
++					 group->late_rb[j][0], group->late_rb[j][1], group->late_rb[j][2], group->late_rb[j][3],
++					 group->late[j][0], group->late[j][1], group->late[j][2], group->late[j][3],
++					 group->instance, group->late_ch[j]);
++		}
+ 	}
+ 	kfree(groups);
+ }

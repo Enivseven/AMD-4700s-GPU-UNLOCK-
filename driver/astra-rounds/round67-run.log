@@ -1,0 +1,22 @@
+[ 8284.301025] 4700s kernel: Setting dangerous option ip_block_mask - tainting kernel
+[ 8284.329012] 4700s kernel: amdgpu: Virtual CRAT table created for CPU
+[ 8284.329072] 4700s kernel: amdgpu: Topology: Add CPU node
+[ 8284.329090] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: initializing kernel modesetting (IP DISCOVERY 0x1002:0x13FD 0x1022:0x0000 0x00).
+[ 8284.329478] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: register mmio base: 0xFD400000
+[ 8284.329718] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: register mmio size: 524288
+[ 8284.329949] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: file66 phase=before-early size=0x100 fb=0xffffffff status2=0xffffffff
+[ 8284.330303] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: detected ip block number 0 <common_v1_0_0> (nv_common)
+[ 8284.330578] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: detected ip block number 1 <gmc_v10_0_0> (gmc_v10_0)
+[ 8284.330795] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: detected ip block number 2 <ih_v5_0_0> (navi10_ih)
+[ 8284.331029] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: detected ip block number 3 <psp_v11_0_8> (psp)
+[ 8284.331246] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: detected ip block number 4 <smu_v11_0_0> (smu)
+[ 8284.331459] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: detected ip block number 5 <gfx_v10_0_0> (gfx_v10_0)
+[ 8284.331672] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: detected ip block number 6 <sdma_v5_0_0> (sdma_v5_0)
+[ 8284.331885] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: disabled ip block: 5 <gfx_v10_0>
+[ 8284.332131] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: disabled ip block: 6 <sdma_v5_0>
+[ 8284.332347] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: file66 phase=after-early size=0x100 fb=0xffffffff status2=0xffffffff
+[ 8284.332561] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: file66 diagnostic stop rc=-5
+[ 8284.332779] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: Fatal error during GPU init
+[ 8284.333009] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: amdgpu: finishing device.
+[ 8284.333227] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: file67 early diagnostic cleanup, no APU reset
+[ 8284.333454] 4700s kernel: amdgpu 0000:01:00.0: probe with driver amdgpu failed with error -5

@@ -1,0 +1,12 @@
+runner rc=0
+[  976.093291] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kiq89 test=0 check=0 scratch=0xdeadbeef
+[  976.094934] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kcq93 fence=0x9300cafe expected=0x9300cafe polls=9 rc=0
+[  976.095148] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader95 code=0xb29000 output=0xb2a000 fence=0x401680 lanes=32768
+[  976.178089] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kcq93 after-dispatch queue=1.0.0 active=0x1 base=0x64b0 vmid=0x0 db=0xe0000018 rptr=0x300 wptr=0x300 sw=0x300 err=0x0 fault=0x0
+[  976.178391] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader95 valid=3328/32768 inconsistent=28520 guard_changes=0 masks=0x5/0x5/0x5/0x5 first=0x47009500 last=0xcafedead fence=0x6aff3501 polls=100000 check=0
+[  976.393008] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kcq93 unmapped queue=1.0.0 active=0x1 base=0x64b0 vmid=0x0 db=0xe0000018 rptr=0x300 wptr=0x300 sw=0x300 err=0x0 fault=0x0
+[  976.393267] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kcq93 unmap=-110 issued=1 check=-5 result=-110
+[  976.609597] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kiq89 stop active=0x1 mec=0x50000000 cpc=0xa0000083
+[  976.609828] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kiq89 stop unconfirmed, leaving TCC unchanged
+[  976.611134] 4700s kernel: amdgpu 0000:01:00.0: probe with driver amdgpu failed with error -5
+[  976.611373] 4700s kernel: WARNING: drivers/gpu/drm/drm_mm.c:965 at drm_mm_takedown+0x1f/0x30, CPU#7: insmod/4481

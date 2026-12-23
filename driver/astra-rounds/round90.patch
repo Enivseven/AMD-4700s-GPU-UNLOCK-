@@ -1,0 +1,109 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -8492,6 +8492,70 @@
+ module_param_named(prime_jt_check, prime_jt_check, bool, 0444);
+ MODULE_PARM_DESC(prime_jt_check, "13fd halted ring trial: compare sampled CP jump table entries");
+ 
++/* Compare only the structured 96-word region of the installed Cyan MEC
++ * images. Keep the loader and its full firmware transfer unchanged. */
++static int gfx10_mec90_check(struct amdgpu_device *adev, const char *name,
++			     const struct firmware *fw, u32 version, u32 addr, u32 data)
++{
++	const struct gfx_firmware_header_v1_0 *hdr;
++	const __le32 *table;
++	u32 base, bytes, off, n, saved, restored, i, value;
++	u32 direct = 0, shifted = 0, zeros = 0, ones = 0, selected = 0;
++	u32 low = 0, high = 0, first = U32_MAX;
++
++	if (!fw || fw->size < sizeof(*hdr))
++		return -EINVAL;
++	hdr = (const void *)fw->data;
++	base = le32_to_cpu(hdr->header.ucode_array_offset_bytes);
++	bytes = le32_to_cpu(hdr->header.ucode_size_bytes);
++	off = le32_to_cpu(hdr->jt_offset);
++	n = le32_to_cpu(hdr->jt_size);
++	if (base > fw->size || bytes > fw->size - base || (base & 3) ||
++	    off > bytes / 4 || n != 224 || n > bytes / 4 - off)
++		return -EINVAL;
++	table = (const __le32 *)(fw->data + base) + off;
++	if (le32_to_cpup(table + 4) != 0x31535024 ||
++	    le32_to_cpup(table + 5) != 96 * 4 ||
++	    le32_to_cpup(table + 24) != version || version != 0x90)
++		return -EINVAL;
++	if (RREG32_SOC15(GC, 0, mmCP_ME_CNTL) != 0x15000000 ||
++	    RREG32_SOC15(GC, 0, mmCP_MEC_CNTL) != 0x50000000 ||
++	    RREG32_SOC15(GC, 0, mmCP_STAT))
++		return -EBUSY;
++	saved = RREG32(addr);
++	if (saved != version)
++		return -EIO;
++	for (i = 0; i < 160; i++) {
++		WREG32(addr, i);
++		if (RREG32(addr) != i)
++			break;
++		value = RREG32(data);
++		selected++;
++		zeros += value == 0;
++		ones += value == U32_MAX;
++		if (i < 96)
++			shifted += value == le32_to_cpup(table + 64 + i);
++		if (i < 64)
++			continue;
++		if (value == le32_to_cpup(table + i)) {
++			direct++;
++			if (i < 128)
++				low++;
++			else
++				high++;
++		} else if (first == U32_MAX) {
++			first = i;
++		}
++	}
++	WREG32(addr, saved);
++	restored = RREG32(addr);
++	dev_info(adev->dev, "4700S prime: mec90 %s selected=%u direct=%u low=%u high=%u shifted=%u first_mismatch=%#x zeros=%u ones=%u restored=%#x\n",
++		 name, selected, direct, low, high, shifted, first, zeros, ones, restored);
++	if (restored != saved || selected != 160)
++		return -EIO;
++	return direct == 96 ? 0 : -ENODATA;
++}
++
+ static int gfx10_jt87_check(struct amdgpu_device *adev, const char *name,
+ 			   const struct firmware *fw, u32 version, u32 addr, u32 data)
+ {
+@@ -9972,15 +10036,19 @@
+ 		r = -EIO;
+ 		goto out;
+ 	}
+-	r = gfx10_jt87_check(adev, "MEC1", adev->gfx.mec_fw, adev->gfx.mec_fw_version,
++	r = gfx10_mec90_check(adev, "MEC1", adev->gfx.mec_fw, adev->gfx.mec_fw_version,
+ 			     SOC15_REG_OFFSET(GC, 0, mmCP_MEC_ME1_UCODE_ADDR),
+ 			     SOC15_REG_OFFSET(GC, 0, mmCP_MEC_ME1_UCODE_DATA));
+-	if (!r && ring->me == 2)
+-		r = gfx10_jt87_check(adev, "MEC2", adev->gfx.mec2_fw, adev->gfx.mec2_fw_version,
++	if ((r == 0 || r == -ENODATA) && ring->me == 2) {
++		check = gfx10_mec90_check(adev, "MEC2", adev->gfx.mec2_fw, adev->gfx.mec2_fw_version,
+ 				     SOC15_REG_OFFSET(GC, 0, mmCP_MEC_ME2_UCODE_ADDR),
+ 				     SOC15_REG_OFFSET(GC, 0, mmCP_MEC_ME2_UCODE_DATA));
+-	if (r)
++		if (check)
++			r = check;
++	}
++	if (r && r != -ENODATA)
+ 		goto out;
++	check = r;
+ 	r = gfx10_aux_ic_prime(adev, "CPC",
+ 			SOC15_REG_OFFSET(GC, 0, mmCP_CPC_IC_OP_CNTL),
+ 			SOC15_REG_OFFSET(GC, 0, mmCP_CPC_IC_BASE_LO),
+@@ -9992,6 +10060,11 @@
+ 		r = r ? r : -EIO;
+ 		goto out;
+ 	}
++	/* A mismatch still permits a halted cache probe, never queue activation. */
++	if (check) {
++		r = check;
++		goto out;
++	}
+ 	r = gfx10_kiq89_state(ring, "pre", false, false);
+ 	if (r)
+ 		goto out;

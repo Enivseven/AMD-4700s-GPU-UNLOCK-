@@ -1,0 +1,90 @@
+
+0000000000001a50 <amdgpu_device_get_vbios_flags>:
+    1a50:	e8 00 00 00 00       	call   1a55 <amdgpu_device_get_vbios_flags+0x5>
+    1a55:	48 89 fa             	mov    %rdi,%rdx
+    1a58:	8b bf dc e8 05 00    	mov    0x5e8dc(%rdi),%edi
+    1a5e:	e8 00 00 00 00       	call   1a63 <amdgpu_device_get_vbios_flags+0x13>
+    1a63:	85 c0                	test   %eax,%eax
+    1a65:	74 0e                	je     1a75 <amdgpu_device_get_vbios_flags+0x25>
+    1a67:	b8 01 00 00 00       	mov    $0x1,%eax
+    1a6c:	f6 82 9a 06 00 00 02 	testb  $0x2,0x69a(%rdx)
+    1a73:	75 18                	jne    1a8d <amdgpu_device_get_vbios_flags+0x3d>
+    1a75:	e8 00 00 00 00       	call   1a7a <amdgpu_device_get_vbios_flags+0x2a>
+    1a7a:	85 c0                	test   %eax,%eax
+    1a7c:	74 0f                	je     1a8d <amdgpu_device_get_vbios_flags+0x3d>
+    1a7e:	0f b6 82 88 c2 05 00 	movzbl 0x5c288(%rdx),%eax
+    1a85:	c0 e8 03             	shr    $0x3,%al
+    1a88:	83 e0 01             	and    $0x1,%eax
+    1a8b:	01 c0                	add    %eax,%eax
+    1a8d:	e9 00 00 00 00       	jmp    1a92 <amdgpu_device_get_vbios_flags+0x42>
+
+Disassembly of section .init.text:
+
+Disassembly of section .exit.text:
+
+Disassembly of section .altinstr_replacement:
+
+Disassembly of section .altinstr_aux:
+
+Disassembly of section .static_call.text:
+0000000000003ed0 R_X86_64_PLT32    amdgpu_atombios_scratch_need_asic_init-0x0000000000000004
+00000000000056f0 R_X86_64_PLT32    amdgpu_device_need_post-0x0000000000000004
+0000000000005939 R_X86_64_PLT32    amdgpu_device_need_post-0x0000000000000004
+00000000000124c5 R_X86_64_PLT32    amdgpu_device_rreg-0x0000000000000004
+00000000000350b0 R_X86_64_PLT32    amdgpu_device_need_post-0x0000000000000004
+0000000000b05602 R_X86_64_PLT32    amdgpu_device_need_post-0x0000000000000004
+1082c40 GPU posting now...
+[    1.638654] bazzite kernel: efi: EFI v2.6 by American Megatrends
+[    1.639486] bazzite kernel: ACPI: VFCT 0x000000007DE3B5E8 00D884 (v01 ALASKA A M I    00000001 AMD  31504F47)
+[    1.654069] bazzite kernel: pci 0000:01:00.0: [1002:13fe] type 00 class 0x030000 PCIe Legacy Endpoint
+[    1.654236] bazzite kernel: pci 0000:01:00.0: BAR 0 [mem 0xc0000000-0xcfffffff 64bit pref]
+[    1.654399] bazzite kernel: pci 0000:01:00.0: BAR 2 [mem 0xd0000000-0xd01fffff 64bit pref]
+[    1.654587] bazzite kernel: pci 0000:01:00.0: BAR 4 [io  0xe000-0xe0ff]
+[    1.654774] bazzite kernel: pci 0000:01:00.0: BAR 5 [mem 0xfe800000-0xfe87ffff]
+[    1.654945] bazzite kernel: pci 0000:01:00.0: enabling Extended Tags
+[    1.655122] bazzite kernel: pci 0000:01:00.0: PME# supported from D1 D2 D3hot D3cold
+[    1.660923] bazzite kernel: pci 0000:01:00.0: vgaarb: setting as boot VGA device
+[    1.661099] bazzite kernel: pci 0000:01:00.0: vgaarb: bridge control possible
+[    1.661269] bazzite kernel: pci 0000:01:00.0: vgaarb: VGA device added: decodes=io+mem,owns=none,locks=none
+[    1.661278] bazzite kernel: vgaarb: loaded
+[    7.548030] bazzite kernel: amdgpu 0000:01:00.0: vgaarb: deactivate vga console
+BOOT 0
+[    1.639486] bazzite kernel: ACPI: VFCT 0x000000007DE3B5E8 00D884 (v01 ALASKA A M I    00000001 AMD  31504F47)
+[    7.525770] bazzite kernel: amdgpu 0000:01:00.0: enabling device (0006 -> 0007)
+[    7.526368] bazzite kernel: amdgpu 0000:01:00.0: initializing kernel modesetting (CYAN_SKILLFISH 0x1002:0x13FE 0x1022:0x0000 0x00).
+[    7.606061] bazzite kernel: amdgpu 0000:01:00.0: smu driver if version = 0x00000008, smu fw if version = 0x00000008, smu fw program = 0, smu fw version = 0x00580600 (88.6.0)
+BOOT -1
+[    1.654812] bazzite kernel: ACPI: VFCT 0x000000007DE3B5E8 00D884 (v01 ALASKA A M I    00000001 AMD  31504F47)
+[    7.570944] bazzite kernel: amdgpu 0000:01:00.0: enabling device (0006 -> 0007)
+[    7.571411] bazzite kernel: amdgpu 0000:01:00.0: initializing kernel modesetting (CYAN_SKILLFISH 0x1002:0x13FE 0x1022:0x0000 0x00).
+[    7.652069] bazzite kernel: amdgpu 0000:01:00.0: smu driver if version = 0x00000008, smu fw if version = 0x00000008, smu fw program = 0, smu fw version = 0x00580600 (88.6.0)
+BOOT -2
+[    1.635492] bazzite kernel: ACPI: VFCT 0x000000007DE3B5E8 00D884 (v01 ALASKA A M I    00000001 AMD  31504F47)
+[    7.492127] bazzite kernel: amdgpu 0000:01:00.0: enabling device (0006 -> 0007)
+[    7.492639] bazzite kernel: amdgpu 0000:01:00.0: initializing kernel modesetting (CYAN_SKILLFISH 0x1002:0x13FE 0x1022:0x0000 0x00).
+[    7.574011] bazzite kernel: amdgpu 0000:01:00.0: smu driver if version = 0x00000008, smu fw if version = 0x00000008, smu fw program = 0, smu fw version = 0x00580600 (88.6.0)
+BOOT -3
+[    1.654075] bazzite kernel: ACPI: VFCT 0x000000007DE3B5E8 00D884 (v01 ALASKA A M I    00000001 AMD  31504F47)
+[    7.536117] bazzite kernel: amdgpu 0000:01:00.0: enabling device (0006 -> 0007)
+[    7.536644] bazzite kernel: amdgpu 0000:01:00.0: initializing kernel modesetting (CYAN_SKILLFISH 0x1002:0x13FE 0x1022:0x0000 0x00).
+[    7.619018] bazzite kernel: amdgpu 0000:01:00.0: smu driver if version = 0x00000008, smu fw if version = 0x00000008, smu fw program = 0, smu fw version = 0x00580600 (88.6.0)
+BOOT -4
+[    1.640654] bazzite kernel: ACPI: VFCT 0x000000007DE3B5E8 00D884 (v01 ALASKA A M I    00000001 AMD  31504F47)
+[    7.553677] bazzite kernel: amdgpu 0000:01:00.0: enabling device (0006 -> 0007)
+[    7.554155] bazzite kernel: amdgpu 0000:01:00.0: initializing kernel modesetting (CYAN_SKILLFISH 0x1002:0x13FE 0x1022:0x0000 0x00).
+[    7.635024] bazzite kernel: amdgpu 0000:01:00.0: smu driver if version = 0x00000008, smu fw if version = 0x00000008, smu fw program = 0, smu fw version = 0x00580600 (88.6.0)
+BOOT -5
+[    1.649049] bazzite kernel: ACPI: VFCT 0x000000007DE3B5E8 00D884 (v01 ALASKA A M I    00000001 AMD  31504F47)
+[    7.523133] bazzite kernel: amdgpu 0000:01:00.0: enabling device (0006 -> 0007)
+[    7.523763] bazzite kernel: amdgpu 0000:01:00.0: initializing kernel modesetting (CYAN_SKILLFISH 0x1002:0x13FE 0x1022:0x0000 0x00).
+[    7.605019] bazzite kernel: amdgpu 0000:01:00.0: smu driver if version = 0x00000008, smu fw if version = 0x00000008, smu fw program = 0, smu fw version = 0x00580600 (88.6.0)
+BOOT -6
+[    1.637187] bazzite kernel: ACPI: VFCT 0x000000007DE3B5E8 00D884 (v01 ALASKA A M I    00000001 AMD  31504F47)
+[    7.552121] bazzite kernel: amdgpu 0000:01:00.0: enabling device (0006 -> 0007)
+[    7.552756] bazzite kernel: amdgpu 0000:01:00.0: initializing kernel modesetting (CYAN_SKILLFISH 0x1002:0x13FE 0x1022:0x0000 0x00).
+[    7.635011] bazzite kernel: amdgpu 0000:01:00.0: smu driver if version = 0x00000008, smu fw if version = 0x00000008, smu fw program = 0, smu fw version = 0x00580600 (88.6.0)
+BOOT -7
+[    1.649370] bazzite kernel: ACPI: VFCT 0x000000007DE3B5E8 00D884 (v01 ALASKA A M I    00000001 AMD  31504F47)
+[    7.548890] bazzite kernel: amdgpu 0000:01:00.0: enabling device (0006 -> 0007)
+[    7.549331] bazzite kernel: amdgpu 0000:01:00.0: initializing kernel modesetting (CYAN_SKILLFISH 0x1002:0x13FE 0x1022:0x0000 0x00).
+[    7.629065] bazzite kernel: amdgpu 0000:01:00.0: smu driver if version = 0x00000008, smu fw if version = 0x00000008, smu fw program = 0, smu fw version = 0x00580600 (88.6.0)

@@ -1,0 +1,33 @@
+--- a/gfxhub_v2_0.c
++++ b/gfxhub_v2_0.c
+@@ -367,6 +367,30 @@
+ 	u32 rb_base, rb_top, rb_offset;
+ 	unsigned int i;
+ 
++	/* Cold GC may discard writes until the window becomes accessible.
++	 * Sample before programming. Readback below still verifies the fields.
++	 */
++	for (i = 0; ; i++) {
++		rb_base = RREG32_SOC15(GC, 0, mmGCMC_VM_FB_LOCATION_BASE);
++		rb_top = RREG32_SOC15(GC, 0, mmGCMC_VM_FB_LOCATION_TOP);
++		rb_offset = RREG32_SOC15(GC, 0, mmGCMC_VM_FB_OFFSET);
++		if (!i || i == 50)
++			dev_info(adev->dev,
++				 "4700S prime: GC pre-FB poll=%u base=%#x top=%#x offset=%#x grbm=%#x l2=%#x\n",
++				 i, rb_base, rb_top, rb_offset,
++				 RREG32_SOC15(GC, 0, mmGRBM_STATUS),
++				 RREG32_SOC15(GC, 0, mmGCVM_L2_STATUS));
++		if (rb_base != U32_MAX && rb_top != U32_MAX && rb_offset != U32_MAX)
++			break;
++		if (i == 50) {
++			dev_err(adev->dev, "4700S prime: GC inaccessible, skipped FB writes\n");
++			return -EIO;
++		}
++		usleep_range(1000, 1200);
++	}
++	if (i)
++		dev_info(adev->dev, "4700S prime: GC FB readable after %u waits\n", i);
++
+ 	WREG32_SOC15(GC, 0, mmGCMC_VM_FB_LOCATION_BASE, base);
+ 	WREG32_SOC15(GC, 0, mmGCMC_VM_FB_LOCATION_TOP, top);
+ 	WREG32_SOC15(GC, 0, mmGCMC_VM_FB_OFFSET, offset);

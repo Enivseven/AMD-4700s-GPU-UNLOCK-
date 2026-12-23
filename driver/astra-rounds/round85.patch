@@ -1,0 +1,30 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -8179,11 +8179,13 @@
+ 			if (offset && (!prime_tcc_window || prime_tcc_bit_test ||
+ 				       offset != 0x15000 || ic_addr != 0x46fd95000ULL))
+ 				return -EINVAL;
+-			return gfx10_4700s_tcc_bit_test(adev, usec_timeout);
++			/* Successful ring trials still need the PFP jump table below. */
++			r = gfx10_4700s_tcc_bit_test(adev, usec_timeout);
++		} else {
++			atom74_sample(adev, "before-prime");
++			r = gfx_v10_0_prime_4700s(adev, usec_timeout);
++			atom74_sample(adev, "after-prime");
+ 		}
+-		atom74_sample(adev, "before-prime");
+-		r = gfx_v10_0_prime_4700s(adev, usec_timeout);
+-		atom74_sample(adev, "after-prime");
+ 		if (r)
+ 			return r;
+ 		if (prime_map_observe) {
+@@ -8199,6 +8201,9 @@
+ 			     le32_to_cpup(fw_data + pfp_hdr->jt_offset + i));
+ 
+ 	WREG32_SOC15(GC, 0, mmCP_HYP_PFP_UCODE_ADDR, adev->gfx.pfp_fw_version);
++	if (adev->pdev->device == 0x13fd && prime_ring_trial)
++		dev_info(adev->dev, "4700S prime: jt85 PFP writes=%u version=%#x me_cntl=%#x\n",
++			 i, adev->gfx.pfp_fw_version, RREG32_SOC15(GC, 0, mmCP_ME_CNTL));
+ 
+ 	return 0;
+ }

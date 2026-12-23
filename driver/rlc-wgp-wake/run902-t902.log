@@ -1,0 +1,11 @@
+[  313.389765] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900 target=902 phase=before cntl=0x1 gpm=0xb40016 smu_safe=0x0 pg=0x800000 dyn_stat=0xffffffff dyn_req=0xffffffff wgp_stat=0x0 lb_cntl=0x0 lb_init=0xffffffff lb_aon=0x1 pg_aon=0x3 max_pg=0xa auto_pg=0x0 lb_wgp_stat=0x0
+[  313.390490] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900sa target=902 phase=before se=0 sa=0 cc=0xffe00000 user=0x0 spi_static=0xffff pg_aon=0x3
+[  313.390865] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900sa target=902 phase=before se=0 sa=1 cc=0xffe00000 user=0x0 spi_static=0xffff pg_aon=0x3
+[  313.391576] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900sa target=902 phase=before se=1 sa=0 cc=0xffe00000 user=0x0 spi_static=0xffff pg_aon=0x3
+[  313.392219] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900sa target=902 phase=before se=1 sa=1 cc=0xffe00000 user=0x0 spi_static=0xffff pg_aon=0x3
+[  313.392566] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900 target=902 write pg_cntl 0x800000 -> 0x800008
+[  313.427021] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900 target=902 phase=after cntl=0x1 gpm=0xb40016 smu_safe=0x0 pg=0x800008 dyn_stat=0xffffffff dyn_req=0xffffffff wgp_stat=0x0 lb_cntl=0x0 lb_init=0xffffffff lb_aon=0x1f pg_aon=0x1f max_pg=0x14 auto_pg=0x0 lb_wgp_stat=0x0
+[  313.427883] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900sa target=902 phase=after se=0 sa=0 cc=0xffe00000 user=0x0 spi_static=0x1f pg_aon=0x1f
+[  313.428643] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900sa target=902 phase=after se=0 sa=1 cc=0xffe00000 user=0x0 spi_static=0x1f pg_aon=0x1f
+[  313.429272] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900sa target=902 phase=after se=1 sa=0 cc=0xffe00000 user=0x0 spi_static=0x1f pg_aon=0x1f
+[  313.429866] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900sa target=902 phase=after se=1 sa=1 cc=0xffe00000 user=0x0 spi_static=0x1f pg_aon=0x1f

@@ -1,0 +1,36 @@
+from pathlib import Path
+import tempfile, subprocess
+s=Path("gfx_v10_0.c").read_text().split("static int gfx10_4700s_tcc_bit_test",1)[1].split("\n}",1)[0]
+c="""
+#include <assert.h>
+#include <errno.h>
+#include <stdbool.h>
+typedef unsigned u32;
+struct amdgpu_device {struct {struct {int max_texture_channel_caches;} config;struct {struct {struct {bool ready;} sched;} ring;} kiq[1];} gfx; struct pci {unsigned vendor;} *pdev;};
+#define gfx10_4700s_tcc_profile(a) 1
+#define amdgpu_sriov_vf(a) 0
+#define amdgpu_passthrough(a) 0
+#define BIT(n) (1ul<<(n))
+#define CGTS_TCC_DISABLE__TCC_DISABLE__SHIFT 16
+#define dev_info(...)
+#define dev_err(...)
+#define udelay(...)
+#define usleep_range(...)
+enum {mmCGTS_TCC_DISABLE,mmCGTS_USER_TCC_DISABLE,mmCP_STAT,mmCP_ME_CNTL};
+unsigned r[4]={0xffffff00,0,0,0x15000000},n,mode;
+int prime_map_observe=1, prime_gus_observe=1, prime_tcc_trial, prime_gl2_mode=1;
+#define RREG32_SOC15(a,b,i) r[i]
+#define WREG32_SOC15(a,b,i,v) do {assert(i==0 && n<2 && (v)==(n?0xffffff00:0xfffeff00)); if(mode==1 || (mode==2&&!n)) r[i]=v; n++;}while(0)
+static int gfx10_4700s_tcc_bit_test"""+s+"""
+}
+int main(void){
+struct pci p={0x1002};struct amdgpu_device a={.pdev=&p};a.gfx.config.max_texture_channel_caches=16;
+for(int i=0;i<4;i++){r[i]^=1;assert(gfx10_4700s_tcc_bit_test(&a)==-EBUSY && !n);r[i]^=1;}
+prime_tcc_trial=1;assert(gfx10_4700s_tcc_bit_test(&a)==-EINVAL && !n);prime_tcc_trial=0;
+for(mode=0;mode<3;mode++){n=0;assert(gfx10_4700s_tcc_bit_test(&a)==(mode==2?-EIO:-ECANCELED));assert(n==2);}
+}
+"""
+with tempfile.TemporaryDirectory() as t:
+ subprocess.run(['gcc','-x','c','-','-o',t+'/test'],input=c,text=True,check=True)
+ subprocess.run([t+'/test'],check=True)
+print('TCC preconditions, ignored write, successful restoration and failed restoration passed')

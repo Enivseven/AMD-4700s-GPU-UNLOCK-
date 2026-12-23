@@ -1,0 +1,12 @@
+runner rc=0
+[ 2402.991569] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: native115 start=0 emitted=1 completed=1 check=0 rc=0
+[ 2402.991778] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: vm119 gart=0xb29000 va=0x40000000 pd=0x46ffec001 cpu=1 rc=0
+[ 2402.992594] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sched119 trial=1 start=1 emitted=3 completed=3 status=1 mapping=2 verified=1 vmid=7
+[ 2402.993006] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 trial=1 valid=512/512 missing=0 inconsistent=0 guard_changes=0 outside=0 masks=0x5/0x0/0x5/0x0 first=0x67bd33db last=0x348e59c9 seq=3 check=0 wrong=0
+[ 2402.994030] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sched119 trial=2 start=3 emitted=5 completed=5 status=1 mapping=4 verified=1 vmid=7
+[ 2402.994439] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 trial=2 valid=2048/2048 missing=0 inconsistent=0 guard_changes=0 outside=0 masks=0x5/0x0/0x5/0x0 first=0x67bd33df last=0x1660d9cb seq=5 check=0 wrong=0
+[ 2402.995858] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sched119 trial=3 start=5 emitted=7 completed=7 status=1 mapping=6 verified=1 vmid=7
+[ 2402.996261] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 trial=3 valid=8192/8192 missing=0 inconsistent=0 guard_changes=0 outside=0 masks=0x5/0x0/0x5/0x0 first=0x67bd33df last=0xf5e989cd seq=7 check=0 wrong=0
+[ 2402.997269] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sched119 trial=4 start=7 emitted=9 completed=9 status=1 mapping=8 verified=1 vmid=7
+[ 2402.997691] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 trial=4 valid=32768/32768 missing=0 inconsistent=0 guard_changes=0 outside=0 masks=0x5/0x0/0x5/0x0 first=0x67bd33e3 last=0xb216c9cf seq=9 check=0 wrong=0
+[ 2402.998308] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sched119 job_id_count=0 credits=0 rc=0

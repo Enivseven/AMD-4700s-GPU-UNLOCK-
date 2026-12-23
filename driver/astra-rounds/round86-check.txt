@@ -1,0 +1,19 @@
+runner rc=0
+[  457.270040] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring86 pre-upload jt=0x0/0x0 loaded=0/0 gfx=0x0 rb_l1=0 rptr_l1=0 fatal=0x0 completion=0x0/0x0
+[  457.404727] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: op=0x22 primed=1 waited=19
+[  457.424398] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring76 PRIME confirmed op=0x22 tcc=0xff00
+[  457.424595] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: jt85 PFP writes=128 version=0x94 me_cntl=0x15000000
+[  457.424835] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring86 post-pfp jt=0x0/0x0 loaded=0/0 gfx=0x0 rb_l1=0 rptr_l1=0 fatal=0x0 completion=0x0/0x0
+[  457.425462] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring86 post-ce jt=0x0/0x0 loaded=0/0 gfx=0x0 rb_l1=0 rptr_l1=0 fatal=0x0 completion=0x0/0x0
+[  457.426082] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring86 post-me jt=0x0/0x0 loaded=0/0 gfx=0x0 rb_l1=0 rptr_l1=0 fatal=0x0 completion=0x0/0x0
+[  457.428350] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring84 initial=0x1 cleared=0x0/0x0 polls=0
+[  457.428547] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring84 reactivated=0x1/0x1
+[  457.429760] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: aux78 CE after=0x22 polls=18 fault=0x0
+[  457.430173] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: aux78 ME after=0x22 polls=18 fault=0x0
+[  457.430372] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring86 halted jt=0x0/0x0 loaded=0/0 gfx=0x0 rb_l1=0 rptr_l1=0 fatal=0x0 completion=0x0/0x0
+[  457.433025] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring86 before jt=0x0/0x0 loaded=0/0 gfx=0x0 rb_l1=0 rptr_l1=0 fatal=0x0 completion=0x0/0x0
+[  457.583015] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring86 after jt=0x0/0x0 loaded=0/0 gfx=0x0 rb_l1=0 rptr_l1=0 fatal=0x0 completion=0x0/0x0
+[  457.596416] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring77 after-first rc=-110 scratch=0xcafedead sw=0x100 hw=0x100/0x0 cp=0x84008000 cpf=0x94000003 pc=0x2/0x2/0x2 ic=0x22/0x22/0x22 fault=0x0
+[  457.596623] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring76 resume=-110 tcc=0xff00 scratch=0xcafedead wb=0x401680
+[  457.847798] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring76 halt unconfirmed, leaving TCC unchanged
+[  457.849023] 4700s kernel: amdgpu 0000:01:00.0: probe with driver amdgpu failed with error -5

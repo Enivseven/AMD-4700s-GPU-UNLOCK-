@@ -1,0 +1,170 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -5326,11 +5326,51 @@
+ 	mutex_unlock(&adev->grbm_idx_mutex);
+ }
+ 
++static bool prime_tcc_trial;
++module_param_named(prime_tcc_trial, prime_tcc_trial, bool, 0444);
++MODULE_PARM_DESC(prime_tcc_trial, "4700S: test clearing the 16 mapped TCC disable bits at GFX init");
++
++static u32 gfx10_4700s_tcc_read(struct amdgpu_device *adev, bool init)
++{
++	u32 hw = RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE);
++	u32 user = RREG32_SOC15(GC, 0, mmCGTS_USER_TCC_DISABLE);
++	u32 nc = adev->gfx.config.max_texture_channel_caches;
++	u32 target = hw & ~CGTS_TCC_DISABLE__TCC_DISABLE_MASK;
++	u32 rb = hw, user_rb = user, mask;
++	bool write = init && prime_tcc_trial && !amdgpu_sriov_vf(adev) &&
++		     nc == 16 && hw == 0xffffff00 && !user;
++
++	/* One write only. Preserve HI_TCC_DISABLE and the undescribed low byte. */
++	if (write) {
++		WREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE, target);
++		rb = RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE);
++		user_rb = RREG32_SOC15(GC, 0, mmCGTS_USER_TCC_DISABLE);
++	}
++	mask = REG_GET_FIELD(rb | user_rb, CGTS_TCC_DISABLE, TCC_DISABLE) |
++	       (REG_GET_FIELD(rb | user_rb, CGTS_TCC_DISABLE, HI_TCC_DISABLE) << 16);
++	dev_info(adev->dev,
++		 "4700S perf: tcc phase=%s trial=%u wrote=%u nc=%u hw=%#x user=%#x target=%#x rb=%#x user_rb=%#x mask=%#x\n",
++		 init ? "constants" : "preprime", prime_tcc_trial, write, nc,
++		 hw, user, target, rb, user_rb, mask);
++	return mask;
++}
++
++static bool gfx10_4700s_tcc_profile(struct amdgpu_device *adev)
++{
++	return adev->pdev->device == 0x13fd &&
++	       amdgpu_ip_version(adev, GC_HWIP, 0) == IP_VERSION(10, 1, 3);
++}
++
+ static void gfx_v10_0_get_tcc_info(struct amdgpu_device *adev)
+ {
+ 	/* TCCs are global (not instanced). */
+ 	uint32_t tcc_disable;
+ 
++	if (gfx10_4700s_tcc_profile(adev)) {
++		adev->gfx.config.tcc_disabled_mask = gfx10_4700s_tcc_read(adev, true);
++		return;
++	}
++
+ 	if (amdgpu_ip_version(adev, GC_HWIP, 0) >= IP_VERSION(10, 3, 0)) {
+ 		tcc_disable = RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE_gc_10_3) |
+ 			      RREG32_SOC15(GC, 0, mmCGTS_USER_TCC_DISABLE_gc_10_3);
+@@ -6258,15 +6298,24 @@
+ 		PRIME_COUNTER(GL2A_PERFCOUNTER3, GL2A_PERF_SEL_REQ_GL2C3 + first),
+ 	};
+ 	const u32 base = adev->reg_offset[GC_HWIP][0][mmCP_PERFMON_CNTL_BASE_IDX];
+-	const u64 disabled = adev->gfx.config.tcc_disabled_mask;
++	u64 disabled = adev->gfx.config.tcc_disabled_mask;
+ 	const unsigned int nc = adev->gfx.config.max_texture_channel_caches;
+ 	const unsigned int na = gfx_v10_0_prime_gl2a_count(adev);
+ 	struct gfx10_prime_group *groups = NULL, *group;
+ 	unsigned int i, n, j, num = 0, first_arb = 0;
+-	u32 saved_cntl, saved_index = 0, op;
++	u32 saved_cntl, op;
+ 	u32 utcl1 = 0, stalled = 0, tci = 0, l2 = 0;
+ 	bool measure, primed;
+ 
++	/* RLC may have changed the mask. Only sample live, enabled instances. */
++	if (gfx10_4700s_tcc_profile(adev)) {
++		disabled = gfx10_4700s_tcc_read(adev, false);
++		adev->gfx.config.tcc_disabled_mask = disabled;
++	}
++	if (nc == 16)
++		dev_info(adev->dev, "4700S perf: gl2c_enabled=%#x eligible_slots=%u\n",
++			 (u32)~disabled & 0xffff, hweight16((u16)~disabled));
++
+ 	/* Bound discovery data by the mask width and the four Cyan quadrants. */
+ 	if (nc <= 64 && na <= 4)
+ 		groups = kcalloc(1 + nc + na, sizeof(*groups), GFP_KERNEL);
+@@ -6296,7 +6345,7 @@
+ 					    CP_PERFMON_CNTL__SPM_PERFMON_STATE_MASK |
+ 					    CP_PERFMON_CNTL__PERFMON_SAMPLE_ENABLE_MASK));
+ 	if (measure) {
+-		saved_index = RREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX);
++		gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
+ 		WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_DISABLE_AND_RESET);
+ 		for (n = 0; n < num; n++) {
+ 			group = &groups[n];
+@@ -6345,6 +6394,7 @@
+ 				group->count[j] = ((u64)hi << 32) | lo;
+ 			}
+ 		}
++		gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
+ 		WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_DISABLE_AND_RESET);
+ 		for (n = 0; n < num; n++) {
+ 			group = &groups[n];
+@@ -6352,13 +6402,15 @@
+ 			for (j = 0; j < group->num; j++)
+ 				WREG32(base + group->regs[j].select, group->saved[j]);
+ 		}
++		gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
+ 		WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, saved_cntl);
+ 		if (!primed) {
+ 			gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
+ 			gfx_v10_0_prime_window(adev, 0x2d00, 0x2e80);
+ 			gfx_v10_0_prime_window(adev, 0x50a0, 0x50d0);
+ 		}
+-		WREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX, saved_index);
++		/* GFX_INDEX reads zero on 13fd. Follow get_cu_info teardown. */
++		gfx_v10_0_select_se_sh(adev, U32_MAX, U32_MAX, U32_MAX, 0);
+ 	}
+ 	mutex_unlock(&adev->grbm_idx_mutex);
+ 
+@@ -10561,30 +10613,26 @@
+ 	efuse_setting >>= CC_GC_SHADER_ARRAY_CONFIG__INACTIVE_WGPS__SHIFT;
+ 
+ 	if (adev->pdev->device == 0x13fd) {
+-		u32 raw_cc = RREG32_SOC15(GC, 0, mmCC_GC_SHADER_ARRAY_CONFIG);
+-		u32 cc_rb, user_rb;
+-		unsigned int retry;
++		u32 valid = (~disabled_mask << CC_GC_SHADER_ARRAY_CONFIG__INACTIVE_WGPS__SHIFT) &
++			    CC_GC_SHADER_ARRAY_CONFIG__INACTIVE_WGPS_MASK;
++		u32 raw_cc, cc_rb, user_rb;
++		unsigned int attempts = 0;
+ 
+-		/* caller (cu_info enumeration) already holds grbm_idx_mutex */
++		/* Caller holds grbm_idx_mutex. Keep this SE/SA selected for readback. */
+ 		gfx_v10_0_select_se_sh(adev, se, sh, 0, 0);
+-		for (retry = 0; retry < 4; retry++) {
++		raw_cc = RREG32_SOC15(GC, 0, mmCC_GC_SHADER_ARRAY_CONFIG);
++		do {
+ 			WREG32_SOC15(GC, 0, mmGC_USER_SHADER_ARRAY_CONFIG, 0);
+-			WREG32_SOC15(GC, 0, mmCC_GC_SHADER_ARRAY_CONFIG,
+-				     raw_cc & ~CC_GC_SHADER_ARRAY_CONFIG__INACTIVE_WGPS_MASK);
++			WREG32_SOC15(GC, 0, mmCC_GC_SHADER_ARRAY_CONFIG, raw_cc & ~valid);
+ 			cc_rb = RREG32_SOC15(GC, 0, mmCC_GC_SHADER_ARRAY_CONFIG);
+-			if (!(cc_rb & CC_GC_SHADER_ARRAY_CONFIG__INACTIVE_WGPS_MASK))
+-				break;
+-		}
+-		user_rb = RREG32_SOC15(GC, 0, mmGC_USER_SHADER_ARRAY_CONFIG);
+-		gfx_v10_0_select_se_sh(adev, 0xffffffff, 0xffffffff, 0xffffffff,
+-				       0);
++			user_rb = RREG32_SOC15(GC, 0, mmGC_USER_SHADER_ARRAY_CONFIG);
++			attempts++;
++		} while (((cc_rb | user_rb) & valid) && attempts < 4);
+ 		dev_info(adev->dev,
+-			 "4700S CC write se%u sh%u: raw=%#x cc_rb=%#x user_rb=%#x retries=%u\n",
+-			 se, sh, raw_cc, cc_rb, user_rb, retry);
+-		efuse_setting = RREG32_SOC15(GC, 0, mmCC_GC_SHADER_ARRAY_CONFIG);
+-		efuse_setting &= CC_GC_SHADER_ARRAY_CONFIG__INACTIVE_WGPS_MASK;
+-		efuse_setting >>= CC_GC_SHADER_ARRAY_CONFIG__INACTIVE_WGPS__SHIFT;
+-
++			 "4700S perf: CC se%u sh%u raw=%#x cc_rb=%#x user_rb=%#x valid=%#x attempts=%u\n",
++			 se, sh, raw_cc, cc_rb, user_rb, valid, attempts);
++		efuse_setting = REG_GET_FIELD(cc_rb, CC_GC_SHADER_ARRAY_CONFIG, INACTIVE_WGPS);
++		gfx_v10_0_select_se_sh(adev, se, sh, U32_MAX, 0);
+ 	}
+ 	vbios_setting = RREG32_SOC15(GC, 0, mmGC_USER_SHADER_ARRAY_CONFIG);
+ 	vbios_setting &= GC_USER_SHADER_ARRAY_CONFIG__INACTIVE_WGPS_MASK;
+@@ -10593,7 +10641,7 @@
+ 	disabled_mask |= efuse_setting | vbios_setting;
+ 	if (adev->pdev->vendor == 0x1002 && adev->pdev->device == 0x13fd)
+ 		dev_info(adev->dev,
+-			 "4700S SE%u SH%u WGP masks: CC inactive=%#x USER inactive=%#x active=%#x\n",
++			 "4700S perf: SE%u SH%u WGP masks: CC inactive=%#x USER inactive=%#x active=%#x\n",
+ 			 se, sh, efuse_setting, vbios_setting, ~disabled_mask);
+ 
+ 	return (~disabled_mask);

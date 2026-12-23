@@ -1,0 +1,36 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -6955,7 +6955,7 @@
+ 		     gfx10_4700s_tcc_profile(adev) && !amdgpu_sriov_vf(adev) &&
+ 		     !prime_tcc_trial && mode <= 1 && !adev->gfx.kiq[0].ring.sched.ready;
+ 
+-	dev_info(adev->dev, "4700S prime: round=41 probe=%u pair=%u\n", probe, prime_utcl1_pair);
++	dev_info(adev->dev, "4700S prime: round=42 probe=%u pair=%u\n", probe, prime_utcl1_pair);
+ 	if (prime_vm_mode && !probe)
+ 		dev_info(adev->dev, "4700S prime: VM probe skipped (mode, selector, profile, KIQ or conflicting trial)\n");
+ 	if (mode > 3 || !gfx10_4700s_tcc_profile(adev) || nc != 16 ||
+@@ -7403,7 +7403,7 @@
+ 	target = prime_tcc_window ? hw & ~CGTS_TCC_DISABLE__TCC_DISABLE_MASK :
+ 		 hw & ~BIT(CGTS_TCC_DISABLE__TCC_DISABLE__SHIFT);
+ 	dev_info(adev->dev, "4700S perf: round=%u tcc before=%#x target=%#x user=%#x\n",
+-		 prime_tcc_window ? 41 : 35, hw, target, user);
++		 prime_tcc_window ? 42 : 35, hw, target, user);
+ 	WREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE, target);
+ 	immediate = RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE);
+ 	udelay(10);
+@@ -7537,8 +7537,13 @@
+ 		if (offset)
+ 			dev_info(adev->dev, "4700S prime: placement bo=%#llx offset=%#x ic=%#llx\n",
+ 				 adev->gfx.pfp.pfp_fw_gpu_addr, offset, ic_addr);
+-		if (prime_tcc_bit_test || prime_tcc_window)
+-			return offset ? -EINVAL : gfx10_4700s_tcc_bit_test(adev, usec_timeout);
++		if (prime_tcc_bit_test || prime_tcc_window) {
++			/* Only combine the full mask window with the verified round 29 placement. */
++			if (offset && (!prime_tcc_window || prime_tcc_bit_test ||
++				       offset != 0x15000 || ic_addr != 0x46fd95000ULL))
++				return -EINVAL;
++			return gfx10_4700s_tcc_bit_test(adev, usec_timeout);
++		}
+ 		gfx_v10_0_prime_4700s(adev, usec_timeout);
+ 		if (prime_map_observe) {
+ 			dev_info(adev->dev, "4700S prime: map diagnostic stop before CP unhalt\n");

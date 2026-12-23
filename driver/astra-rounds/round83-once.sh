@@ -1,0 +1,35 @@
+#!/bin/bash
+set -eu
+ko=$1
+p=/sys/bus/pci/devices/0000:01:00.0
+boot=$(cat /proc/sys/kernel/random/boot_id)
+test "$boot" != dcdc55cf-6c3b-4d1c-878c-1526e408b210
+test "$boot" = "$(head -1 round83-state.txt)"
+if journalctl -k -b --no-pager -g '4700S prime: (ring77 |ring76 halt)|kernel BUG|Oops:' | grep -qE '4700S prime: (ring77 |ring76 halt)|kernel BUG|Oops:'; then
+    echo "Earlier ring attempt or kernel error. Stop." >&2
+    exit 1
+fi
+test "$(cat "$p/vendor" "$p/device" |paste -sd:)" = 0x1002:0x13fd
+test ! -L "$p/driver"
+test "$(cat /sys/module/amdgpu/initstate)" = live
+test "$(cat /sys/module/amdgpu/refcnt)" = 0
+test "$(od -An -tx1 -j16 /sys/module/amdgpu/notes/.note.gnu.build-id |tr -d ' \n')" = e28a34fc238d2b97552fb030ae9ca328c70d71aa
+test -z "$(find /sys/bus/pci/drivers/amdgpu/ -maxdepth 1 -name '????:??:??.?' -print -quit)"
+test "$(cat "$p/power_state")" = D0
+test "$(cat "$p/power/runtime_status")" = active
+test "$(basename "$(readlink -f /sys/bus/pci/devices/0000:03:00.0/driver)")" = nouveau
+test "$(modinfo -F vermagic "$ko" |cut -d' ' -f1)" = "$(uname -r)"
+test "$(sha256sum "$ko" |cut -d' ' -f1)" = 8427425e6c1a3bbda56f68346f3d39a21874757a8c9b4c6f8c325c51469bc73f
+test "$(sha256sum /lib/firmware/amdgpu/ip_discovery.bin |cut -d' ' -f1)" = 1b5b798a93abac86f0f25ef188627ee9a86fcfc27d68af0a444bc8cfdc896bc5
+modinfo -F parm "$ko" | grep -q "^prime_queue_trace:"
+test "$(setpci -s 0000:00:18.0 104.L 110.L 114.L 118.L 11c.L | paste -sd:)" = 80000001:0000001f:00047000:00000000:00000000
+mkdir /run/4700s-r83-once
+rmmod amdgpu
+test ! -e /sys/module/amdgpu
+insmod "$ko" ipd_13fd_stop_after_early=0 discovery=2 ipd_13fd_no_vbios=1 ipd_13fd_cyan2_profile=1 ip_block_mask=239 dc=0 fw_load_type=0 prime_atom_trace=1 prime_atom_memory=1 prime_ring_trial=1 prime_scratch_first=1 prime_aux_ic=2 prime_ring_perf=1 prime_fetch_detail=1 async_gfx_ring=0 prime_rb_mode=2 prime_queue_trace=1 prime_tcc_window=1 prime_vm_mode=1 runpm=0 ppfeaturemask=0xfff73fff mmhub_13fd_sync_fb=1 vm_update_mode=3
+cat /sys/module/amdgpu/{initstate,refcnt,parameters/ipd_13fd_stop_after_early,parameters/discovery}
+od -An -tx1 /sys/module/amdgpu/notes/.note.gnu.build-id
+cat /sys/module/amdgpu/parameters/{prime_queue_trace,prime_rb_mode,async_gfx_ring,prime_fetch_detail,prime_ring_perf,prime_aux_ic,prime_scratch_first,prime_ring_trial,prime_atom_memory,prime_tcc_window,prime_vm_mode,runpm,ppfeaturemask}
+if test ! -L "$p/driver"; then
+    python3 -I "$PWD/round83-post.py"
+fi

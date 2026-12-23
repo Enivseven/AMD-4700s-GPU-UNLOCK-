@@ -1,0 +1,13 @@
+make: Entering directory '/usr/src/kernels/6.19.10-300.fc44.x86_64'
+make[1]: Entering directory '/home/user/.cache/4700s-round4.XBDwQHE5/r110.MbFBxv/amd/amdgpu'
+warning: the compiler differs from the one used to build the kernel
+  The kernel was built by: gcc (GCC) 16.0.1 20260321 (Red Hat 16.0.1-0)
+  You are using:           gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3)
+  CC [M]  gfx_v10_0.o
+  LD [M]  amdgpu.o
+  MODPOST Module.symvers
+  LD [M]  amdgpu.ko
+  BTF [M] amdgpu.ko
+Skipping BTF generation for amdgpu.ko due to unavailability of vmlinux
+make[1]: Leaving directory '/home/user/.cache/4700s-round4.XBDwQHE5/r110.MbFBxv/amd/amdgpu'
+make: Leaving directory '/usr/src/kernels/6.19.10-300.fc44.x86_64'

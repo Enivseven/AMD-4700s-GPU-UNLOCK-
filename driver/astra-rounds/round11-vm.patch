@@ -1,0 +1,234 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -6336,7 +6336,7 @@
+ 						if (ctrl == U32_MAX || ctrl2 == U32_MAX ||
+ 						    (rst & GL2C_SOFT_RESET__HALT_FOR_RESET_MASK) ||
+ 						    (ctrl2 & GL2C_CTRL2__FORCE_MDC_INV_MASK)) {
+-							dev_info(adev->dev, "4700S prime: gl2c[%u] replay skipped ctrl=%#x ctrl2=%#x reset=%#x\\n",
++							dev_info(adev->dev, "4700S prime: gl2c[%u] replay skipped ctrl=%#x ctrl2=%#x reset=%#x\n",
+ 								 i, ctrl, ctrl2, rst);
+ 							continue;
+ 						}
+@@ -6372,7 +6372,7 @@
+ 						if ((rb ^ target) & mask)
+ 							failed |= BIT(j);
+ 					}
+-					dev_info(adev->dev, "4700S prime: replay %s[%u] written=%#x failed=%#x\\n",
++					dev_info(adev->dev, "4700S prime: replay %s[%u] written=%#x failed=%#x\n",
+ 						 !k ? "gl2c" : k == 1 ? "gl2a" : "pipe", i, changed, failed);
+ 				}
+ 				continue;
+@@ -6380,7 +6380,7 @@
+ 			for (j = 0; j < ARRAY_SIZE(values); j++)
+ 				values[j] = RREG32(base + mmGL2C_CTRL + j);
+ 			dev_info(adev->dev,
+-				 "4700S prime: %s gl2c[%u] 2e00..0c %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x\\n",
++				 "4700S prime: %s gl2c[%u] 2e00..0c %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x\n",
+ 				 phase, i, values[0], values[1], values[2], values[3],
+ 				 values[4], values[5], values[6], values[7], values[8],
+ 				 values[9], values[10], values[11], values[12]);
+@@ -6389,7 +6389,7 @@
+ 			for (j = 0; j < 7; j++)
+ 				values[j] = RREG32(base + mmGL2A_ADDR_MATCH_CTRL + j);
+ 			dev_info(adev->dev,
+-				 "4700S prime: %s gl2a[%u] 2e20..26 %08x %08x %08x %08x %08x %08x %08x\\n",
++				 "4700S prime: %s gl2a[%u] 2e20..26 %08x %08x %08x %08x %08x %08x %08x\n",
+ 				 phase, i, values[0], values[1], values[2], values[3],
+ 				 values[4], values[5], values[6]);
+ 		}
+@@ -6397,6 +6397,140 @@
+ 	gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
+ }
+ 
++/* GFX10 PAL exposes numeric McVmL2 selectors 0..90. Only 90 has a
++ * documented meaning here. Keep the two event numbers visible in logs.
++ */
++static unsigned int prime_vm_mode;
++static unsigned int prime_vm_event0 = 90;
++static unsigned int prime_vm_event1;
++module_param_named(prime_vm_mode, prime_vm_mode, uint, 0444);
++module_param_named(prime_vm_event0, prime_vm_event0, uint, 0444);
++module_param_named(prime_vm_event1, prime_vm_event1, uint, 0444);
++MODULE_PARM_DESC(prime_vm_mode, "4700S: 0 off, 1 baseline, 2 HDP, 3 HDP + GFXHUB VMID0 invalidate");
++MODULE_PARM_DESC(prime_vm_event0, "4700S: GCVML2 selector 0 (0..90, default 90)");
++MODULE_PARM_DESC(prime_vm_event1, "4700S: GCVML2 selector 1 (0..90, default 0)");
++
++struct gfx10_vm_probe {
++	u32 saved[6], aux[4], sel[2], ctx0;
++	u64 counts[2][6];
++	u32 req[2], ack[2], chc[3], l2[3], vc5, chcg, range_lo, range_hi;
++	bool hdp_skip;
++};
++
++static const struct gfx10_prime_counter gfx10_vm_regs[] = {
++	PRIME_COUNTER(GCVML2_PERFCOUNTER2_0, 0),
++	PRIME_COUNTER(GCVML2_PERFCOUNTER2_1, 0),
++	PRIME_COUNTER(GCR_PERFCOUNTER0, GCR_PERF_SEL_UTCL2_REQ),
++	PRIME_COUNTER(GCR_PERFCOUNTER1, GCR_PERF_SEL_UTCL2_RET),
++	PRIME_COUNTER(GRBM_PERFCOUNTER0, GRBM_PERF_SEL_COUNT),
++	PRIME_COUNTER(GRBM_PERFCOUNTER1, GRBM_PERF_SEL_UTCL2_BUSY),
++};
++
++static const u32 gfx10_vm_aux[] = {
++	mmGCVML2_PERFCOUNTER2_0_SELECT1, mmGCVML2_PERFCOUNTER2_1_SELECT1,
++	mmGCVML2_PERFCOUNTER2_0_MODE, mmGCVML2_PERFCOUNTER2_1_MODE,
++};
++
++/* Frozen counters, global index 0. No result mux on the direct pair. */
++static void gfx10_vm_sample(struct amdgpu_device *adev, u32 base,
++			    struct gfx10_vm_probe *p, unsigned int window)
++{
++	unsigned int j;
++
++	p->chc[window + 1] = RREG32_SOC15(GC, 0, mmCHC_STATUS);
++	p->l2[window + 1] = RREG32_SOC15(GC, 0, mmGCVM_L2_STATUS);
++	for (j = 0; j < ARRAY_SIZE(gfx10_vm_regs); j++) {
++		u32 lo = RREG32(base + gfx10_vm_regs[j].lo);
++		u32 hi = RREG32(base + gfx10_vm_regs[j].hi);
++
++		p->counts[window][j] = ((u64)hi << 32) | lo;
++	}
++}
++
++static void gfx10_vm_prepare(struct amdgpu_device *adev, u32 base,
++			     struct gfx10_vm_probe *p)
++{
++	unsigned int j;
++	const u32 events[] = { prime_vm_event0, prime_vm_event1 };
++
++	for (j = 0; j < ARRAY_SIZE(gfx10_vm_aux); j++) {
++		p->aux[j] = RREG32(base + gfx10_vm_aux[j]);
++		/* Unused secondary selectors disabled, compare modes zero. */
++		WREG32(base + gfx10_vm_aux[j], j < 2 ? 0xfffff : 0);
++	}
++	for (j = 0; j < ARRAY_SIZE(gfx10_vm_regs); j++) {
++		u32 reg = base + gfx10_vm_regs[j].select;
++
++		p->saved[j] = RREG32(reg);
++		WREG32(reg, j < 2 ? events[j] : gfx10_vm_regs[j].event);
++		if (j < 2)
++			p->sel[j] = RREG32(reg);
++	}
++	p->ctx0 = RREG32_SOC15(GC, 0, mmGCVM_CONTEXT0_CNTL);
++	p->vc5 = RREG32_SOC15(GC, 0, mmCH_VC5_ENABLE);
++	p->chcg = RREG32_SOC15(GC, 0, mmCHCG_CTRL);
++	p->chc[0] = RREG32_SOC15(GC, 0, mmCHC_STATUS);
++	p->l2[0] = RREG32_SOC15(GC, 0, mmGCVM_L2_STATUS);
++	p->range_lo = RREG32_SOC15(GC, 0, mmGCVM_INVALIDATE_ENG17_ADDR_RANGE_LO32);
++	p->range_hi = RREG32_SOC15(GC, 0, mmGCVM_INVALIDATE_ENG17_ADDR_RANGE_HI32);
++	p->req[0] = RREG32_SOC15(GC, 0, mmGCVM_INVALIDATE_ENG17_REQ);
++	p->ack[0] = RREG32_SOC15(GC, 0, mmGCVM_INVALIDATE_ENG17_ACK);
++#ifdef CONFIG_X86_64
++	p->hdp_skip = (adev->flags & AMD_IS_APU) && !amdgpu_passthrough(adev);
++#endif
++	p->hdp_skip |= !!adev->gmc.xgmi.connected_to_cpu;
++
++	WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_START_COUNTING);
++	if (prime_vm_mode >= 2) {
++		/* Order CPU table/firmware stores before the normal GART flush.
++		 * The v10 callback does its own HDP flush, engine-17 locking,
++		 * dummy read and ACK wait. Use the same path as GMC hw_init.
++		 */
++		wmb();
++		if (prime_vm_mode == 3)
++			adev->gmc.gmc_funcs->flush_gpu_tlb(adev, 0, AMDGPU_GFXHUB(0), 0);
++		else
++			amdgpu_device_flush_hdp(adev, NULL);
++	}
++	WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_STOP_COUNTING |
++		     CP_PERFMON_CNTL__PERFMON_SAMPLE_ENABLE_MASK);
++	gfx10_vm_sample(adev, base, p, 0);
++	p->req[1] = RREG32_SOC15(GC, 0, mmGCVM_INVALIDATE_ENG17_REQ);
++	p->ack[1] = RREG32_SOC15(GC, 0, mmGCVM_INVALIDATE_ENG17_ACK);
++	WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_DISABLE_AND_RESET);
++}
++
++static void gfx10_vm_report(struct amdgpu_device *adev, struct gfx10_vm_probe *p)
++{
++	unsigned int j;
++	u64 pfp = adev->gfx.pfp.pfp_fw_gpu_addr;
++
++	dev_info(adev->dev,
++		 "4700S prime: ctx0=%#x depth=%u pfp=%#llx gart=%#llx..%#llx in_gart=%u\n",
++		 p->ctx0, (u32)REG_GET_FIELD(p->ctx0, GCVM_CONTEXT0_CNTL, PAGE_TABLE_DEPTH),
++		 pfp, (u64)adev->gmc.gart_start, (u64)adev->gmc.gart_end,
++		 pfp >= adev->gmc.gart_start && pfp <= adev->gmc.gart_end);
++	dev_info(adev->dev,
++		 "4700S prime: vm_mode=%u hdp_skip_condition=%u eng17 range=%#x:%08x req=%#x->%#x ack=%#x->%#x vmid0_ack=%u\n",
++		 prime_vm_mode, p->hdp_skip, p->range_hi, p->range_lo, p->req[0],
++		 p->req[1], p->ack[0], p->ack[1], p->ack[1] & 1);
++	dev_info(adev->dev,
++		 "4700S prime: vc5=%#x chcg=%#x chc=%#x/%#x/%#x pending=%u/%u/%u vm_l2=%#x/%#x/%#x\n",
++		 p->vc5, p->chcg, p->chc[0], p->chc[1], p->chc[2],
++		 (u32)REG_GET_FIELD(p->chc[0], CHC_STATUS, NUM_REQ_PENDING_FROM_L2),
++		 (u32)REG_GET_FIELD(p->chc[1], CHC_STATUS, NUM_REQ_PENDING_FROM_L2),
++		 (u32)REG_GET_FIELD(p->chc[2], CHC_STATUS, NUM_REQ_PENDING_FROM_L2),
++		 p->l2[0], p->l2[1], p->l2[2]);
++	for (j = 0; j < 2; j++) {
++		const u64 *v = p->counts[j];
++
++		dev_info(adev->dev,
++			 "4700S perf: window=%s gcvm_ids=%u,%u select_rb=%#x,%#x gcvm=%llu,%llu gcr_utcl2_req=%llu gcr_utcl2_ret=%llu grbm_count=%llu grbm_utcl2_busy=%llu\n",
++			 j ? "prime" : "prepare", prime_vm_event0, prime_vm_event1,
++			 p->sel[0], p->sel[1], v[0], v[1], v[2], v[3], v[4], v[5]);
++	}
++}
++
+ static void gfx_v10_0_prime_4700s(struct amdgpu_device *adev, unsigned int timeout)
+ {
+ 	static const struct gfx10_prime_counter cp[] = {
+@@ -6427,7 +6561,14 @@
+ 	u32 utcl1 = 0, stalled = 0, tci = 0, l2 = 0;
+ 	bool measure, primed;
+ 	u32 mode = prime_gl2_mode;
++	struct gfx10_vm_probe vm = {};
++	bool probe = prime_vm_mode && prime_vm_mode <= 3 &&
++		     prime_vm_event0 <= 90 && prime_vm_event1 <= 90 &&
++		     gfx10_4700s_tcc_profile(adev) && !amdgpu_sriov_vf(adev) &&
++		     !prime_tcc_trial && mode <= 1 && !adev->gfx.kiq[0].ring.sched.ready;
+ 
++	if (prime_vm_mode && !probe)
++		dev_info(adev->dev, "4700S prime: VM probe skipped (mode, selector, profile, KIQ or conflicting trial)\n");
+ 	if (mode > 3 || !gfx10_4700s_tcc_profile(adev) || nc != 16 ||
+ 	    na != 4 || amdgpu_sriov_vf(adev) || prime_tcc_trial)
+ 		mode = 0;
+@@ -6487,6 +6628,8 @@
+ 			}
+ 		}
+ 		gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
++		if (probe)
++			gfx10_vm_prepare(adev, base, &vm);
+ 		WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_START_COUNTING);
+ 	}
+ 
+@@ -6512,6 +6655,8 @@
+ 	}
+ 
+ 	if (measure) {
++		if (probe)
++			gfx10_vm_sample(adev, base, &vm, 1);
+ 		/* Read every frozen instance before resetting any of them. */
+ 		for (n = 0; n < num; n++) {
+ 			group = &groups[n];
+@@ -6532,6 +6677,12 @@
+ 				WREG32(base + group->regs[j].select, group->saved[j]);
+ 		}
+ 		gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
++		if (probe) {
++			for (j = 0; j < ARRAY_SIZE(gfx10_vm_regs); j++)
++				WREG32(base + gfx10_vm_regs[j].select, vm.saved[j]);
++			for (j = 0; j < ARRAY_SIZE(gfx10_vm_aux); j++)
++				WREG32(base + gfx10_vm_aux[j], vm.aux[j]);
++		}
+ 		WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, saved_cntl);
+ 		if (!primed) {
+ 			gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
+@@ -6557,6 +6708,8 @@
+ 		return;
+ 	}
+ 
++	if (probe)
++		gfx10_vm_report(adev, &vm);
+ 	dev_info(adev->dev, "4700S perf: xack=%llu xnack=%llu utcl1_stall=%llu\n",
+ 		 groups[0].count[0], groups[0].count[1], groups[0].count[2]);
+ 	for (n = 1; n < first_arb; n++) {

@@ -1,0 +1,105 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -6908,6 +6908,10 @@
+  * Its semantics on 13fd are unknown. Keep it separate from GC10.1.0
+  * GCEA_SDP_ENABLE at 0x277a and never write it in this diagnostic.
+  */
++static bool prime_atom_link_trial;
++module_param_named(prime_atom_link_trial, prime_atom_link_trial, bool, 0444);
++MODULE_PARM_DESC(prime_atom_link_trial, "4700S: test ATOM slot 22 EA register before RLC and stop on failed PRIME");
++
+ static bool prime_atom_trace;
+ module_param_named(prime_atom_trace, prime_atom_trace, bool, 0444);
+ MODULE_PARM_DESC(prime_atom_trace, "4700S: sample ATOM slot 22 targets around reset and PRIME");
+@@ -7392,7 +7396,7 @@
+ 		dev_info(adev->dev, "4700S perf: skipped (%s, cntl=%#x)\n",
+ 			 groups ? "monitor busy" : "topology or allocation", saved_cntl);
+ 		kfree(groups);
+-		return 0;
++		return prime_atom_link_trial && !primed ? -ETIMEDOUT : 0;
+ 	}
+ 
+ 	if (probe) {
+@@ -7454,7 +7458,7 @@
+ 	}
+ 	kfree(groups);
+ 	/* Keep the original diagnostic-only behavior for a readable timeout. */
+-	return 0;
++	return prime_atom_link_trial && !primed ? -ETIMEDOUT : 0;
+ }
+ #undef PRIME_COUNTER
+ 
+@@ -9260,6 +9264,61 @@
+ 	return 0;
+ }
+ 
++/* The P3 ATOM command at +0xa7f6 writes absolute dword 0x277b.
++ * Require the measured 13fd state. Do not retry or broadcast to
++ * individually selected views. No additional write on a failed readback.
++ */
++static int gfx10_13fd_atom_link_trial(struct amdgpu_device *adev)
++{
++	u32 status, rb;
++	unsigned int i;
++
++	if (!prime_atom_link_trial)
++		return 0;
++	if (!gfx10_atom_trace_enabled(adev) || !gfx10_4700s_tcc_profile(adev) ||
++	    amdgpu_passthrough(adev) || adev->no_hw_access || !adev->rmmio ||
++	    adev->rmmio_size < 0x1a86e * 4 || adev->in_s0ix ||
++	    adev->firmware.load_type != AMDGPU_FW_LOAD_DIRECT ||
++	    adev->gfx.kiq[0].ring.sched.ready ||
++	    prime_tcc_trial || prime_tcc_window || prime_tcc_bit_test ||
++	    prime_map_observe || prime_gus_observe || prime_vm_mode ||
++	    prime_gl2_mode || prime_local_fw || prime_pfp_pages ||
++	    adev->gmc.vram_start != 0x460000000ULL ||
++	    adev->gmc.vram_end != 0x46fffffffULL)
++		return -EINVAL;
++
++	for (i = 0; i < 2; i++) {
++		if (i)
++			udelay(10);
++		status = RREG32_SOC15(GC, 0, mmGRBM_STATUS2);
++		if (status != 0x118008 || RREG32(0x2980) != 0x460 ||
++		    RREG32(0x2981) != 0x46f || RREG32(0x296b) != 0x460 ||
++		    RREG32(0x1a86c) != 0x460 || RREG32(0x1a86d) != 0x46f ||
++		    RREG32(0x1a857) != 0x460 || RREG32(0x277a) ||
++		    RREG32(0x2702) != 0x0de03ff0 ||
++		    RREG32(0x2a0a) != 0x20082008 ||
++		    RREG32(0x2afa) != 0x3f3f3f4f || RREG32(0x277b)) {
++			dev_err(adev->dev, "4700S prime: link73 precheck failed sample=%u status2=%#x\n",
++				i, status);
++			return -EIO;
++		}
++	}
++	WREG32(0x277b, 1);
++	for (i = 0; i < 3; i++) {
++		if (i == 1)
++			udelay(10);
++		if (i == 2)
++			usleep_range(1000, 1200);
++		rb = RREG32(0x277b);
++		status = RREG32_SOC15(GC, 0, mmGRBM_STATUS2);
++		dev_info(adev->dev, "4700S prime: link73 sample=%u atom277b=%#x status2=%#x\n",
++			 i, rb, status);
++		if (rb != 1 || status == U32_MAX || RREG32(0x2980) != 0x460)
++			return -EIO;
++	}
++	return 0;
++}
++
+ static int gfx_v10_0_hw_init(struct amdgpu_ip_block *ip_block)
+ {
+ 	int r;
+@@ -9297,6 +9356,11 @@
+ 		gfx_v10_0_init_golden_registers(adev);
+ 	if (adev->pdev->vendor == 0x1002 && adev->pdev->device == 0x13fd)
+ 		gfx10_sdp_state(adev, "after-golden");
++	if (adev->pdev->vendor == 0x1002 && adev->pdev->device == 0x13fd) {
++		r = gfx10_13fd_atom_link_trial(adev);
++		if (r)
++			return r;
++	}
+ 
+ 	amdgpu_gfx_cleaner_shader_init(adev, adev->gfx.cleaner_shader_size,
+ 				       adev->gfx.cleaner_shader_ptr);

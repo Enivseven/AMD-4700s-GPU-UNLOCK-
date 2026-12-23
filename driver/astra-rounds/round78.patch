@@ -1,0 +1,136 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -7968,6 +7968,49 @@
+ 	return 0;
+ }
+ 
++static bool prime_scratch_first;
++static unsigned int prime_aux_ic;
++module_param_named(prime_aux_ic, prime_aux_ic, uint, 0444);
++MODULE_PARM_DESC(prime_aux_ic, "13fd ring test only: 1 write ME/CE controls, 2 also prime both before unhalt");
++
++static bool gfx10_aux_ic_trial(struct amdgpu_device *adev)
++{
++	return prime_aux_ic && prime_scratch_first && prime_ring_trial &&
++	       atom75_enabled() && gfx10_atom_trace_enabled(adev) &&
++	       gfx10_4700s_tcc_profile(adev);
++}
++
++static int gfx10_aux_ic_prime(struct amdgpu_device *adev, const char *name,
++			      u32 op_reg, u32 lo_reg, u32 hi_reg, u64 expected)
++{
++	u32 op = RREG32(op_reg), i;
++	u32 lo = RREG32(lo_reg), hi = RREG32(hi_reg);
++
++	if (!IS_ALIGNED(expected, 4096) || lo != lower_32_bits(expected) ||
++	    hi != upper_32_bits(expected) || op == U32_MAX || !(op & BIT(1)) ||
++	    RREG32_SOC15(GC, 0, mmCP_ME_CNTL) != 0x15000000 ||
++	    RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE) != 0xff00 ||
++	    RREG32_SOC15(GC, 0, mmGCVM_L2_PROTECTION_FAULT_STATUS))
++		return -EIO;
++	dev_info(adev->dev, "4700S prime: aux78 %s base=%#llx before=%#x mode=%u\n",
++		 name, expected, op, prime_aux_ic);
++	if (prime_aux_ic == 1 || (op & BIT(5)))
++		return 0;
++	/* GC10.1 ME and CE have identical invalidate/prime bit positions. */
++	WREG32(op_reg, op | BIT(4));
++	for (i = 0; i < 50000; i++) {
++		op = RREG32(op_reg);
++		if (op == U32_MAX || (op & BIT(5)))
++			break;
++		udelay(1);
++	}
++	dev_info(adev->dev, "4700S prime: aux78 %s after=%#x polls=%u fault=%#x\n",
++		 name, op, i, RREG32_SOC15(GC, 0, mmGCVM_L2_PROTECTION_FAULT_STATUS));
++	if (op == U32_MAX || RREG32_SOC15(GC, 0, mmGCVM_L2_PROTECTION_FAULT_STATUS))
++		return -EIO;
++	return op & BIT(5) ? 0 : -ETIMEDOUT;
++}
++
+ static int gfx_v10_0_cp_gfx_load_ce_microcode(struct amdgpu_device *adev)
+ {
+ 	int r;
+@@ -8035,10 +8078,25 @@
+ 		amdgpu_device_flush_hdp(adev, NULL);
+ 
+ 	tmp = RREG32_SOC15(GC, 0, mmCP_CE_IC_BASE_CNTL);
++	if (gfx10_aux_ic_trial(adev)) {
++		if (tmp == U32_MAX || prime_aux_ic > 2 ||
++		    RREG32_SOC15(GC, 0, mmCP_ME_CNTL) != 0x15000000)
++			return -EIO;
++		dev_info(adev->dev, "4700S prime: aux78 CE control_old=%#x\n", tmp);
++	}
+ 	tmp = REG_SET_FIELD(tmp, CP_CE_IC_BASE_CNTL, VMID, 0);
+ 	tmp = REG_SET_FIELD(tmp, CP_CE_IC_BASE_CNTL, CACHE_POLICY, 0);
+ 	tmp = REG_SET_FIELD(tmp, CP_CE_IC_BASE_CNTL, EXE_DISABLE, 0);
+ 	tmp = REG_SET_FIELD(tmp, CP_CE_IC_BASE_CNTL, ADDRESS_CLAMP, 1);
++	if (gfx10_aux_ic_trial(adev)) {
++		u32 rb;
++
++		WREG32_SOC15(GC, 0, mmCP_CE_IC_BASE_CNTL, tmp);
++		rb = RREG32_SOC15(GC, 0, mmCP_CE_IC_BASE_CNTL);
++		dev_info(adev->dev, "4700S prime: aux78 CE control=%#x rb=%#x\n", tmp, rb);
++		if (rb != tmp)
++			return -EIO;
++	}
+ 	WREG32_SOC15(GC, 0, mmCP_CE_IC_BASE_LO,
+ 		adev->gfx.ce.ce_fw_gpu_addr & 0xFFFFF000);
+ 	WREG32_SOC15(GC, 0, mmCP_CE_IC_BASE_HI,
+@@ -8122,10 +8180,25 @@
+ 		amdgpu_device_flush_hdp(adev, NULL);
+ 
+ 	tmp = RREG32_SOC15(GC, 0, mmCP_ME_IC_BASE_CNTL);
++	if (gfx10_aux_ic_trial(adev)) {
++		if (tmp == U32_MAX || prime_aux_ic > 2 ||
++		    RREG32_SOC15(GC, 0, mmCP_ME_CNTL) != 0x15000000)
++			return -EIO;
++		dev_info(adev->dev, "4700S prime: aux78 ME control_old=%#x\n", tmp);
++	}
+ 	tmp = REG_SET_FIELD(tmp, CP_ME_IC_BASE_CNTL, VMID, 0);
+ 	tmp = REG_SET_FIELD(tmp, CP_ME_IC_BASE_CNTL, CACHE_POLICY, 0);
+ 	tmp = REG_SET_FIELD(tmp, CP_ME_IC_BASE_CNTL, EXE_DISABLE, 0);
+ 	tmp = REG_SET_FIELD(tmp, CP_ME_IC_BASE_CNTL, ADDRESS_CLAMP, 1);
++	if (gfx10_aux_ic_trial(adev)) {
++		u32 rb;
++
++		WREG32_SOC15(GC, 0, mmCP_ME_IC_BASE_CNTL, tmp);
++		rb = RREG32_SOC15(GC, 0, mmCP_ME_IC_BASE_CNTL);
++		dev_info(adev->dev, "4700S prime: aux78 ME control=%#x rb=%#x\n", tmp, rb);
++		if (rb != tmp)
++			return -EIO;
++	}
+ 	WREG32_SOC15(GC, 0, mmCP_ME_IC_BASE_LO,
+ 		adev->gfx.me.me_fw_gpu_addr & 0xFFFFF000);
+ 	WREG32_SOC15(GC, 0, mmCP_ME_IC_BASE_HI,
+@@ -8231,7 +8304,6 @@
+ 	return 0;
+ }
+ 
+-static bool prime_scratch_first;
+ module_param_named(prime_scratch_first, prime_scratch_first, bool, 0444);
+ MODULE_PARM_DESC(prime_scratch_first, "4700S: add scratch packet before the graphics clear-state stream");
+ 
+@@ -8269,6 +8341,23 @@
+ 		if (r)
+ 			return r;
+ 	}
++
++	if (gfx10_aux_ic_trial(adev)) {
++		r = gfx10_aux_ic_prime(adev, "CE",
++				SOC15_REG_OFFSET(GC, 0, mmCP_CE_IC_OP_CNTL),
++				SOC15_REG_OFFSET(GC, 0, mmCP_CE_IC_BASE_LO),
++				SOC15_REG_OFFSET(GC, 0, mmCP_CE_IC_BASE_HI),
++				adev->gfx.ce.ce_fw_gpu_addr);
++		if (r)
++			return r;
++		r = gfx10_aux_ic_prime(adev, "ME",
++				SOC15_REG_OFFSET(GC, 0, mmCP_ME_IC_OP_CNTL),
++				SOC15_REG_OFFSET(GC, 0, mmCP_ME_IC_BASE_LO),
++				SOC15_REG_OFFSET(GC, 0, mmCP_ME_IC_BASE_HI),
++				adev->gfx.me.me_fw_gpu_addr);
++		if (r)
++			return r;
++	}
+ 
+ 	r = gfx_v10_0_cp_gfx_enable(adev, true);
+ 	if (r)

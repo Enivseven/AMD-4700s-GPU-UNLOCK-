@@ -1,0 +1,122 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -6768,10 +6768,10 @@
+ 		PRIME_COUNTER(CHC_PERFCOUNTER3, CHC_PERF_SEL_CYCLE),
+ 	};
+ 	static const struct gfx10_prime_counter gl2c[] = {
+-		PRIME_COUNTER(GL2C_PERFCOUNTER0, GL2C_PERF_SEL_BYPASS_REQ),
+-		PRIME_COUNTER(GL2C_PERFCOUNTER1, GL2C_PERF_SEL_TAG_STALL),
+-		PRIME_COUNTER(GL2C_PERFCOUNTER2, GL2C_PERF_SEL_SRC_FIFO_FULL),
+-		PRIME_COUNTER(GL2C_PERFCOUNTER3, GL2C_PERF_SEL_IB_STALL),
++		PRIME_COUNTER(GL2C_PERFCOUNTER0, GL2C_PERF_SEL_IB_STALL),
++		PRIME_COUNTER(GL2C_PERFCOUNTER1, GL2C_PERF_SEL_IB_TAG_STALL),
++		PRIME_COUNTER(GL2C_PERFCOUNTER2, GL2C_PERF_SEL_IB_CM_STALL),
++		PRIME_COUNTER(GL2C_PERFCOUNTER3, GL2C_PERF_SEL_IB_REQ),
+ 	};
+ 	const unsigned int first = prime_gl2a_upper ? 4 : 0;
+ 	const struct gfx10_prime_counter gl2a[] = {
+@@ -6797,7 +6797,7 @@
+ 		     gfx10_4700s_tcc_profile(adev) && !amdgpu_sriov_vf(adev) &&
+ 		     !prime_tcc_trial && mode <= 1 && !adev->gfx.kiq[0].ring.sched.ready;
+ 
+-	dev_info(adev->dev, "4700S prime: round=27 probe=%u pair=%u\n", probe, prime_utcl1_pair);
++	dev_info(adev->dev, "4700S prime: round=28 probe=%u pair=%u\n", probe, prime_utcl1_pair);
+ 	if (prime_vm_mode && !probe)
+ 		dev_info(adev->dev, "4700S prime: VM probe skipped (mode, selector, profile, KIQ or conflicting trial)\n");
+ 	if (mode > 3 || !gfx10_4700s_tcc_profile(adev) || nc != 16 ||
+@@ -7108,7 +7108,7 @@
+ 	for (n = 1; n < first_arb; n++) {
+ 		group = &groups[n];
+ 		dev_info(adev->dev,
+-			 "4700S perf: gl2c[%u] bypass=%llu tag_stall=%llu src_full=%llu ib_stall=%llu masked=%u\n",
++			 "4700S perf: gl2c[%u] ib_stall=%llu ib_tag=%llu ib_cm=%llu ib_req=%llu masked=%u\n",
+ 			 group->instance, group->count[0], group->count[1],
+ 			 group->count[2], group->count[3],
+ 			 (unsigned int)!!(disabled & BIT_ULL(group->instance)));
+@@ -7195,74 +7195,6 @@
+ module_param_named(prime_map_observe, prime_map_observe, bool, 0444);
+ MODULE_PARM_DESC(prime_map_observe, "4700S: observe retained range, stop after PFP PRIME");
+ 
+-static bool prime_map_fill;
+-module_param_named(prime_map_fill, prime_map_fill, bool, 0444);
+-MODULE_PARM_DESC(prime_map_fill, "4700S: complete retained GCEA range zero on views 1-15");
+-
+-static bool gfx10_map_matches(struct amdgpu_device *adev, bool valid)
+-{
+-	return RREG32_SOC15(GC, 0, mmGCEA_ADDRNORM_BASE_ADDR0) == (valid ? 0x1f : 0) &&
+-	       RREG32_SOC15(GC, 0, mmGCEA_ADDRNORM_LIMIT_ADDR0) == (valid ? 0x47000 : 0) &&
+-	       RREG32_SOC15(GC, 0, mmGCEA_ADDRNORMDRAM_HOLE_CNTL) == (valid ? 0x8001 : 0) &&
+-	       !RREG32_SOC15(GC, 0, mmGCEA_ADDRNORM_BASE_ADDR1) &&
+-	       !RREG32_SOC15(GC, 0, mmGCEA_ADDRNORM_LIMIT_ADDR1) &&
+-	       !RREG32_SOC15(GC, 0, mmGCEA_SDP_ENABLE) &&
+-	       RREG32_SOC15(GC, 0, mmGCEA_SDP_CREDITS) == 0x101bf &&
+-	       RREG32_SOC15(GC, 0, mmGCEA_ERR_STATUS) == 0x300;
+-}
+-
+-static int gfx10_map_fill(struct amdgpu_device *adev)
+-{
+-	unsigned int i, pass, done = 0;
+-	int ret = -EBUSY;
+-
+-	if (!prime_map_observe || !gfx10_4700s_tcc_profile(adev) ||
+-	    adev->gfx.config.max_texture_channel_caches != 16 ||
+-	    RREG32_SOC15(GC, 0, mmGRBM_STATUS2) != 0x118008 ||
+-	    RREG32_SOC15(GC, 0, mmGRBM_STATUS3) != 0x10000000)
+-		return -EINVAL;
+-
+-	mutex_lock(&adev->grbm_idx_mutex);
+-	/* Validate the full starting pattern before writing. Never broadcast.
+-	 * Pass 1 rechecks each empty range and writes its valid bit last.
+-	 * Pass 2 checks every view again, including untouched view zero.
+-	 */
+-	for (pass = 0; pass < 3; pass++) {
+-		for (i = 0; i < 16; i++) {
+-			gfx_v10_0_select_se_sh(adev, 0, 0, i, 0);
+-			if (!gfx10_map_matches(adev, !i || pass == 2))
+-				goto out;
+-			if (pass != 1 || !i)
+-				continue;
+-			ret = -EIO;
+-			WREG32_SOC15(GC, 0, mmGCEA_ADDRNORM_LIMIT_ADDR0, 0x47000);
+-			if (RREG32_SOC15(GC, 0, mmGCEA_ADDRNORM_LIMIT_ADDR0) != 0x47000)
+-				goto out;
+-			WREG32_SOC15(GC, 0, mmGCEA_ADDRNORMDRAM_HOLE_CNTL, 0x8001);
+-			if (RREG32_SOC15(GC, 0, mmGCEA_ADDRNORMDRAM_HOLE_CNTL) != 0x8001 ||
+-			    RREG32_SOC15(GC, 0, mmGCEA_ADDRNORM_BASE_ADDR0) ||
+-			    RREG32_SOC15(GC, 0, mmGCEA_ERR_STATUS) != 0x300)
+-				goto out;
+-			WREG32_SOC15(GC, 0, mmGCEA_ADDRNORM_BASE_ADDR0, 0x1f);
+-			if (!gfx10_map_matches(adev, true))
+-				goto out;
+-			done++;
+-		}
+-	}
+-	ret = 0;
+-out:
+-	if (ret)
+-		dev_err(adev->dev, "4700S prime: fill stopped pass=%u view=%u base=%#x limit=%#x hole=%#x err=%#x\n",
+-			pass, i, RREG32_SOC15(GC, 0, mmGCEA_ADDRNORM_BASE_ADDR0),
+-			RREG32_SOC15(GC, 0, mmGCEA_ADDRNORM_LIMIT_ADDR0),
+-			RREG32_SOC15(GC, 0, mmGCEA_ADDRNORMDRAM_HOLE_CNTL),
+-			RREG32_SOC15(GC, 0, mmGCEA_ERR_STATUS));
+-	gfx_v10_0_select_se_sh(adev, U32_MAX, U32_MAX, U32_MAX, 0);
+-	mutex_unlock(&adev->grbm_idx_mutex);
+-	dev_info(adev->dev, "4700S prime: fill result=%d updated=%u\n", ret, done);
+-	return ret;
+-}
+-
+ static int gfx_v10_0_cp_gfx_load_pfp_microcode(struct amdgpu_device *adev)
+ {
+ 	int r;
+@@ -7346,11 +7278,6 @@
+ 		     RREG32_SOC15(GC, 0, mmCP_STAT) ||
+ 		     RREG32_SOC15(GC, 0, mmCP_ME_CNTL) != 0x15000000))
+ 			return -EBUSY;
+-		if (prime_map_fill) {
+-			r = gfx10_map_fill(adev);
+-			if (r)
+-				return r;
+-		}
+ 		gfx_v10_0_prime_4700s(adev, usec_timeout);
+ 		if (prime_map_observe) {
+ 			dev_info(adev->dev, "4700S prime: map diagnostic stop before CP unhalt\n");

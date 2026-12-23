@@ -1,0 +1,84 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -7682,12 +7682,26 @@
+ module_param_named(prime_ring_perf, prime_ring_perf, bool, 0444);
+ MODULE_PARM_DESC(prime_ring_perf, "13fd: measure the first graphics scratch submission");
+ 
++static unsigned int prime_rb_mode;
++module_param_named(prime_rb_mode, prime_rb_mode, uint, 0444);
++MODULE_PARM_DESC(prime_rb_mode, "13fd ring trial with async_gfx_ring=0: 1 legacy doorbell, 2 direct WPTR");
+ static bool prime_fetch_detail;
+ module_param_named(prime_fetch_detail, prime_fetch_detail, bool, 0444);
+ MODULE_PARM_DESC(prime_fetch_detail, "13fd ring trial: measure CSF activity and sustained stalls");
+ 
+ static void gfx10_ring80_status(struct amdgpu_device *adev, const char *phase)
+ {
++	dev_info(adev->dev, "4700S prime: ring81 %s async=%d rings=%u db=%u idx=%#x ctrl=%#x range=%#x/%#x status=%#x roq123=%#x/%#x/%#x avail2=%#x hqd=%#x mapped=%#x\n",
++		 phase, amdgpu_async_gfx_ring, adev->gfx.num_gfx_rings,
++		 adev->gfx.gfx_ring[0].use_doorbell, adev->gfx.gfx_ring[0].doorbell_index,
++		 RREG32_SOC15(GC, 0, mmCP_RB_DOORBELL_CONTROL),
++		 RREG32_SOC15(GC, 0, mmCP_RB_DOORBELL_RANGE_LOWER),
++		 RREG32_SOC15(GC, 0, mmCP_RB_DOORBELL_RANGE_UPPER),
++		 RREG32_SOC15(GC, 0, mmCP_RB_STATUS),
++		 RREG32_SOC15(GC, 0, mmCP_ROQ1_THRESHOLDS),
++		 RREG32_SOC15(GC, 0, mmCP_ROQ2_THRESHOLDS),
++		 RREG32_SOC15(GC, 0, mmCP_ROQ3_THRESHOLDS), RREG32_SOC15(GC, 0, mmCP_ROQ2_AVAIL),
++		 RREG32_SOC15(GC, 0, mmCP_GFX_HQD_ACTIVE), RREG32_SOC15(GC, 0, mmCP_GFX_HQD_MAPPED));
+ 	dev_info(adev->dev, "4700S prime: ring80 %s csf=%#x rb=%#x mask=%#x roq=%#x avail=%#x threshold=%#x busy=%#x/%#x cpf_stall=%#x cp_stall=%#x/%#x/%#x\n",
+ 		 phase, RREG32_SOC15(GC, 0, mmCP_CSF_STAT), RREG32_SOC15(GC, 0, mmCP_RB_STATUS),
+ 		 RREG32_SOC15(GC, 0, mmCP_RB0_BUFSZ_MASK), RREG32_SOC15(GC, 0, mmCP_ROQ_RB_STAT),
+@@ -8510,6 +8524,18 @@
+ 			return r;
+ 	}
+ 
++	if (prime_rb_mode && prime_ring_trial && atom75_enabled() &&
++	    gfx10_atom_trace_enabled(adev) && gfx10_4700s_tcc_profile(adev)) {
++		u32 db = RREG32_SOC15(GC, 0, mmCP_RB_DOORBELL_CONTROL);
++
++		gfx10_ring80_status(adev, "halted");
++		if (db == U32_MAX || !!(db & CP_RB_DOORBELL_CONTROL__DOORBELL_EN_MASK) !=
++		    (prime_rb_mode == 1) || (prime_rb_mode == 1 &&
++		    REG_GET_FIELD(db, CP_RB_DOORBELL_CONTROL, DOORBELL_OFFSET) !=
++		    adev->gfx.gfx_ring[0].doorbell_index))
++			return -EIO;
++	}
++
+ 	r = gfx_v10_0_cp_gfx_enable(adev, true);
+ 	if (r)
+ 		return r;
+@@ -9524,6 +9550,7 @@
+ 	struct amdgpu_ring *ring = &adev->gfx.gfx_ring[0];
+ 	u32 slot, saved, live, rb, i, value = 0;
+ 	const u32 cookie = 0x7600cafe;
++	bool saved_doorbell = ring->use_doorbell;
+ 	u64 addr;
+ 	int r, halt;
+ 
+@@ -9533,6 +9560,10 @@
+ 	    ring->sched.ready || adev->gfx.kiq[0].ring.sched.ready ||
+ 	    adev->firmware.load_type != AMDGPU_FW_LOAD_DIRECT)
+ 		return -EINVAL;
++	if (prime_rb_mode && (prime_rb_mode > 2 || amdgpu_async_gfx_ring ||
++	    !prime_scratch_first || !prime_ring_perf || !prime_fetch_detail ||
++	    prime_aux_ic != 2 || !saved_doorbell))
++		return -EINVAL;
+ 	saved = RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE);
+ 	if (saved != 0xffffff00 || RREG32_SOC15(GC, 0, mmCGTS_USER_TCC_DISABLE))
+ 		return -EBUSY;
+@@ -9547,6 +9578,8 @@
+ 	}
+ 	WRITE_ONCE(adev->wb.wb[slot], cpu_to_le32(~cookie));
+ 	dma_wmb();
++	if (prime_rb_mode == 2)
++		ring->use_doorbell = false;
+ 	r = gfx_v10_0_cp_resume(adev);
+ 	live = RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE);
+ 	dev_info(adev->dev, "4700S prime: ring76 resume=%d tcc=%#x scratch=%#x wb=%#llx\n",
+@@ -9577,6 +9610,7 @@
+ 	ring->sched.ready = false;
+ 	atom74_sample(adev, "ring76-end");
+ 	halt = gfx_v10_0_cp_gfx_enable(adev, false);
++	ring->use_doorbell = saved_doorbell;
+ 	if (halt || RREG32_SOC15(GC, 0, mmCP_ME_CNTL) != 0x15000000) {
+ 		dev_err(adev->dev, "4700S prime: ring76 halt unconfirmed, leaving TCC unchanged\n");
+ 		return -EIO;

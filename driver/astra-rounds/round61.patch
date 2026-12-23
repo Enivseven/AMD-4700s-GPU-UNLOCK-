@@ -1,0 +1,74 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -6904,9 +6904,37 @@
+ 	}
+ }
+ 
++/* P3 ATOM slot 22 at ROM 0xa7f6 targets absolute dword 0x277b.
++ * Its semantics on 13fd are unknown. Keep it separate from GC10.1.0
++ * GCEA_SDP_ENABLE at 0x277a and never write it in this diagnostic.
++ */
++static bool prime_atom_trace;
++module_param_named(prime_atom_trace, prime_atom_trace, bool, 0444);
++MODULE_PARM_DESC(prime_atom_trace, "4700S: sample ATOM slot 22 targets around reset and PRIME");
++
++static bool gfx10_atom_trace_enabled(struct amdgpu_device *adev)
++{
++	return prime_atom_trace && adev->pdev->vendor == 0x1002 &&
++		adev->pdev->device == 0x13fd && !amdgpu_sriov_vf(adev) &&
++		SOC15_REG_OFFSET(GC, 0, mmGCEA_SDP_ENABLE) == 0x277a;
++}
++
++static void gfx10_atom_trace_state(struct amdgpu_device *adev, const char *phase)
++{
++	if (!gfx10_atom_trace_enabled(adev))
++		return;
++
++	dev_info(adev->dev,
++		 "4700S prime: atom61 phase=%s fb_en=%#x gc_fb=%#x hdr277a=%#x atom277b=%#x misc=%#x burst=%#x credit=%#x gus=%#x\n",
++		 phase, RREG32(0xe1f), RREG32(0x2980), RREG32(0x277a),
++		 RREG32(0x277b), RREG32(0x2702), RREG32(0x2a0a),
++		 RREG32(0x2afa), RREG32(0xcc4a));
++}
++
+ struct gfx10_ea_link {
+ 	struct {
+ 		u32 credit[16], err[16], en[16], status2;
++		u32 atom277b[16], misc[16], burst[16];
+ 		u64 start_ns, end_ns;
+ 	} link[4];
+ };
+@@ -6926,6 +6954,11 @@
+ 		ea->link[phase].credit[i] = RREG32_SOC15(GC, 0, mmGCEA_SDP_CREDITS);
+ 		ea->link[phase].err[i] = RREG32_SOC15(GC, 0, mmGCEA_ERR_STATUS);
+ 		ea->link[phase].en[i] = RREG32_SOC15(GC, 0, mmGCEA_SDP_ENABLE);
++		if (gfx10_atom_trace_enabled(adev)) {
++			ea->link[phase].atom277b[i] = RREG32(0x277b);
++			ea->link[phase].misc[i] = RREG32(0x2702);
++			ea->link[phase].burst[i] = RREG32(0x2a0a);
++		}
+ 	}
+ 	gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
+ 	ea->link[phase].end_ns = ktime_get_ns();
+@@ -6945,6 +6978,13 @@
+ 			dev_info(adev->dev, "4700S perf: ea44 phase=%s view=%u credit=%#x err=%#x en=%#x\n",
+ 				 names[p], i, ea->link[p].credit[i],
+ 				 ea->link[p].err[i], ea->link[p].en[i]);
++		if (gfx10_atom_trace_enabled(adev))
++			for (i = 0; i < 16; i++)
++				dev_info(adev->dev,
++					 "4700S perf: atom61 phase=%s view=%u hdr277a=%#x atom277b=%#x misc=%#x burst=%#x credit=%#x\n",
++					 names[p], i, ea->link[p].en[i],
++					 ea->link[p].atom277b[i], ea->link[p].misc[i],
++					 ea->link[p].burst[i], ea->link[p].credit[i]);
+ 	}
+ }
+ 
+@@ -9123,6 +9163,7 @@
+ 	u32 status2 = RREG32_SOC15(GC, 0, mmGRBM_STATUS2);
+ 	u32 status3 = RREG32_SOC15(GC, 0, mmGRBM_STATUS3);
+ 
++	gfx10_atom_trace_state(adev, phase);
+ 	dev_info(adev->dev,
+ 		 "4700S prime: link phase=%s status2=%#x status3=%#x ea_en=%#x gus_en=%#x ea_credits=%#x gus_credits=%#x misc=%#x misc2=%#x gus_err=%#x\n",
+ 		 phase, status2, status3,

@@ -1,0 +1,138 @@
+static bool prime_shader_trial;
+module_param_named(prime_shader_trial, prime_shader_trial, bool, 0444);
+MODULE_PARM_DESC(prime_shader_trial, "13fd KCQ trial: Four wave32 groups with hardware ID readback");
+
+struct gfx10_shader94 {
+	struct amdgpu_bo *bo;
+	void *cpu;
+	u64 gpu;
+};
+
+static int gfx10_shader94_run(struct amdgpu_ring *q, struct gfx10_shader94 *s,
+			      u32 slot, u64 fence)
+{
+	/* Four wave32 groups. Store (0x47009500 + lane index) XOR HW_ID1.
+	 * The shader masks the index to the allocated 32768-word output.
+	 */
+	static const u32 code[] = {
+		0xb903f817, 0x8702ff02, 0x000003ff, 0x8f028502,
+		0x4a020002, 0x360202ff, 0x00007fff, 0x34040282,
+		0x4a0202ff, 0x47009500, 0x3a020203, 0xdc708000,
+		0x00000102, 0xbf810000
+	};
+	const u32 lanes = 4 * 32;
+	const u32 bytes = 2 * PAGE_SIZE + 32768 * sizeof(u32);
+	u32 masks[2][2] = {}, group_id = 0, inconsistent = 0, missing = 0;
+	struct amdgpu_device *adev = q->adev;
+	const u32 cookie = 0x9600cafe;
+	u32 *mem, *out, i, polls, good = 0, guards = 0, value = 0;
+	u64 dst;
+	int r;
+
+	r = amdgpu_bo_create_kernel(adev, bytes, PAGE_SIZE,
+				    AMDGPU_GEM_DOMAIN_GTT, &s->bo, &s->gpu, &s->cpu);
+	if (r)
+		return r;
+	if (!s->cpu || !IS_ALIGNED(s->gpu, PAGE_SIZE) || !s->gpu ||
+	    s->gpu < adev->gmc.gart_start || s->gpu > adev->gmc.gart_end - bytes + 1 ||
+	    s->gpu > U32_MAX - bytes)
+		return -ERANGE;
+	mem = s->cpu;
+	out = mem + PAGE_SIZE / 4;
+	dst = s->gpu + PAGE_SIZE;
+	for (i = 0; i < PAGE_SIZE / 4; i++) {
+		mem[i] = i < ARRAY_SIZE(code) ? code[i] : 0xbf9f0000;
+	}
+	for (i = 0; i < 32768 + PAGE_SIZE / 4; i++)
+		out[i] = 0xcafedead;
+	WRITE_ONCE(adev->wb.wb[slot], cpu_to_le32(~cookie));
+	dma_wmb();
+	amdgpu_device_flush_hdp(adev, NULL);
+	amdgpu_gmc_flush_gpu_tlb(adev, 0, AMDGPU_GFXHUB(0), 0);
+	if (RREG32_SOC15(GC, 0, mmGCVM_L2_PROTECTION_FAULT_STATUS) ||
+	    RREG32_SOC15(GC, 0, mmCP_MEC_CNTL) ||
+	    RREG32_SOC15(GC, 0, mmCP_ME_CNTL) != 0x15000000)
+		return -EIO;
+	dev_info(adev->dev, "4700S prime: shader96 code=%#llx output=%#llx fence=%#llx lanes=128\n",
+		 s->gpu, dst, fence);
+	r = amdgpu_ring_alloc(q, 48);
+	if (r)
+		return r;
+#define SH94(reg, count) do { \
+	amdgpu_ring_write(q, PACKET3_COMPUTE(PACKET3_SET_SH_REG, count)); \
+	amdgpu_ring_write(q, SOC15_REG_OFFSET(GC, 0, mm##reg) - PACKET3_SET_SH_REG_START); \
+} while (0)
+	SH94(COMPUTE_START_X, 6);
+	amdgpu_ring_write(q, 0);
+	amdgpu_ring_write(q, 0);
+	amdgpu_ring_write(q, 0);
+	amdgpu_ring_write(q, 32);
+	amdgpu_ring_write(q, 1);
+	amdgpu_ring_write(q, 1);
+	SH94(COMPUTE_PGM_LO, 2);
+	amdgpu_ring_write(q, lower_32_bits(s->gpu >> 8));
+	amdgpu_ring_write(q, upper_32_bits(s->gpu >> 8));
+	SH94(COMPUTE_PGM_RSRC1, 2);
+	amdgpu_ring_write(q, 0x000c0000);
+	amdgpu_ring_write(q, (2 << COMPUTE_PGM_RSRC2__USER_SGPR__SHIFT) |
+			  COMPUTE_PGM_RSRC2__TGID_X_EN_MASK);
+	SH94(COMPUTE_PGM_RSRC3, 1);
+	amdgpu_ring_write(q, 0);
+	SH94(COMPUTE_RESOURCE_LIMITS, 1);
+	amdgpu_ring_write(q, 0);
+	SH94(COMPUTE_USER_DATA_0, 2);
+	amdgpu_ring_write(q, lower_32_bits(dst));
+	amdgpu_ring_write(q, upper_32_bits(dst));
+#undef SH94
+	amdgpu_ring_write(q, PACKET3_COMPUTE(PACKET3_DISPATCH_DIRECT, 3));
+	amdgpu_ring_write(q, 4);
+	amdgpu_ring_write(q, 1);
+	amdgpu_ring_write(q, 1);
+	amdgpu_ring_write(q, COMPUTE_DISPATCH_INITIATOR__COMPUTE_SHADER_EN_MASK |
+			  COMPUTE_DISPATCH_INITIATOR__FORCE_START_AT_000_MASK |
+			  COMPUTE_DISPATCH_INITIATOR__CS_W32_EN_MASK);
+	amdgpu_ring_emit_fence(q, fence, cookie, 0);
+	amdgpu_ring_commit(q);
+	for (polls = 0; polls < adev->usec_timeout; polls++) {
+		value = le32_to_cpu(READ_ONCE(adev->wb.wb[slot]));
+		if (value == cookie)
+			break;
+		udelay(1);
+	}
+	dma_rmb();
+	for (i = 0; i < lanes; i++) {
+		u32 id = READ_ONCE(out[i]) ^ (0x47009500 + i);
+		u32 se = REG_GET_FIELD(id, SQ_WAVE_HW_ID1, SE_ID);
+		u32 sa = REG_GET_FIELD(id, SQ_WAVE_HW_ID1, SA_ID);
+		u32 wgp = REG_GET_FIELD(id, SQ_WAVE_HW_ID1, WGP_ID);
+		u32 simd = REG_GET_FIELD(id, SQ_WAVE_HW_ID1, SIMD_ID);
+
+		if (id == (0xcafedead ^ (0x47009500 + i))) {
+			missing++;
+			continue;
+		}
+		if (!(i & 31))
+			group_id = id;
+		if (id != group_id) {
+			inconsistent++;
+			continue;
+		}
+		if (se >= 2 || sa >= 2 || wgp >= 5 ||
+		    (id & ~(SQ_WAVE_HW_ID1__SE_ID_MASK | SQ_WAVE_HW_ID1__SA_ID_MASK |
+			    SQ_WAVE_HW_ID1__WGP_ID_MASK | SQ_WAVE_HW_ID1__SIMD_ID_MASK |
+			    SQ_WAVE_HW_ID1__WAVE_ID_MASK)))
+			continue;
+		masks[se][sa] |= BIT(wgp * 4 + simd);
+		good++;
+	}
+	for (; i < 32768 + PAGE_SIZE / 4; i++)
+		guards += READ_ONCE(out[i]) != 0xcafedead;
+	r = gfx10_kcq93_state(q, "after-dispatch", true);
+	dev_info(adev->dev, "4700S prime: shader96 valid=%u/128 missing=%u inconsistent=%u guard_changes=%u masks=%#x/%#x/%#x/%#x first=%#x last=%#x fence=%#x polls=%u check=%d\n",
+		 good, missing, inconsistent, guards, masks[0][0], masks[0][1], masks[1][0],
+		 masks[1][1], READ_ONCE(out[0]), READ_ONCE(out[lanes - 1]), value, polls, r);
+	if (value != cookie)
+		return -ETIMEDOUT;
+	return r || good != lanes || guards ? -EIO : 0;
+}
+

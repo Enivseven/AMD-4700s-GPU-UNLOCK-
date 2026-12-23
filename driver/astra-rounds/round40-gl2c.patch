@@ -1,0 +1,44 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -6925,10 +6925,10 @@
+ 		PRIME_COUNTER(CHC_PERFCOUNTER3, CHC_PERF_SEL_CYCLE),
+ 	};
+ 	static const struct gfx10_prime_counter gl2c[] = {
+-		PRIME_COUNTER(GL2C_PERFCOUNTER0, GL2C_PERF_SEL_TAG_STALL),
+-		PRIME_COUNTER(GL2C_PERFCOUNTER1, GL2C_PERF_SEL_SRC_FIFO_FULL),
+-		PRIME_COUNTER(GL2C_PERFCOUNTER2, GL2C_PERF_SEL_BYPASS_REQ),
+-		PRIME_COUNTER(GL2C_PERFCOUNTER3, GL2C_PERF_SEL_TAG_READ_DST_STALL),
++		PRIME_COUNTER(GL2C_PERFCOUNTER0, GL2C_PERF_SEL_BUSY),
++		PRIME_COUNTER(GL2C_PERFCOUNTER1, GL2C_PERF_SEL_ALL_GCR_WB_OR_INV_CYCLE),
++		PRIME_COUNTER(GL2C_PERFCOUNTER2, GL2C_PERF_SEL_MDC_TAG_WAITING_FOR_INVALIDATE_COMPLETION_STALL),
++		PRIME_COUNTER(GL2C_PERFCOUNTER3, GL2C_PERF_SEL_ALL_TC_OP_WB_OR_INV_START),
+ 	};
+ 	const unsigned int first = prime_gl2a_upper ? 4 : 0;
+ 	const struct gfx10_prime_counter gl2a[] = {
+@@ -6955,7 +6955,7 @@
+ 		     gfx10_4700s_tcc_profile(adev) && !amdgpu_sriov_vf(adev) &&
+ 		     !prime_tcc_trial && mode <= 1 && !adev->gfx.kiq[0].ring.sched.ready;
+ 
+-	dev_info(adev->dev, "4700S prime: round=39 probe=%u pair=%u\n", probe, prime_utcl1_pair);
++	dev_info(adev->dev, "4700S prime: round=40 probe=%u pair=%u\n", probe, prime_utcl1_pair);
+ 	if (prime_vm_mode && !probe)
+ 		dev_info(adev->dev, "4700S prime: VM probe skipped (mode, selector, profile, KIQ or conflicting trial)\n");
+ 	if (mode > 3 || !gfx10_4700s_tcc_profile(adev) || nc != 16 ||
+@@ -7282,7 +7282,7 @@
+ 	for (n = 1; n < first_arb; n++) {
+ 		group = &groups[n];
+ 		dev_info(adev->dev,
+-			 "4700S perf: gl2c[%u] tag_stall=%llu src_full=%llu bypass=%llu dst_stall=%llu masked=%u\n",
++			 "4700S perf: gl2c[%u] busy=%llu gcr_cycles=%llu mdc_inv_wait=%llu wb_inv_start=%llu masked=%u\n",
+ 			 group->instance, group->count[0], group->count[1],
+ 			 group->count[2], group->count[3],
+ 			 (unsigned int)!!(disabled & BIT_ULL(group->instance)));
+@@ -7403,7 +7403,7 @@
+ 	target = prime_tcc_window ? hw & ~CGTS_TCC_DISABLE__TCC_DISABLE_MASK :
+ 		 hw & ~BIT(CGTS_TCC_DISABLE__TCC_DISABLE__SHIFT);
+ 	dev_info(adev->dev, "4700S perf: round=%u tcc before=%#x target=%#x user=%#x\n",
+-		 prime_tcc_window ? 39 : 35, hw, target, user);
++		 prime_tcc_window ? 40 : 35, hw, target, user);
+ 	WREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE, target);
+ 	immediate = RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE);
+ 	udelay(10);

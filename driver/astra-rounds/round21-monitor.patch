@@ -1,0 +1,163 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -6494,17 +6494,27 @@
+ 		p->counts[window][j] = gfx10_vm_read(adev, base, &gfx10_vm_regs[j]);
+ }
+ 
++/* Called with grbm_idx_mutex held. Only monitor commands are broadcast.
++ * Restore the explicit view before accessing CP or any indexed counters.
++ */
++static void gfx10_prime_monitor(struct amdgpu_device *adev, u32 value)
++{
++	gfx_v10_0_select_se_sh(adev, U32_MAX, U32_MAX, U32_MAX, 0);
++	WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, value);
++	gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
++}
++
+ /* Same polling traffic as the timeout path, without writing IC_OP_CNTL. */
+ static void gfx10_vm_wait(struct amdgpu_device *adev, unsigned int timeout)
+ {
+ 	unsigned int i;
+ 
+-	WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_START_COUNTING);
++	gfx10_prime_monitor(adev, CP_PERFMON_STATE_START_COUNTING);
+ 	for (i = 0; i < timeout; i++) {
+ 		(void)RREG32_SOC15(GC, 0, mmCP_PFP_IC_OP_CNTL);
+ 		udelay(1);
+ 	}
+-	WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_STOP_COUNTING |
++	gfx10_prime_monitor(adev, CP_PERFMON_STATE_STOP_COUNTING |
+ 		     CP_PERFMON_CNTL__PERFMON_SAMPLE_ENABLE_MASK);
+ }
+ 
+@@ -6535,7 +6545,7 @@
+ 	p->cpg_control = gfx10_vm_read(adev, base, &ref);
+ 	for (j = 0; j < 4; j++)
+ 		p->control[j] = gfx10_vm_read(adev, base, &gfx10_vm_regs[j < 2 ? j : j + 2]);
+-	WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_DISABLE_AND_RESET);
++	gfx10_prime_monitor(adev, CP_PERFMON_STATE_DISABLE_AND_RESET);
+ 	WREG32(base + ref.select, cp_sel);
+ 	for (j = 0; j < ARRAY_SIZE(gfx10_l1_regs); j++) {
+ 		u32 reg = base + gfx10_l1_regs[j].select;
+@@ -6566,7 +6576,7 @@
+ #endif
+ 	p->hdp_skip |= !!adev->gmc.xgmi.connected_to_cpu;
+ 
+-	WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_START_COUNTING);
++	gfx10_prime_monitor(adev, CP_PERFMON_STATE_START_COUNTING);
+ 	if (prime_vm_mode >= 2) {
+ 		/* Order CPU table/firmware stores before the normal GART flush.
+ 		 * The v10 callback does its own HDP flush, engine-17 locking,
+@@ -6578,12 +6588,12 @@
+ 		else
+ 			amdgpu_device_flush_hdp(adev, NULL);
+ 	}
+-	WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_STOP_COUNTING |
++	gfx10_prime_monitor(adev, CP_PERFMON_STATE_STOP_COUNTING |
+ 		     CP_PERFMON_CNTL__PERFMON_SAMPLE_ENABLE_MASK);
+ 	gfx10_vm_sample(adev, base, p, 0);
+ 	p->req[1] = RREG32_SOC15(GC, 0, mmGCVM_INVALIDATE_ENG17_REQ);
+ 	p->ack[1] = RREG32_SOC15(GC, 0, mmGCVM_INVALIDATE_ENG17_ACK);
+-	WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_DISABLE_AND_RESET);
++	gfx10_prime_monitor(adev, CP_PERFMON_STATE_DISABLE_AND_RESET);
+ }
+ 
+ static void gfx10_vm_report(struct amdgpu_device *adev, struct gfx10_vm_probe *p)
+@@ -6747,7 +6757,7 @@
+ 		     gfx10_4700s_tcc_profile(adev) && !amdgpu_sriov_vf(adev) &&
+ 		     !prime_tcc_trial && mode <= 1 && !adev->gfx.kiq[0].ring.sched.ready;
+ 
+-	dev_info(adev->dev, "4700S prime: round=20 probe=%u pair=%u\n", probe, prime_utcl1_pair);
++	dev_info(adev->dev, "4700S prime: round=21 probe=%u pair=%u\n", probe, prime_utcl1_pair);
+ 	if (prime_vm_mode && !probe)
+ 		dev_info(adev->dev, "4700S prime: VM probe skipped (mode, selector, profile, KIQ or conflicting trial)\n");
+ 	if (mode > 3 || !gfx10_4700s_tcc_profile(adev) || nc != 16 ||
+@@ -6808,7 +6818,7 @@
+ 		gfx10_4700s_gl2_views(adev, mode);
+ 	if (measure) {
+ 		gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
+-		WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_DISABLE_AND_RESET);
++		gfx10_prime_monitor(adev, CP_PERFMON_STATE_DISABLE_AND_RESET);
+ 		for (n = 0; n < num; n++) {
+ 			group = &groups[n];
+ 			gfx_v10_0_select_se_sh(adev, 0, 0, group->instance, 0);
+@@ -6822,6 +6832,19 @@
+ 			}
+ 		}
+ 		if (probe) {
++			/* Distinguish aliased selector storage from silent counters.
++			 * GL2C 3..18 and GL2A 3..6 are named events on GC10.1.
++			 */
++			for (n = 1; n < first_ch; n++) {
++				group = &groups[n];
++				gfx_v10_0_select_se_sh(adev, 0, 0, group->instance, 0);
++				WREG32(base + group->regs[0].select, 3 + group->instance);
++			}
++			for (n = 1; n < first_ch; n++) {
++				group = &groups[n];
++				gfx_v10_0_select_se_sh(adev, 0, 0, group->instance, 0);
++				group->tag_rb = RREG32(base + group->regs[0].select);
++			}
+ 			/* Test each physical slot in the same frozen window. */
+ 			for (n = 1; n < first_ch; n++) {
+ 				group = &groups[n];
+@@ -6839,7 +6862,7 @@
+ 					group->cycles[j] = gfx10_vm_read(adev, base, &group->regs[j]);
+ 			}
+ 			gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
+-			WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_DISABLE_AND_RESET);
++			gfx10_prime_monitor(adev, CP_PERFMON_STATE_DISABLE_AND_RESET);
+ 			for (n = 1; n < first_ch; n++) {
+ 				group = &groups[n];
+ 				gfx_v10_0_select_se_sh(adev, 0, 0, group->instance, 0);
+@@ -6891,10 +6914,10 @@
+ 					group->idle[j] = gfx10_vm_read(adev, base, &group->regs[j]);
+ 			}
+ 			gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
+-			WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL,
++			gfx10_prime_monitor(adev,
+ 				     CP_PERFMON_STATE_DISABLE_AND_RESET);
+ 		}
+-		WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_START_COUNTING);
++		gfx10_prime_monitor(adev, CP_PERFMON_STATE_START_COUNTING);
+ 	}
+ 
+ 	op = RREG32_SOC15(GC, 0, mmCP_PFP_IC_OP_CNTL);
+@@ -6908,7 +6931,7 @@
+ 	}
+ 	primed = REG_GET_FIELD(op, CP_PFP_IC_OP_CNTL, ICACHE_PRIMED);
+ 	if (measure)
+-		WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL,
++		gfx10_prime_monitor(adev,
+ 			     CP_PERFMON_STATE_STOP_COUNTING |
+ 			     CP_PERFMON_CNTL__PERFMON_SAMPLE_ENABLE_MASK);
+ 	if (!primed) {
+@@ -6935,7 +6958,7 @@
+ 			}
+ 		}
+ 		gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
+-		WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_DISABLE_AND_RESET);
++		gfx10_prime_monitor(adev, CP_PERFMON_STATE_DISABLE_AND_RESET);
+ 		/* Reverse the saves even when indexed views alias. */
+ 		for (n = num; n > 0; n--) {
+ 			group = &groups[n - 1];
+@@ -6952,7 +6975,7 @@
+ 			for (j = 0; j < ARRAY_SIZE(gfx10_vm_aux); j++)
+ 				WREG32(base + gfx10_vm_aux[j], vm.aux[j]);
+ 		}
+-		WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, saved_cntl);
++		gfx10_prime_monitor(adev, saved_cntl);
+ 		if (probe)
+ 			gfx10_walker_snapshot(adev);
+ 		if (!primed) {
+@@ -6999,8 +7022,9 @@
+ 		}
+ 		for (n = 1; n < first_ch; n++) {
+ 			group = &groups[n];
+-			dev_info(adev->dev, "4700S perf: check %s[%u] cycles=%llu,%llu,%llu,%llu rb=%#x,%#x,%#x,%#x\n",
++			dev_info(adev->dev, "4700S perf: check %s[%u] tag=%#x/%#x cycles=%llu,%llu,%llu,%llu rb=%#x,%#x,%#x,%#x\n",
+ 				 n < first_arb ? "gl2c" : "gl2a", group->instance,
++				 group->tag_rb, 3 + group->instance,
+ 				 group->cycles[0], group->cycles[1], group->cycles[2], group->cycles[3],
+ 				 group->sel_rb[0], group->sel_rb[1], group->sel_rb[2], group->sel_rb[3]);
+ 			dev_info(adev->dev, "4700S perf: idle %s[%u] slots=%llu,%llu,%llu,%llu\n",

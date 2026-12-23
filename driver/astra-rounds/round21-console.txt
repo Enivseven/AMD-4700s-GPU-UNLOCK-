@@ -1,0 +1,91 @@
+/home/user/.cache/4700s-round4.XBDwQHE5/round21.ko: OK
+Saving /home/user/4700s-astra-brief/round21-20261221-043749.log
+[ 3489.616968] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: link phase=before-fb status2=0x50118008 status3=0x1000c000 ea_en=0x0 gus_en=0x1 ea_credits=0x101bf gus_credits=0x3f3fff misc=0x3c07 misc2=0x17fe gus_err=0x300
+[ 3489.617212] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: gfxhub FB verified base=0x460 top=0x46f offset=0x460
+[ 3489.617465] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: link phase=before-reset status2=0x50118008 status3=0x1000c000 ea_en=0x0 gus_en=0x1 ea_credits=0x101bf gus_credits=0x3f3fff misc=0x3c07 misc2=0x17fe gus_err=0x300
+[ 3489.617909] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: link phase=after-reset status2=0x118008 status3=0x10000000 ea_en=0x0 gus_en=0x1 ea_credits=0x101bf gus_credits=0x3f3fff misc=0x3c07 misc2=0x17fe gus_err=0x300
+[ 3489.677026] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: GUS observe stable samples=51 link_busy=1 status3=0x10000000
+[ 3489.677828] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: link phase=after-golden status2=0x118008 status3=0x10000000 ea_en=0x0 gus_en=0x1 ea_credits=0x101bf gus_credits=0x3f3fff misc=0x3c07 misc2=0x17fe gus_err=0x300
+[ 3489.692006] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: local PFP verified addr=0x46fd80000 bytes=263168 io=1
+[ 3489.692264] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: round=21 probe=1 pair=0
+[ 3489.692973] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c_enabled=0x0 eligible_slots=0
+[ 3489.914728] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: walker seg1 2c32 = 00007fff GUS_SDP_ARB_FINAL
+[ 3489.914939] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: walker seg1 2c33 = 0000a000 GUS_SDP_QOS_VC_PRIORITY
+[ 3489.915158] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: walker seg1 2c35 = 07070000 GUS_SDP_TAG_RESERVE0
+[ 3489.915368] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: walker seg1 2c36 = 00000707 GUS_SDP_TAG_RESERVE1
+[ 3489.915578] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: walker seg1 2c37 = 02041000 GUS_SDP_VCC_RESERVE0
+[ 3489.915782] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: walker seg1 2c38 = 00000002 GUS_SDP_VCC_RESERVE1
+[ 3489.915992] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: walker seg1 2c39 = 02040000 GUS_SDP_VCD_RESERVE0
+[ 3489.916205] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: walker seg1 2c3a = 00000002 GUS_SDP_VCD_RESERVE1
+[ 3489.916414] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: walker seg1 2c3b = 0000001f GUS_SDP_REQ_CNTL
+[ 3489.916630] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: walker seg1 2c3c = 00003c07 GUS_MISC
+[ 3489.916840] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: walker seg1 2c44 = 000017fe GUS_MISC2
+[ 3489.917064] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: walker seg1 2c43 = 00000300 GUS_ERR_STATUS
+[ 3489.917270] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: walker seg0 14a2 = 0de03ff0 GCEA_MISC
+[ 3489.917486] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: walker seg0 14bf = 00000000 GCEA_MISC2
+[ 3489.936543] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: op=0x2 primed=0 waited=50000
+[ 3489.936951] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c_max=16 disabled=0xffffff gl2a=4 first_dest=0
+[ 3489.937998] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sdp phase=pre ea_en=0x0 gus_en=0x1 ea_credits=0x101bf gus_credits=0x3f3fff
+[ 3489.938223] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: iu phase=pre cp=0x0 stalls=0x0 gcr=0x0 status3=0x10000000 ea_err=0x300
+[ 3489.938438] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: phase=pre status2=0x118008 busy=1 rq_pending=0 vm_l2=0x1 domains=0x0 chc=0x0 pending=0 cpg_l1=0x0 tci=0x0 fault=0x0
+[ 3489.938644] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sdp phase=prepare ea_en=0x0 gus_en=0x1 ea_credits=0x101bf gus_credits=0x3f3fff
+[ 3489.938849] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: iu phase=prepare cp=0x0 stalls=0x0 gcr=0x0 status3=0x10000000 ea_err=0x300
+[ 3489.939065] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: phase=prepare status2=0x118008 busy=1 rq_pending=0 vm_l2=0x1 domains=0x0 chc=0x0 pending=0 cpg_l1=0x0 tci=0x0 fault=0x0
+[ 3489.939273] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sdp phase=idle ea_en=0x0 gus_en=0x1 ea_credits=0x101bf gus_credits=0x3f3fff
+[ 3489.939488] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: iu phase=idle cp=0x0 stalls=0x0 gcr=0x0 status3=0x10000000 ea_err=0x300
+[ 3489.939696] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: phase=idle status2=0x118008 busy=1 rq_pending=0 vm_l2=0x1 domains=0x0 chc=0x0 pending=0 cpg_l1=0x0 tci=0x0 fault=0x0
+[ 3489.939906] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sdp phase=prime ea_en=0x0 gus_en=0x1 ea_credits=0x101bf gus_credits=0x3f3fff
+[ 3489.940117] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: iu phase=prime cp=0x88008000 stalls=0x0 gcr=0x0 status3=0x1000c000 ea_err=0x300
+[ 3489.940320] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: phase=prime status2=0x40118008 busy=1 rq_pending=0 vm_l2=0x1 domains=0x0 chc=0x800 pending=2 cpg_l1=0x0 tci=0x0 fault=0x0
+[ 3489.940731] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: window=prepare gcvm_ids=90,0 select_rb=0x5a,0x0 gcvm=0,392 gcr_utcl2_req=0 gcr_utcl2_ret=0 grbm_count=392 grbm_ea_busy=392
+[ 3489.941160] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: window=idle gcvm_ids=90,0 select_rb=0x5a,0x0 gcvm=0,53605138 gcr_utcl2_req=0 gcr_utcl2_ret=0 grbm_count=53605138 grbm_ea_busy=53605138
+[ 3489.941570] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: window=prime gcvm_ids=90,0 select_rb=0x5a,0x0 gcvm=0,53650918 gcr_utcl2_req=0 gcr_utcl2_ret=0 grbm_count=53650918 grbm_ea_busy=53650918
+[ 3489.941778] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: route idle cpg_tciu=0 cpg_gus=0 cpf_tciu=0 cpf_gus=0
+[ 3489.941986] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: cha[0] rb=0x27,0x6,0x21,0x8 idle=53605138,0,0,0 prime=53650918,0,0,0 chc_status=0x0/0x0
+[ 3489.942192] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: alias chc[0] expected=0x3 observed=0x3
+[ 3489.942402] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: chc[0] rb=0x5,0x6,0x2,0x5 idle=0,0,53605138,0 prime=0,0,53650916,0 chc_status=0x0/0x800
+[ 3489.942606] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: alias chc[1] expected=0x4 observed=0x4
+[ 3489.942815] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: chc[1] rb=0x5,0x6,0x2,0x5 idle=0,0,53605138,0 prime=0,0,53650918,0 chc_status=0x0/0x0
+[ 3489.943029] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: alias chc[2] expected=0x5 observed=0x5
+[ 3489.943227] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: chc[2] rb=0x5,0x6,0x2,0x5 idle=0,0,53605138,0 prime=0,0,53650916,0 chc_status=0x0/0x800
+[ 3489.943438] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: alias chc[3] expected=0x6 observed=0x6
+[ 3489.943645] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: chc[3] rb=0x5,0x6,0x2,0x5 idle=0,0,53605138,0 prime=0,0,53650918,0 chc_status=0x0/0x0
+[ 3489.943856] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: check gl2c[0] tag=0x3/0x3 cycles=1088929,1088929,1088929,1088929 rb=0x51,0x5d,0x5e,0x7c
+[ 3489.944280] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: check gl2c[1] tag=0x4/0x4 cycles=1088929,1088929,1088929,1088929 rb=0x51,0x5d,0x5e,0x7c
+[ 3489.944685] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: check gl2c[2] tag=0x5/0x5 cycles=1088929,1088929,1088929,1088929 rb=0x51,0x5d,0x5e,0x7c
+[ 3489.945136] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: check gl2c[3] tag=0x6/0x6 cycles=1088929,1088929,1088929,1088929 rb=0x51,0x5d,0x5e,0x7c
+[ 3489.945557] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: check gl2c[4] tag=0x7/0x7 cycles=1088929,1088929,1088929,1088929 rb=0x51,0x5d,0x5e,0x7c
+[ 3489.945952] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: check gl2c[5] tag=0x8/0x8 cycles=1088929,1088929,1088929,1088929 rb=0x51,0x5d,0x5e,0x7c
+[ 3489.946374] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: check gl2c[6] tag=0x9/0x9 cycles=1088929,1088929,1088929,1088929 rb=0x51,0x5d,0x5e,0x7c
+[ 3489.946804] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: check gl2c[7] tag=0xa/0xa cycles=1088929,1088929,1088929,1088929 rb=0x51,0x5d,0x5e,0x7c
+[ 3489.947231] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: check gl2c[8] tag=0xb/0xb cycles=1088929,1088929,1088929,1088929 rb=0x51,0x5d,0x5e,0x7c
+[ 3489.947637] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: check gl2c[9] tag=0xc/0xc cycles=1088929,1088929,1088929,1088929 rb=0x51,0x5d,0x5e,0x7c
+[ 3489.948031] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: check gl2c[10] tag=0xd/0xd cycles=1088929,1088929,1088929,1088929 rb=0x51,0x5d,0x5e,0x7c
+[ 3489.948442] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: check gl2c[11] tag=0xe/0xe cycles=1088929,1088929,1088929,1088929 rb=0x51,0x5d,0x5e,0x7c
+[ 3489.948851] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: check gl2c[12] tag=0xf/0xf cycles=1088929,1088929,1088929,1088929 rb=0x51,0x5d,0x5e,0x7c
+[ 3489.949281] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: check gl2c[13] tag=0x10/0x10 cycles=1088929,1088929,1088929,1088929 rb=0x51,0x5d,0x5e,0x7c
+[ 3489.949690] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: check gl2c[14] tag=0x11/0x11 cycles=1088929,1088929,1088929,1088929 rb=0x51,0x5d,0x5e,0x7c
+[ 3489.950104] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: check gl2c[15] tag=0x12/0x12 cycles=1088929,1088929,1088929,1088929 rb=0x51,0x5d,0x5e,0x7c
+[ 3489.950510] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: check gl2a[0] tag=0x3/0x3 cycles=1088929,1088929,1088929,1088929 rb=0x3,0x4,0x5,0x6
+[ 3489.950915] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: check gl2a[1] tag=0x4/0x4 cycles=1088929,1088929,1088929,1088929 rb=0x3,0x4,0x5,0x6
+[ 3489.951327] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: check gl2a[2] tag=0x5/0x5 cycles=1088929,1088929,1088929,1088929 rb=0x3,0x4,0x5,0x6
+[ 3489.951729] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: check gl2a[3] tag=0x6/0x6 cycles=1088929,1088929,1088929,1088929 rb=0x3,0x4,0x5,0x6
+[ 3489.952148] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: route prime cpg_tciu=4 cpg_gus=0 cpf_tciu=0 cpf_gus=0 rb=0x32,0x23,0x17,0x10
+[ 3489.952356] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[0] mc_rdreq=0 rdreq_level=0 ea_dram_rd=0 retdata=0 masked=1
+[ 3489.952560] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[1] mc_rdreq=0 rdreq_level=0 ea_dram_rd=0 retdata=0 masked=1
+[ 3489.952761] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[2] mc_rdreq=0 rdreq_level=0 ea_dram_rd=0 retdata=0 masked=1
+[ 3489.952964] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[3] mc_rdreq=0 rdreq_level=0 ea_dram_rd=0 retdata=0 masked=1
+[ 3489.953182] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[4] mc_rdreq=0 rdreq_level=0 ea_dram_rd=0 retdata=0 masked=1
+[ 3489.953386] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[5] mc_rdreq=0 rdreq_level=0 ea_dram_rd=0 retdata=0 masked=1
+[ 3489.953581] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[6] mc_rdreq=0 rdreq_level=0 ea_dram_rd=0 retdata=0 masked=1
+[ 3489.953787] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[7] mc_rdreq=0 rdreq_level=0 ea_dram_rd=0 retdata=0 masked=1
+[ 3489.953998] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[8] mc_rdreq=0 rdreq_level=0 ea_dram_rd=0 retdata=0 masked=1
+[ 3489.954215] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[9] mc_rdreq=0 rdreq_level=0 ea_dram_rd=0 retdata=0 masked=1
+[ 3489.954428] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[10] mc_rdreq=0 rdreq_level=0 ea_dram_rd=0 retdata=0 masked=1
+[ 3489.954632] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[11] mc_rdreq=0 rdreq_level=0 ea_dram_rd=0 retdata=0 masked=1
+[ 3489.954828] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[12] mc_rdreq=0 rdreq_level=0 ea_dram_rd=0 retdata=0 masked=1
+[ 3489.955039] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[13] mc_rdreq=0 rdreq_level=0 ea_dram_rd=0 retdata=0 masked=1
+[ 3489.955244] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[14] mc_rdreq=0 rdreq_level=0 ea_dram_rd=0 retdata=0 masked=1
+[ 3489.955439] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[15] mc_rdreq=0 rdreq_level=0 ea_dram_rd=0 retdata=0 masked=1
+[ 3490.174020] 4700s kernel: amdgpu 0000:01:00.0: probe with driver amdgpu failed with error -110
+PRIME timed out. Module insertion alone does not establish probe success.

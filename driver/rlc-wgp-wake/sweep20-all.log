@@ -1,0 +1,22 @@
+=== TARGET 902 ===
+[  782.358023] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900 target=902 phase=after cntl=0x1 gpm=0xb40016 smu_safe=0x0 pg=0x800008 dyn_stat=0xffffffff dyn_req=0xffffffff wgp_stat=0x0 lb_cntl=0x0 lb_init=0xffffffff lb_aon=0x1f pg_aon=0x1f max_pg=0x14 auto_pg=0x0 lb_wgp_stat=0x0
+[  782.358752] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900sa target=902 phase=after se=0 sa=0 cc=0xffe00000 user=0x0 spi_static=0x1f pg_aon=0x1f
+[  782.359463] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900sa target=902 phase=after se=0 sa=1 cc=0xffe00000 user=0x0 spi_static=0x1f pg_aon=0x1f
+[  782.360065] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900sa target=902 phase=after se=1 sa=0 cc=0xffe00000 user=0x0 spi_static=0x1f pg_aon=0x1f
+[  782.360627] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900sa target=902 phase=after se=1 sa=1 cc=0xffe00000 user=0x0 spi_static=0x1f pg_aon=0x1f
+=== SWEEP 14 REMAINING WGPS ===
+TARGET=132 write_rc=0 | [  782.618142] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=132 variant=2 bit_index=10 entry=0x40000600 pairs=1 value=0x12600011 id=0x12000 se=0 sa=1 wgp=8 simd=0 wrong=0 outside=0 guard_changes=0 completed=11 rc=0
+TARGET=134 write_rc=0 | [  782.827098] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=134 variant=2 bit_index=12 entry=0x40000600 pairs=1 value=0x12600011 id=0x12600 se=0 sa=1 wgp=9 simd=2 wrong=0 outside=0 guard_changes=0 completed=13 rc=0
+TARGET=136 write_rc=1 | [  783.037142] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=136 variant=2 bit_index=14 entry=0x40000600 pairs=1 value=0x12600011 id=0x40400 se=1 sa=0 wgp=1 simd=0 wrong=0 outside=1 guard_changes=0 completed=15 rc=-5
+STOPPING_ON_TARGET=136
+[  783.035490] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc125 trial=0 lb=0x0 pending=0x0 init=0xffffffff always=0x1f aon=0x1f max_pg=0x14 stat=0x0
+[  783.036725] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sched119 trial=1 start=13 emitted=15 completed=15 status=1 mapping=14 verified=1 vmid=7
+[  783.039994] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc125 trial=1 lb=0x0 pending=0x0 init=0xffffffff always=0x1f aon=0x1f max_pg=0x14 stat=0x0
+[  783.040608] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader119 status trial=1 rc=-5 cpc=0x0 grbm=0xa0003028 se0=0x6 se1=0x6 spi_wf=0x0
+[  783.040810] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sched119 job_id_count=0 credits=0 rc=-5
+[  783.241010] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kcq93 unmapped queue=1.0.0 active=0x0 base=0x64b0 vmid=0x700 db=0x0 rptr=0x0 wptr=0x0 sw=0xd00 err=0x0 fault=0x0
+[  783.241315] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S MEC debug: enable=0 pre=0x0 CPC=0x0 CPF=0x90000001
+[  783.241518] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S MEC debug: enable=0 post=0x50000000 CPC=0x0 CPF=0x90000001
+[  783.241719] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kiq89 stop active=0x0 mec=0x50000000 cpc=0x0
+[  783.241938] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: vm119 released
+[  783.242353] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: bound122 unmap=0 issued=1 check=0 stop=0 tcc=0xffffff00

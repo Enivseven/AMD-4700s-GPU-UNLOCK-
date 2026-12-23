@@ -1,0 +1,19 @@
+PASS target None sums 43520 seq 9 masks 0x5 0x0 0x5 0x0
+PASS rejected real timeout
+PASS four embedded gfx1010 programs match LLVM assembly and entry offsets
+PASS 200 synthetic capture checks and 1280 negative cases
+PASS target None sums 43520 seq 9 masks 0x5 0x0 0x5 0x0
+PASS variant 1 fence 11 selection bit 0 HW ID unknown
+PASS variant 1 fence 13 selection bit 1 HW ID unknown
+PASS variant 2 fence 15 selection bit 0 HW ID 0x200
+PASS variant 2 fence 17 selection bit 1 HW ID 0x100
+PASS variant 2 fence 19 selection bit 20 HW ID 0x40000
+PASS variant 2 fence 21 selection bit 21 HW ID 0x40300
+PASS variant 3 fence 23 selection bit 0 HW ID unknown
+PASS variant 4 fence 25 selection bit 0 HW ID 0x0
+PASS hardware timeout rejected
+SE SA instance (1, 1, 1) {'tcp': ((1,), (2,))}
+Verified eight paired TCP views 123 post
+SE SA instance (1, 1, 1) {'tcp': ((1,), (2,))}
+Verified eight paired TCP views 123 error
+PASS paired success/error and eight negative tests

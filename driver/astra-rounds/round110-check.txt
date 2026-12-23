@@ -1,0 +1,7 @@
+runner rc=0
+[ 1405.413153] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader110 MQD se0=0x10000 se1=0x10000
+[ 1405.501419] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: shader110 trial=1 valid=0/512 missing=512 inconsistent=0 guard_changes=0 outside=0 masks=0x0/0x0/0x0/0x0 first=0xcafedead last=0xcafedead fence=0x55ff3500 polls=100000 check=0
+[ 1405.717295] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kcq93 unmap=-110 issued=1 check=-5 result=-110
+[ 1405.932481] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kiq89 stop active=0x1 mec=0x50000000 cpc=0xa0000083
+[ 1405.932694] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kiq89 stop unconfirmed, leaving TCC unchanged
+[ 1405.934205] 4700s kernel: amdgpu 0000:01:00.0: probe with driver amdgpu failed with error -5

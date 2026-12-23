@@ -1,0 +1,1014 @@
+
+## extracted/psp/abl-full/4700s-c03.bin (91104 bytes)
+STRING GnbSmuRequestChangeGfxModeCAR Entry @ 0x5804; helper entry @ 0x57c0
+=> 0057c0: push     {r2, r3, r4, r5, r6, lr}
+   0057c2: mov.w    r5, #0x100000
+   0057c6: mov      r4, r0
+   0057c8: movs     r1, #0
+   0057ca: mov      r0, r5
+   0057cc: adr      r2, #0x34
+   0057ce: bl       #0x12f0
+   0057d2: movs     r1, #0
+   0057d4: mov      r3, r4
+   0057d6: adr      r2, #0x54
+   0057d8: mov      r0, r5
+   0057da: bl       #0x12f0
+   0057de: movs     r0, #0xb
+   0057e0: mov      r1, r4
+   0057e2: add      r2, sp, #4
+   0057e4: svc      #0x28
+   0057e6: movs     r4, r0
+   0057e8: beq      #0x57f0
+   0057ea: ldr      r0, [pc, #0x64]
+   0057ec: bl       #0x5b80
+   0057f0: ldr      r0, [sp, #4]
+   0057f2: movs     r1, #0
+   0057f4: ldr      r2, [pc, #0x5c]
+   0057f6: mov      r3, r4
+   0057f8: str      r0, [sp]
+   0057fa: mov      r0, r5
+   0057fc: bl       #0x12f0
+   005800: pop      {r2, r3, r4, r5, r6, pc}
+   005802: movs     r0, r0
+STRING GnbSmuRequestModeSwitchCAR Entry @ 0x589c; helper entry @ 0x5858
+=> 005858: push     {r2, r3, r4, r5, r6, lr}
+   00585a: mov.w    r5, #0x100000
+   00585e: mov      r4, r0
+   005860: movs     r1, #0
+   005862: mov      r0, r5
+   005864: adr      r2, #0x34
+   005866: bl       #0x12f0
+   00586a: movs     r1, #0
+   00586c: mov      r3, r4
+   00586e: adr      r2, #0x50
+   005870: mov      r0, r5
+   005872: bl       #0x12f0
+   005876: movs     r0, #0xc
+   005878: mov      r1, r4
+   00587a: add      r2, sp, #4
+   00587c: svc      #0x28
+   00587e: movs     r4, r0
+   005880: beq      #0x5888
+   005882: ldr      r0, [pc, #0x64]
+   005884: bl       #0x5b80
+   005888: ldr      r0, [sp, #4]
+   00588a: movs     r1, #0
+   00588c: ldr      r2, [pc, #0x5c]
+   00588e: mov      r3, r4
+   005890: str      r0, [sp]
+   005892: mov      r0, r5
+   005894: bl       #0x12f0
+   005898: pop      {r2, r3, r4, r5, r6, pc}
+   00589a: movs     r0, r0
+DIRECT_BL_CALLERS GnbSmuRequestChangeGfxModeCAR Entry: ['0x6cb8']
+   006c98: movs     r0, #6
+   006c9a: str      r0, [sp, #0x14]
+   006c9c: ldr      r0, [r4, #4]
+   006c9e: movs     r1, #0
+   006ca0: ldr      r3, [sp, #0x14]
+   006ca2: adr      r2, #0x3b8
+   006ca4: strh.w   r3, [r0, #0x790]
+   006ca8: movs     r0, #4
+   006caa: bl       #0x12f0
+   006cae: cbnz     r7, #0x6cc6
+   006cb0: ldr      r0, [sp, #0x14]
+   006cb2: cmp      r0, #6
+   006cb4: bne      #0x6cc6
+   006cb6: movs     r0, #0
+=> 006cb8: bl       #0x57c0
+   006cbc: ldr      r0, [r4, #4]
+   006cbe: ldrh.w   r1, [r0, #0x78e]
+   006cc2: strh.w   r1, [r0, #0x78c]
+   006cc6: mov      r3, sb
+   006cc8: ldr      r0, [r4, #4]
+   006cca: ldr.w    r1, [r4, #0x2c0]
+   006cce: ldrh.w   r0, [r0, #0x78c]
+   006cd2: strh     r0, [r1, #0x2c]
+   006cd4: ldr      r0, [r4, #4]
+DIRECT_BL_CALLERS GnbSmuRequestModeSwitchCAR Entry: ['0x6dd8']
+   006db8: adds     r0, #0xd4
+   006dba: bl       #0x5b80
+   006dbe: ldr      r0, [sp, #0x14]
+   006dc0: mov      r1, r6
+   006dc2: bl       #0x6b78
+   006dc6: uxtb     r7, r0
+   006dc8: str      r6, [sp]
+   006dca: movs     r0, #4
+   006dcc: mov      r3, r7
+   006dce: movs     r1, #0
+   006dd0: adr      r2, #0x334
+   006dd2: bl       #0x12f0
+   006dd6: mov      r0, r7
+=> 006dd8: bl       #0x5858
+   006ddc: mov      r2, r6
+   006dde: mov      r1, r5
+   006de0: mov      r0, r4
+   006de2: bl       #0x5520
+   006de6: ldr      r0, [r4, #0xc]
+   006de8: movw     fp, #0x6d6
+   006dec: ldrh     r1, [r0, #0x20]
+   006dee: cmp      r1, fp
+   006df0: beq      #0x6dfa
+   006df2: ldr      r1, [r4, #4]
+   006df4: strb.w   sl, [r1, #0x74b]
+
+## extracted/psp/abl-full/4700s-c06.bin (91104 bytes)
+STRING GnbSmuRequestChangeGfxModeCAR Entry @ 0x5804; helper entry @ 0x57c0
+=> 0057c0: push     {r2, r3, r4, r5, r6, lr}
+   0057c2: mov.w    r5, #0x100000
+   0057c6: mov      r4, r0
+   0057c8: movs     r1, #0
+   0057ca: mov      r0, r5
+   0057cc: adr      r2, #0x34
+   0057ce: bl       #0x12f0
+   0057d2: movs     r1, #0
+   0057d4: mov      r3, r4
+   0057d6: adr      r2, #0x54
+   0057d8: mov      r0, r5
+   0057da: bl       #0x12f0
+   0057de: movs     r0, #0xb
+   0057e0: mov      r1, r4
+   0057e2: add      r2, sp, #4
+   0057e4: svc      #0x28
+   0057e6: movs     r4, r0
+   0057e8: beq      #0x57f0
+   0057ea: ldr      r0, [pc, #0x64]
+   0057ec: bl       #0x5b80
+   0057f0: ldr      r0, [sp, #4]
+   0057f2: movs     r1, #0
+   0057f4: ldr      r2, [pc, #0x5c]
+   0057f6: mov      r3, r4
+   0057f8: str      r0, [sp]
+   0057fa: mov      r0, r5
+   0057fc: bl       #0x12f0
+   005800: pop      {r2, r3, r4, r5, r6, pc}
+   005802: movs     r0, r0
+STRING GnbSmuRequestModeSwitchCAR Entry @ 0x589c; helper entry @ 0x5858
+=> 005858: push     {r2, r3, r4, r5, r6, lr}
+   00585a: mov.w    r5, #0x100000
+   00585e: mov      r4, r0
+   005860: movs     r1, #0
+   005862: mov      r0, r5
+   005864: adr      r2, #0x34
+   005866: bl       #0x12f0
+   00586a: movs     r1, #0
+   00586c: mov      r3, r4
+   00586e: adr      r2, #0x50
+   005870: mov      r0, r5
+   005872: bl       #0x12f0
+   005876: movs     r0, #0xc
+   005878: mov      r1, r4
+   00587a: add      r2, sp, #4
+   00587c: svc      #0x28
+   00587e: movs     r4, r0
+   005880: beq      #0x5888
+   005882: ldr      r0, [pc, #0x64]
+   005884: bl       #0x5b80
+   005888: ldr      r0, [sp, #4]
+   00588a: movs     r1, #0
+   00588c: ldr      r2, [pc, #0x5c]
+   00588e: mov      r3, r4
+   005890: str      r0, [sp]
+   005892: mov      r0, r5
+   005894: bl       #0x12f0
+   005898: pop      {r2, r3, r4, r5, r6, pc}
+   00589a: movs     r0, r0
+DIRECT_BL_CALLERS GnbSmuRequestChangeGfxModeCAR Entry: ['0x6cb8']
+   006c98: movs     r0, #6
+   006c9a: str      r0, [sp, #0x14]
+   006c9c: ldr      r0, [r4, #4]
+   006c9e: movs     r1, #0
+   006ca0: ldr      r3, [sp, #0x14]
+   006ca2: adr      r2, #0x3b8
+   006ca4: strh.w   r3, [r0, #0x790]
+   006ca8: movs     r0, #4
+   006caa: bl       #0x12f0
+   006cae: cbnz     r7, #0x6cc6
+   006cb0: ldr      r0, [sp, #0x14]
+   006cb2: cmp      r0, #6
+   006cb4: bne      #0x6cc6
+   006cb6: movs     r0, #0
+=> 006cb8: bl       #0x57c0
+   006cbc: ldr      r0, [r4, #4]
+   006cbe: ldrh.w   r1, [r0, #0x78e]
+   006cc2: strh.w   r1, [r0, #0x78c]
+   006cc6: mov      r3, sb
+   006cc8: ldr      r0, [r4, #4]
+   006cca: ldr.w    r1, [r4, #0x2c0]
+   006cce: ldrh.w   r0, [r0, #0x78c]
+   006cd2: strh     r0, [r1, #0x2c]
+   006cd4: ldr      r0, [r4, #4]
+DIRECT_BL_CALLERS GnbSmuRequestModeSwitchCAR Entry: ['0x6dd8']
+   006db8: adds     r0, #0xd4
+   006dba: bl       #0x5b80
+   006dbe: ldr      r0, [sp, #0x14]
+   006dc0: mov      r1, r6
+   006dc2: bl       #0x6b78
+   006dc6: uxtb     r7, r0
+   006dc8: str      r6, [sp]
+   006dca: movs     r0, #4
+   006dcc: mov      r3, r7
+   006dce: movs     r1, #0
+   006dd0: adr      r2, #0x334
+   006dd2: bl       #0x12f0
+   006dd6: mov      r0, r7
+=> 006dd8: bl       #0x5858
+   006ddc: mov      r2, r6
+   006dde: mov      r1, r5
+   006de0: mov      r0, r4
+   006de2: bl       #0x5520
+   006de6: ldr      r0, [r4, #0xc]
+   006de8: movw     fp, #0x6d6
+   006dec: ldrh     r1, [r0, #0x20]
+   006dee: cmp      r1, fp
+   006df0: beq      #0x6dfa
+   006df2: ldr      r1, [r4, #4]
+   006df4: strb.w   sl, [r1, #0x74b]
+
+## extracted/psp/abl-full/4700s-c07.bin (91104 bytes)
+STRING GnbSmuRequestChangeGfxModeCAR Entry @ 0x5804; helper entry @ 0x57c0
+=> 0057c0: push     {r2, r3, r4, r5, r6, lr}
+   0057c2: mov.w    r5, #0x100000
+   0057c6: mov      r4, r0
+   0057c8: movs     r1, #0
+   0057ca: mov      r0, r5
+   0057cc: adr      r2, #0x34
+   0057ce: bl       #0x12f0
+   0057d2: movs     r1, #0
+   0057d4: mov      r3, r4
+   0057d6: adr      r2, #0x54
+   0057d8: mov      r0, r5
+   0057da: bl       #0x12f0
+   0057de: movs     r0, #0xb
+   0057e0: mov      r1, r4
+   0057e2: add      r2, sp, #4
+   0057e4: svc      #0x28
+   0057e6: movs     r4, r0
+   0057e8: beq      #0x57f0
+   0057ea: ldr      r0, [pc, #0x64]
+   0057ec: bl       #0x5b80
+   0057f0: ldr      r0, [sp, #4]
+   0057f2: movs     r1, #0
+   0057f4: ldr      r2, [pc, #0x5c]
+   0057f6: mov      r3, r4
+   0057f8: str      r0, [sp]
+   0057fa: mov      r0, r5
+   0057fc: bl       #0x12f0
+   005800: pop      {r2, r3, r4, r5, r6, pc}
+   005802: movs     r0, r0
+STRING GnbSmuRequestModeSwitchCAR Entry @ 0x589c; helper entry @ 0x5858
+=> 005858: push     {r2, r3, r4, r5, r6, lr}
+   00585a: mov.w    r5, #0x100000
+   00585e: mov      r4, r0
+   005860: movs     r1, #0
+   005862: mov      r0, r5
+   005864: adr      r2, #0x34
+   005866: bl       #0x12f0
+   00586a: movs     r1, #0
+   00586c: mov      r3, r4
+   00586e: adr      r2, #0x50
+   005870: mov      r0, r5
+   005872: bl       #0x12f0
+   005876: movs     r0, #0xc
+   005878: mov      r1, r4
+   00587a: add      r2, sp, #4
+   00587c: svc      #0x28
+   00587e: movs     r4, r0
+   005880: beq      #0x5888
+   005882: ldr      r0, [pc, #0x64]
+   005884: bl       #0x5b80
+   005888: ldr      r0, [sp, #4]
+   00588a: movs     r1, #0
+   00588c: ldr      r2, [pc, #0x5c]
+   00588e: mov      r3, r4
+   005890: str      r0, [sp]
+   005892: mov      r0, r5
+   005894: bl       #0x12f0
+   005898: pop      {r2, r3, r4, r5, r6, pc}
+   00589a: movs     r0, r0
+DIRECT_BL_CALLERS GnbSmuRequestChangeGfxModeCAR Entry: ['0x6cb8']
+   006c98: movs     r0, #6
+   006c9a: str      r0, [sp, #0x14]
+   006c9c: ldr      r0, [r4, #4]
+   006c9e: movs     r1, #0
+   006ca0: ldr      r3, [sp, #0x14]
+   006ca2: adr      r2, #0x3b8
+   006ca4: strh.w   r3, [r0, #0x790]
+   006ca8: movs     r0, #4
+   006caa: bl       #0x12f0
+   006cae: cbnz     r7, #0x6cc6
+   006cb0: ldr      r0, [sp, #0x14]
+   006cb2: cmp      r0, #6
+   006cb4: bne      #0x6cc6
+   006cb6: movs     r0, #0
+=> 006cb8: bl       #0x57c0
+   006cbc: ldr      r0, [r4, #4]
+   006cbe: ldrh.w   r1, [r0, #0x78e]
+   006cc2: strh.w   r1, [r0, #0x78c]
+   006cc6: mov      r3, sb
+   006cc8: ldr      r0, [r4, #4]
+   006cca: ldr.w    r1, [r4, #0x2c0]
+   006cce: ldrh.w   r0, [r0, #0x78c]
+   006cd2: strh     r0, [r1, #0x2c]
+   006cd4: ldr      r0, [r4, #4]
+DIRECT_BL_CALLERS GnbSmuRequestModeSwitchCAR Entry: ['0x6dd8']
+   006db8: adds     r0, #0xd4
+   006dba: bl       #0x5b80
+   006dbe: ldr      r0, [sp, #0x14]
+   006dc0: mov      r1, r6
+   006dc2: bl       #0x6b78
+   006dc6: uxtb     r7, r0
+   006dc8: str      r6, [sp]
+   006dca: movs     r0, #4
+   006dcc: mov      r3, r7
+   006dce: movs     r1, #0
+   006dd0: adr      r2, #0x334
+   006dd2: bl       #0x12f0
+   006dd6: mov      r0, r7
+=> 006dd8: bl       #0x5858
+   006ddc: mov      r2, r6
+   006dde: mov      r1, r5
+   006de0: mov      r0, r4
+   006de2: bl       #0x5520
+   006de6: ldr      r0, [r4, #0xc]
+   006de8: movw     fp, #0x6d6
+   006dec: ldrh     r1, [r0, #0x20]
+   006dee: cmp      r1, fp
+   006df0: beq      #0x6dfa
+   006df2: ldr      r1, [r4, #4]
+   006df4: strb.w   sl, [r1, #0x74b]
+
+## extracted/psp/abl-full/4700s-c08.bin (91104 bytes)
+STRING GnbSmuRequestChangeGfxModeCAR Entry @ 0x5804; helper entry @ 0x57c0
+=> 0057c0: push     {r2, r3, r4, r5, r6, lr}
+   0057c2: mov.w    r5, #0x100000
+   0057c6: mov      r4, r0
+   0057c8: movs     r1, #0
+   0057ca: mov      r0, r5
+   0057cc: adr      r2, #0x34
+   0057ce: bl       #0x12f0
+   0057d2: movs     r1, #0
+   0057d4: mov      r3, r4
+   0057d6: adr      r2, #0x54
+   0057d8: mov      r0, r5
+   0057da: bl       #0x12f0
+   0057de: movs     r0, #0xb
+   0057e0: mov      r1, r4
+   0057e2: add      r2, sp, #4
+   0057e4: svc      #0x28
+   0057e6: movs     r4, r0
+   0057e8: beq      #0x57f0
+   0057ea: ldr      r0, [pc, #0x64]
+   0057ec: bl       #0x5b80
+   0057f0: ldr      r0, [sp, #4]
+   0057f2: movs     r1, #0
+   0057f4: ldr      r2, [pc, #0x5c]
+   0057f6: mov      r3, r4
+   0057f8: str      r0, [sp]
+   0057fa: mov      r0, r5
+   0057fc: bl       #0x12f0
+   005800: pop      {r2, r3, r4, r5, r6, pc}
+   005802: movs     r0, r0
+STRING GnbSmuRequestModeSwitchCAR Entry @ 0x589c; helper entry @ 0x5858
+=> 005858: push     {r2, r3, r4, r5, r6, lr}
+   00585a: mov.w    r5, #0x100000
+   00585e: mov      r4, r0
+   005860: movs     r1, #0
+   005862: mov      r0, r5
+   005864: adr      r2, #0x34
+   005866: bl       #0x12f0
+   00586a: movs     r1, #0
+   00586c: mov      r3, r4
+   00586e: adr      r2, #0x50
+   005870: mov      r0, r5
+   005872: bl       #0x12f0
+   005876: movs     r0, #0xc
+   005878: mov      r1, r4
+   00587a: add      r2, sp, #4
+   00587c: svc      #0x28
+   00587e: movs     r4, r0
+   005880: beq      #0x5888
+   005882: ldr      r0, [pc, #0x64]
+   005884: bl       #0x5b80
+   005888: ldr      r0, [sp, #4]
+   00588a: movs     r1, #0
+   00588c: ldr      r2, [pc, #0x5c]
+   00588e: mov      r3, r4
+   005890: str      r0, [sp]
+   005892: mov      r0, r5
+   005894: bl       #0x12f0
+   005898: pop      {r2, r3, r4, r5, r6, pc}
+   00589a: movs     r0, r0
+DIRECT_BL_CALLERS GnbSmuRequestChangeGfxModeCAR Entry: ['0x6cb8']
+   006c98: movs     r0, #6
+   006c9a: str      r0, [sp, #0x14]
+   006c9c: ldr      r0, [r4, #4]
+   006c9e: movs     r1, #0
+   006ca0: ldr      r3, [sp, #0x14]
+   006ca2: adr      r2, #0x3b8
+   006ca4: strh.w   r3, [r0, #0x790]
+   006ca8: movs     r0, #4
+   006caa: bl       #0x12f0
+   006cae: cbnz     r7, #0x6cc6
+   006cb0: ldr      r0, [sp, #0x14]
+   006cb2: cmp      r0, #6
+   006cb4: bne      #0x6cc6
+   006cb6: movs     r0, #0
+=> 006cb8: bl       #0x57c0
+   006cbc: ldr      r0, [r4, #4]
+   006cbe: ldrh.w   r1, [r0, #0x78e]
+   006cc2: strh.w   r1, [r0, #0x78c]
+   006cc6: mov      r3, sb
+   006cc8: ldr      r0, [r4, #4]
+   006cca: ldr.w    r1, [r4, #0x2c0]
+   006cce: ldrh.w   r0, [r0, #0x78c]
+   006cd2: strh     r0, [r1, #0x2c]
+   006cd4: ldr      r0, [r4, #4]
+DIRECT_BL_CALLERS GnbSmuRequestModeSwitchCAR Entry: ['0x6dd8']
+   006db8: adds     r0, #0xd4
+   006dba: bl       #0x5b80
+   006dbe: ldr      r0, [sp, #0x14]
+   006dc0: mov      r1, r6
+   006dc2: bl       #0x6b78
+   006dc6: uxtb     r7, r0
+   006dc8: str      r6, [sp]
+   006dca: movs     r0, #4
+   006dcc: mov      r3, r7
+   006dce: movs     r1, #0
+   006dd0: adr      r2, #0x334
+   006dd2: bl       #0x12f0
+   006dd6: mov      r0, r7
+=> 006dd8: bl       #0x5858
+   006ddc: mov      r2, r6
+   006dde: mov      r1, r5
+   006de0: mov      r0, r4
+   006de2: bl       #0x5520
+   006de6: ldr      r0, [r4, #0xc]
+   006de8: movw     fp, #0x6d6
+   006dec: ldrh     r1, [r0, #0x20]
+   006dee: cmp      r1, fp
+   006df0: beq      #0x6dfa
+   006df2: ldr      r1, [r4, #4]
+   006df4: strb.w   sl, [r1, #0x74b]
+
+## extracted/psp/abl-full/4700s-c09.bin (91120 bytes)
+STRING GnbSmuRequestChangeGfxModeCAR Entry @ 0x5840; helper entry @ 0x57fc
+=> 0057fc: push     {r2, r3, r4, r5, r6, lr}
+   0057fe: mov.w    r5, #0x100000
+   005802: mov      r4, r0
+   005804: movs     r1, #0
+   005806: mov      r0, r5
+   005808: adr      r2, #0x34
+   00580a: bl       #0x130c
+   00580e: movs     r1, #0
+   005810: mov      r3, r4
+   005812: adr      r2, #0x54
+   005814: mov      r0, r5
+   005816: bl       #0x130c
+   00581a: movs     r0, #0xb
+   00581c: mov      r1, r4
+   00581e: add      r2, sp, #4
+   005820: svc      #0x28
+   005822: movs     r4, r0
+   005824: beq      #0x582c
+   005826: ldr      r0, [pc, #0x64]
+   005828: bl       #0x5bbc
+   00582c: ldr      r0, [sp, #4]
+   00582e: movs     r1, #0
+   005830: ldr      r2, [pc, #0x5c]
+   005832: mov      r3, r4
+   005834: str      r0, [sp]
+   005836: mov      r0, r5
+   005838: bl       #0x130c
+   00583c: pop      {r2, r3, r4, r5, r6, pc}
+   00583e: movs     r0, r0
+STRING GnbSmuRequestModeSwitchCAR Entry @ 0x58d8; helper entry @ 0x5894
+=> 005894: push     {r2, r3, r4, r5, r6, lr}
+   005896: mov.w    r5, #0x100000
+   00589a: mov      r4, r0
+   00589c: movs     r1, #0
+   00589e: mov      r0, r5
+   0058a0: adr      r2, #0x34
+   0058a2: bl       #0x130c
+   0058a6: movs     r1, #0
+   0058a8: mov      r3, r4
+   0058aa: adr      r2, #0x50
+   0058ac: mov      r0, r5
+   0058ae: bl       #0x130c
+   0058b2: movs     r0, #0xc
+   0058b4: mov      r1, r4
+   0058b6: add      r2, sp, #4
+   0058b8: svc      #0x28
+   0058ba: movs     r4, r0
+   0058bc: beq      #0x58c4
+   0058be: ldr      r0, [pc, #0x64]
+   0058c0: bl       #0x5bbc
+   0058c4: ldr      r0, [sp, #4]
+   0058c6: movs     r1, #0
+   0058c8: ldr      r2, [pc, #0x5c]
+   0058ca: mov      r3, r4
+   0058cc: str      r0, [sp]
+   0058ce: mov      r0, r5
+   0058d0: bl       #0x130c
+   0058d4: pop      {r2, r3, r4, r5, r6, pc}
+   0058d6: movs     r0, r0
+DIRECT_BL_CALLERS GnbSmuRequestChangeGfxModeCAR Entry: ['0x6d40']
+   006d20: movs     r0, #6
+   006d22: str      r0, [sp, #0x14]
+   006d24: ldr      r0, [r4, #4]
+   006d26: movs     r1, #0
+   006d28: ldr      r3, [sp, #0x14]
+   006d2a: adr      r2, #0x384
+   006d2c: strh.w   r3, [r0, #0x790]
+   006d30: movs     r0, #4
+   006d32: bl       #0x130c
+   006d36: cbnz     r7, #0x6d4e
+   006d38: ldr      r0, [sp, #0x14]
+   006d3a: cmp      r0, #6
+   006d3c: bne      #0x6d4e
+   006d3e: movs     r0, #0
+=> 006d40: bl       #0x57fc
+   006d44: ldr      r0, [r4, #4]
+   006d46: ldrh.w   r1, [r0, #0x78e]
+   006d4a: strh.w   r1, [r0, #0x78c]
+   006d4e: mov      r3, sb
+   006d50: ldr      r0, [r4, #4]
+   006d52: ldr.w    r1, [r4, #0x2c0]
+   006d56: ldrh.w   r0, [r0, #0x78c]
+   006d5a: strh     r0, [r1, #0x2c]
+   006d5c: ldr      r0, [r4, #4]
+DIRECT_BL_CALLERS GnbSmuRequestModeSwitchCAR Entry: ['0x6e60']
+   006e40: adds     r0, #0xd4
+   006e42: bl       #0x5bbc
+   006e46: ldr      r0, [sp, #0x14]
+   006e48: mov      r1, r6
+   006e4a: bl       #0x6bf8
+   006e4e: uxtb     r7, r0
+   006e50: str      r6, [sp]
+   006e52: movs     r0, #4
+   006e54: mov      r3, r7
+   006e56: movs     r1, #0
+   006e58: adr      r2, #0x300
+   006e5a: bl       #0x130c
+   006e5e: mov      r0, r7
+=> 006e60: bl       #0x5894
+   006e64: mov      r2, r6
+   006e66: mov      r1, r5
+   006e68: mov      r0, r4
+   006e6a: bl       #0x555c
+   006e6e: ldr      r0, [r4, #0xc]
+   006e70: movw     fp, #0x6d6
+   006e74: ldrh     r1, [r0, #0x20]
+   006e76: cmp      r1, fp
+   006e78: beq      #0x6e82
+   006e7a: ldr      r1, [r4, #4]
+   006e7c: strb.w   sl, [r1, #0x74b]
+
+## extracted/psp/abl-full/4700s-c0a.bin (91120 bytes)
+STRING GnbSmuRequestChangeGfxModeCAR Entry @ 0x58ec; helper entry @ 0x58a8
+=> 0058a8: push     {r2, r3, r4, r5, r6, lr}
+   0058aa: mov.w    r5, #0x100000
+   0058ae: mov      r4, r0
+   0058b0: movs     r1, #0
+   0058b2: mov      r0, r5
+   0058b4: adr      r2, #0x34
+   0058b6: bl       #0x130c
+   0058ba: movs     r1, #0
+   0058bc: mov      r3, r4
+   0058be: adr      r2, #0x54
+   0058c0: mov      r0, r5
+   0058c2: bl       #0x130c
+   0058c6: movs     r0, #0xb
+   0058c8: mov      r1, r4
+   0058ca: add      r2, sp, #4
+   0058cc: svc      #0x28
+   0058ce: movs     r4, r0
+   0058d0: beq      #0x58d8
+   0058d2: ldr      r0, [pc, #0x64]
+   0058d4: bl       #0x5c68
+   0058d8: ldr      r0, [sp, #4]
+   0058da: movs     r1, #0
+   0058dc: ldr      r2, [pc, #0x5c]
+   0058de: mov      r3, r4
+   0058e0: str      r0, [sp]
+   0058e2: mov      r0, r5
+   0058e4: bl       #0x130c
+   0058e8: pop      {r2, r3, r4, r5, r6, pc}
+   0058ea: movs     r0, r0
+STRING GnbSmuRequestModeSwitchCAR Entry @ 0x5984; helper entry @ 0x5940
+=> 005940: push     {r2, r3, r4, r5, r6, lr}
+   005942: mov.w    r5, #0x100000
+   005946: mov      r4, r0
+   005948: movs     r1, #0
+   00594a: mov      r0, r5
+   00594c: adr      r2, #0x34
+   00594e: bl       #0x130c
+   005952: movs     r1, #0
+   005954: mov      r3, r4
+   005956: adr      r2, #0x50
+   005958: mov      r0, r5
+   00595a: bl       #0x130c
+   00595e: movs     r0, #0xc
+   005960: mov      r1, r4
+   005962: add      r2, sp, #4
+   005964: svc      #0x28
+   005966: movs     r4, r0
+   005968: beq      #0x5970
+   00596a: ldr      r0, [pc, #0x64]
+   00596c: bl       #0x5c68
+   005970: ldr      r0, [sp, #4]
+   005972: movs     r1, #0
+   005974: ldr      r2, [pc, #0x5c]
+   005976: mov      r3, r4
+   005978: str      r0, [sp]
+   00597a: mov      r0, r5
+   00597c: bl       #0x130c
+   005980: pop      {r2, r3, r4, r5, r6, pc}
+   005982: movs     r0, r0
+DIRECT_BL_CALLERS GnbSmuRequestChangeGfxModeCAR Entry: ['0x6dec']
+   006dcc: movs     r0, #6
+   006dce: str      r0, [sp, #0x14]
+   006dd0: ldr      r0, [r4, #4]
+   006dd2: movs     r1, #0
+   006dd4: ldr      r3, [sp, #0x14]
+   006dd6: adr      r2, #0x384
+   006dd8: strh.w   r3, [r0, #0x790]
+   006ddc: movs     r0, #4
+   006dde: bl       #0x130c
+   006de2: cbnz     r7, #0x6dfa
+   006de4: ldr      r0, [sp, #0x14]
+   006de6: cmp      r0, #6
+   006de8: bne      #0x6dfa
+   006dea: movs     r0, #0
+=> 006dec: bl       #0x58a8
+   006df0: ldr      r0, [r4, #4]
+   006df2: ldrh.w   r1, [r0, #0x78e]
+   006df6: strh.w   r1, [r0, #0x78c]
+   006dfa: mov      r3, sb
+   006dfc: ldr      r0, [r4, #4]
+   006dfe: ldr.w    r1, [r4, #0x2c0]
+   006e02: ldrh.w   r0, [r0, #0x78c]
+   006e06: strh     r0, [r1, #0x2c]
+   006e08: ldr      r0, [r4, #4]
+DIRECT_BL_CALLERS GnbSmuRequestModeSwitchCAR Entry: ['0x6f0c']
+   006eec: adds     r0, #0xd4
+   006eee: bl       #0x5c68
+   006ef2: ldr      r0, [sp, #0x14]
+   006ef4: mov      r1, r6
+   006ef6: bl       #0x6ca4
+   006efa: uxtb     r7, r0
+   006efc: str      r6, [sp]
+   006efe: movs     r0, #4
+   006f00: mov      r3, r7
+   006f02: movs     r1, #0
+   006f04: adr      r2, #0x300
+   006f06: bl       #0x130c
+   006f0a: mov      r0, r7
+=> 006f0c: bl       #0x5940
+   006f10: mov      r2, r6
+   006f12: mov      r1, r5
+   006f14: mov      r0, r4
+   006f16: bl       #0x5608
+   006f1a: ldr      r0, [r4, #0xc]
+   006f1c: movw     fp, #0x6d6
+   006f20: ldrh     r1, [r0, #0x20]
+   006f22: cmp      r1, fp
+   006f24: beq      #0x6f2e
+   006f26: ldr      r1, [r4, #4]
+   006f28: strb.w   sl, [r1, #0x74b]
+
+## extracted/psp/abl-full/bc250-p2.bin (94608 bytes)
+STRING GnbSmuRequestChangeGfxModeCAR Entry @ 0x6000; helper entry @ 0x5fbc
+=> 005fbc: push     {r2, r3, r4, r5, r6, lr}
+   005fbe: mov.w    r5, #0x100000
+   005fc2: mov      r4, r0
+   005fc4: movs     r1, #0
+   005fc6: mov      r0, r5
+   005fc8: adr      r2, #0x34
+   005fca: bl       #0x12f0
+   005fce: movs     r1, #0
+   005fd0: mov      r3, r4
+   005fd2: adr      r2, #0x54
+   005fd4: mov      r0, r5
+   005fd6: bl       #0x12f0
+   005fda: movs     r0, #0xb
+   005fdc: mov      r1, r4
+   005fde: add      r2, sp, #4
+   005fe0: svc      #0x28
+   005fe2: movs     r4, r0
+   005fe4: beq      #0x5fec
+   005fe6: ldr      r0, [pc, #0x64]
+   005fe8: bl       #0x637c
+   005fec: ldr      r0, [sp, #4]
+   005fee: movs     r1, #0
+   005ff0: ldr      r2, [pc, #0x5c]
+   005ff2: mov      r3, r4
+   005ff4: str      r0, [sp]
+   005ff6: mov      r0, r5
+   005ff8: bl       #0x12f0
+   005ffc: pop      {r2, r3, r4, r5, r6, pc}
+   005ffe: movs     r0, r0
+STRING GnbSmuRequestModeSwitchCAR Entry @ 0x6098; helper entry @ 0x6054
+=> 006054: push     {r2, r3, r4, r5, r6, lr}
+   006056: mov.w    r5, #0x100000
+   00605a: mov      r4, r0
+   00605c: movs     r1, #0
+   00605e: mov      r0, r5
+   006060: adr      r2, #0x34
+   006062: bl       #0x12f0
+   006066: movs     r1, #0
+   006068: mov      r3, r4
+   00606a: adr      r2, #0x50
+   00606c: mov      r0, r5
+   00606e: bl       #0x12f0
+   006072: movs     r0, #0xc
+   006074: mov      r1, r4
+   006076: add      r2, sp, #4
+   006078: svc      #0x28
+   00607a: movs     r4, r0
+   00607c: beq      #0x6084
+   00607e: ldr      r0, [pc, #0x64]
+   006080: bl       #0x637c
+   006084: ldr      r0, [sp, #4]
+   006086: movs     r1, #0
+   006088: ldr      r2, [pc, #0x5c]
+   00608a: mov      r3, r4
+   00608c: str      r0, [sp]
+   00608e: mov      r0, r5
+   006090: bl       #0x12f0
+   006094: pop      {r2, r3, r4, r5, r6, pc}
+   006096: movs     r0, r0
+DIRECT_BL_CALLERS GnbSmuRequestChangeGfxModeCAR Entry: ['0x74c4']
+   0074a4: str.w    fp, [sp, #0x20]
+   0074a8: movs     r1, #0
+   0074aa: ldr      r0, [r4, #4]
+   0074ac: adr      r2, #0x2b8
+   0074ae: ldr      r3, [sp, #0x20]
+   0074b0: strh.w   r3, [r0, #0x790]
+   0074b4: movs     r0, #4
+   0074b6: bl       #0x12f0
+   0074ba: cbnz     r7, #0x74d2
+   0074bc: ldr      r0, [sp, #0x20]
+   0074be: cmp      r0, #6
+   0074c0: bne      #0x74d2
+   0074c2: movs     r0, #0
+=> 0074c4: bl       #0x5fbc
+   0074c8: ldr      r0, [r4, #4]
+   0074ca: ldrh.w   r1, [r0, #0x78e]
+   0074ce: strh.w   r1, [r0, #0x78c]
+   0074d2: ldr      r0, [r4, #4]
+   0074d4: ldr.w    r1, [r4, #0x2c0]
+   0074d8: ldrh.w   r0, [r0, #0x78c]
+   0074dc: strh     r0, [r1, #0x2c]
+   0074de: ldr      r0, [r4, #4]
+   0074e0: ldr.w    r1, [r4, #0x2c0]
+DIRECT_BL_CALLERS GnbSmuRequestModeSwitchCAR Entry: ['0x7cc6']
+   007ca6: ldr      r0, [pc, #0x3f4]
+   007ca8: bl       #0x637c
+   007cac: ldr      r0, [sp, #0x20]
+   007cae: mov      r1, r6
+   007cb0: bl       #0x7384
+   007cb4: uxtb     r7, r0
+   007cb6: str      r6, [sp]
+   007cb8: movs     r0, #4
+   007cba: mov      r3, r7
+   007cbc: movs     r1, #0
+   007cbe: adr      r2, #0x3e0
+   007cc0: bl       #0x12f0
+   007cc4: mov      r0, r7
+=> 007cc6: bl       #0x6054
+   007cca: mov      r2, r6
+   007ccc: mov      r1, r5
+   007cce: mov      r0, r4
+   007cd0: bl       #0x5d1c
+   007cd4: ldr      r0, [r4, #0xc]
+   007cd6: movw     fp, #0x6d6
+   007cda: ldrh     r1, [r0, #0x20]
+   007cdc: cmp      r1, fp
+   007cde: beq      #0x7ce8
+   007ce0: ldr      r1, [r4, #4]
+   007ce2: strb.w   sb, [r1, #0x74b]
+
+## extracted/psp/abl-full/bc250-p3.bin (94608 bytes)
+STRING GnbSmuRequestChangeGfxModeCAR Entry @ 0x6000; helper entry @ 0x5fbc
+=> 005fbc: push     {r2, r3, r4, r5, r6, lr}
+   005fbe: mov.w    r5, #0x100000
+   005fc2: mov      r4, r0
+   005fc4: movs     r1, #0
+   005fc6: mov      r0, r5
+   005fc8: adr      r2, #0x34
+   005fca: bl       #0x12f0
+   005fce: movs     r1, #0
+   005fd0: mov      r3, r4
+   005fd2: adr      r2, #0x54
+   005fd4: mov      r0, r5
+   005fd6: bl       #0x12f0
+   005fda: movs     r0, #0xb
+   005fdc: mov      r1, r4
+   005fde: add      r2, sp, #4
+   005fe0: svc      #0x28
+   005fe2: movs     r4, r0
+   005fe4: beq      #0x5fec
+   005fe6: ldr      r0, [pc, #0x64]
+   005fe8: bl       #0x637c
+   005fec: ldr      r0, [sp, #4]
+   005fee: movs     r1, #0
+   005ff0: ldr      r2, [pc, #0x5c]
+   005ff2: mov      r3, r4
+   005ff4: str      r0, [sp]
+   005ff6: mov      r0, r5
+   005ff8: bl       #0x12f0
+   005ffc: pop      {r2, r3, r4, r5, r6, pc}
+   005ffe: movs     r0, r0
+STRING GnbSmuRequestModeSwitchCAR Entry @ 0x6098; helper entry @ 0x6054
+=> 006054: push     {r2, r3, r4, r5, r6, lr}
+   006056: mov.w    r5, #0x100000
+   00605a: mov      r4, r0
+   00605c: movs     r1, #0
+   00605e: mov      r0, r5
+   006060: adr      r2, #0x34
+   006062: bl       #0x12f0
+   006066: movs     r1, #0
+   006068: mov      r3, r4
+   00606a: adr      r2, #0x50
+   00606c: mov      r0, r5
+   00606e: bl       #0x12f0
+   006072: movs     r0, #0xc
+   006074: mov      r1, r4
+   006076: add      r2, sp, #4
+   006078: svc      #0x28
+   00607a: movs     r4, r0
+   00607c: beq      #0x6084
+   00607e: ldr      r0, [pc, #0x64]
+   006080: bl       #0x637c
+   006084: ldr      r0, [sp, #4]
+   006086: movs     r1, #0
+   006088: ldr      r2, [pc, #0x5c]
+   00608a: mov      r3, r4
+   00608c: str      r0, [sp]
+   00608e: mov      r0, r5
+   006090: bl       #0x12f0
+   006094: pop      {r2, r3, r4, r5, r6, pc}
+   006096: movs     r0, r0
+DIRECT_BL_CALLERS GnbSmuRequestChangeGfxModeCAR Entry: ['0x74c4']
+   0074a4: str.w    fp, [sp, #0x20]
+   0074a8: movs     r1, #0
+   0074aa: ldr      r0, [r4, #4]
+   0074ac: adr      r2, #0x2b8
+   0074ae: ldr      r3, [sp, #0x20]
+   0074b0: strh.w   r3, [r0, #0x790]
+   0074b4: movs     r0, #4
+   0074b6: bl       #0x12f0
+   0074ba: cbnz     r7, #0x74d2
+   0074bc: ldr      r0, [sp, #0x20]
+   0074be: cmp      r0, #6
+   0074c0: bne      #0x74d2
+   0074c2: movs     r0, #0
+=> 0074c4: bl       #0x5fbc
+   0074c8: ldr      r0, [r4, #4]
+   0074ca: ldrh.w   r1, [r0, #0x78e]
+   0074ce: strh.w   r1, [r0, #0x78c]
+   0074d2: ldr      r0, [r4, #4]
+   0074d4: ldr.w    r1, [r4, #0x2c0]
+   0074d8: ldrh.w   r0, [r0, #0x78c]
+   0074dc: strh     r0, [r1, #0x2c]
+   0074de: ldr      r0, [r4, #4]
+   0074e0: ldr.w    r1, [r4, #0x2c0]
+DIRECT_BL_CALLERS GnbSmuRequestModeSwitchCAR Entry: ['0x7cc6']
+   007ca6: ldr      r0, [pc, #0x3f4]
+   007ca8: bl       #0x637c
+   007cac: ldr      r0, [sp, #0x20]
+   007cae: mov      r1, r6
+   007cb0: bl       #0x7384
+   007cb4: uxtb     r7, r0
+   007cb6: str      r6, [sp]
+   007cb8: movs     r0, #4
+   007cba: mov      r3, r7
+   007cbc: movs     r1, #0
+   007cbe: adr      r2, #0x3e0
+   007cc0: bl       #0x12f0
+   007cc4: mov      r0, r7
+=> 007cc6: bl       #0x6054
+   007cca: mov      r2, r6
+   007ccc: mov      r1, r5
+   007cce: mov      r0, r4
+   007cd0: bl       #0x5d1c
+   007cd4: ldr      r0, [r4, #0xc]
+   007cd6: movw     fp, #0x6d6
+   007cda: ldrh     r1, [r0, #0x20]
+   007cdc: cmp      r1, fp
+   007cde: beq      #0x7ce8
+   007ce0: ldr      r1, [r4, #4]
+   007ce2: strb.w   sb, [r1, #0x74b]
+
+## extracted/psp/abl-full/bc250-p5.bin (94624 bytes)
+STRING GnbSmuRequestChangeGfxModeCAR Entry @ 0x614c; helper entry @ 0x6108
+=> 006108: push     {r2, r3, r4, r5, r6, lr}
+   00610a: mov.w    r5, #0x100000
+   00610e: mov      r4, r0
+   006110: movs     r1, #0
+   006112: mov      r0, r5
+   006114: adr      r2, #0x34
+   006116: bl       #0x130c
+   00611a: movs     r1, #0
+   00611c: mov      r3, r4
+   00611e: adr      r2, #0x54
+   006120: mov      r0, r5
+   006122: bl       #0x130c
+   006126: movs     r0, #0xb
+   006128: mov      r1, r4
+   00612a: add      r2, sp, #4
+   00612c: svc      #0x28
+   00612e: movs     r4, r0
+   006130: beq      #0x6138
+   006132: ldr      r0, [pc, #0x64]
+   006134: bl       #0x64c8
+   006138: ldr      r0, [sp, #4]
+   00613a: movs     r1, #0
+   00613c: ldr      r2, [pc, #0x5c]
+   00613e: mov      r3, r4
+   006140: str      r0, [sp]
+   006142: mov      r0, r5
+   006144: bl       #0x130c
+   006148: pop      {r2, r3, r4, r5, r6, pc}
+   00614a: movs     r0, r0
+STRING GnbSmuRequestModeSwitchCAR Entry @ 0x61e4; helper entry @ 0x61a0
+=> 0061a0: push     {r2, r3, r4, r5, r6, lr}
+   0061a2: mov.w    r5, #0x100000
+   0061a6: mov      r4, r0
+   0061a8: movs     r1, #0
+   0061aa: mov      r0, r5
+   0061ac: adr      r2, #0x34
+   0061ae: bl       #0x130c
+   0061b2: movs     r1, #0
+   0061b4: mov      r3, r4
+   0061b6: adr      r2, #0x50
+   0061b8: mov      r0, r5
+   0061ba: bl       #0x130c
+   0061be: movs     r0, #0xc
+   0061c0: mov      r1, r4
+   0061c2: add      r2, sp, #4
+   0061c4: svc      #0x28
+   0061c6: movs     r4, r0
+   0061c8: beq      #0x61d0
+   0061ca: ldr      r0, [pc, #0x64]
+   0061cc: bl       #0x64c8
+   0061d0: ldr      r0, [sp, #4]
+   0061d2: movs     r1, #0
+   0061d4: ldr      r2, [pc, #0x5c]
+   0061d6: mov      r3, r4
+   0061d8: str      r0, [sp]
+   0061da: mov      r0, r5
+   0061dc: bl       #0x130c
+   0061e0: pop      {r2, r3, r4, r5, r6, pc}
+   0061e2: movs     r0, r0
+DIRECT_BL_CALLERS GnbSmuRequestChangeGfxModeCAR Entry: ['0x7664']
+   007644: str.w    fp, [sp, #0x20]
+   007648: movs     r1, #0
+   00764a: ldr      r0, [r4, #4]
+   00764c: adr      r2, #0x2bc
+   00764e: ldr      r3, [sp, #0x20]
+   007650: strh.w   r3, [r0, #0x790]
+   007654: movs     r0, #4
+   007656: bl       #0x130c
+   00765a: cbnz     r7, #0x7672
+   00765c: ldr      r0, [sp, #0x20]
+   00765e: cmp      r0, #6
+   007660: bne      #0x7672
+   007662: movs     r0, #0
+=> 007664: bl       #0x6108
+   007668: ldr      r0, [r4, #4]
+   00766a: ldrh.w   r1, [r0, #0x78e]
+   00766e: strh.w   r1, [r0, #0x78c]
+   007672: ldr      r0, [r4, #4]
+   007674: ldr.w    r1, [r4, #0x2c0]
+   007678: ldrh.w   r0, [r0, #0x78c]
+   00767c: strh     r0, [r1, #0x2c]
+   00767e: ldr      r0, [r4, #4]
+   007680: ldr.w    r1, [r4, #0x2c0]
+DIRECT_BL_CALLERS GnbSmuRequestModeSwitchCAR Entry: ['0x7e6a']
+   007e4a: ldr      r0, [pc, #0x3f4]
+   007e4c: bl       #0x64c8
+   007e50: ldr      r0, [sp, #0x20]
+   007e52: mov      r1, r6
+   007e54: bl       #0x751c
+   007e58: uxtb     r7, r0
+   007e5a: str      r6, [sp]
+   007e5c: movs     r0, #4
+   007e5e: mov      r3, r7
+   007e60: movs     r1, #0
+   007e62: adr      r2, #0x3e0
+   007e64: bl       #0x130c
+   007e68: mov      r0, r7
+=> 007e6a: bl       #0x61a0
+   007e6e: mov      r2, r6
+   007e70: mov      r1, r5
+   007e72: mov      r0, r4
+   007e74: bl       #0x5e68
+   007e78: ldr      r0, [r4, #0xc]
+   007e7a: movw     fp, #0x6d6
+   007e7e: ldrh     r1, [r0, #0x20]
+   007e80: cmp      r1, fp
+   007e82: beq      #0x7e8c
+   007e84: ldr      r1, [r4, #4]
+   007e86: strb.w   sb, [r1, #0x74b]

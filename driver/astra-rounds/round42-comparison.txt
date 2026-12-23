@@ -1,0 +1,30 @@
+round41upper-20261221-053227.log 0x2,0x6,0x5,0x1c
+0 [0, 0, 0, 0] busy=53903034 read=0 hi_prio=0 uc_req=0
+2 [0, 0, 0, 0] busy=53903027 read=0 hi_prio=0 uc_req=0
+prime: op=0x2 primed=0 waited=50000
+prime: phase=prime status2=0x40118008 busy=1 rq_pending=0 vm_l2=0x1 domains=0x0 chc=0x800 pending=2 cpg_l1=0x0 tci=0x0 fault=0x0
+perf: window=idle gcvm_ids=90,0 select_rb=0x5a,0x0 gcvm=0,53858973 gcr_utcl2_req=0 gcr_utcl2_ret=0 grbm_count=53858973 grbm_gl2cc_busy=0
+perf: window=prime gcvm_ids=90,0 select_rb=0x5a,0x0 gcvm=0,53903742 gcr_utcl2_req=0 gcr_utcl2_ret=0 grbm_count=53903742 grbm_gl2cc_busy=53903023
+perf: route prime cpg_tciu=4 cpg_gus=0 cpf_tciu=0 cpf_gus=0 rb=0x32,0x23,0x17,0x10
+address 46fd80000 busy slices ['0', '2']
+perf: chc[0] rb=0x5,0x6,0x2,0x5 idle=0,0,53858973,0 prime=0,0,53903740,0 chc_status=0x0/0x800
+perf: chc[2] rb=0x5,0x6,0x2,0x5 idle=0,0,53858973,0 prime=0,0,53903740,0 chc_status=0x0/0x800
+perf: gl2a[0] dest4=0 dest5=0 dest6=0 dest7=0
+perf: gl2a[1] dest4=0 dest5=0 dest6=0 dest7=0
+perf: gl2a[2] dest4=0 dest5=0 dest6=0 dest7=0
+perf: gl2a[3] dest4=0 dest5=0 dest6=0 dest7=0
+round42-20261221-053432.log 0x2,0x6,0x5,0x1c
+0 [0, 0, 0, 0] busy=53627166 read=0 hi_prio=0 uc_req=0
+2 [0, 0, 0, 0] busy=53627159 read=0 hi_prio=0 uc_req=0
+prime: op=0x2 primed=0 waited=50000
+prime: phase=prime status2=0x40118008 busy=1 rq_pending=0 vm_l2=0x1 domains=0x0 chc=0x800 pending=2 cpg_l1=0x0 tci=0x0 fault=0x0
+perf: window=idle gcvm_ids=90,0 select_rb=0x5a,0x0 gcvm=0,53677437 gcr_utcl2_req=0 gcr_utcl2_ret=0 grbm_count=53677437 grbm_gl2cc_busy=0
+perf: window=prime gcvm_ids=90,0 select_rb=0x5a,0x0 gcvm=0,53627861 gcr_utcl2_req=0 gcr_utcl2_ret=0 grbm_count=53627861 grbm_gl2cc_busy=53627155
+perf: route prime cpg_tciu=4 cpg_gus=0 cpf_tciu=0 cpf_gus=0 rb=0x32,0x23,0x17,0x10
+address 46fd95000 busy slices ['0', '2']
+perf: chc[0] rb=0x5,0x6,0x2,0x5 idle=0,0,53677437,0 prime=0,0,53627859,0 chc_status=0x0/0x800
+perf: chc[2] rb=0x5,0x6,0x2,0x5 idle=0,0,53677437,0 prime=0,0,53627859,0 chc_status=0x0/0x800
+perf: gl2a[0] dest4=0 dest5=0 dest6=0 dest7=0
+perf: gl2a[1] dest4=0 dest5=0 dest6=0 dest7=0
+perf: gl2a[2] dest4=0 dest5=0 dest6=0 dest7=0
+perf: gl2a[3] dest4=0 dest5=0 dest6=0 dest7=0

@@ -1,0 +1,1412 @@
+[    1.295470] fedora kernel: Linux version 6.19.10-300.fc44.x86_64 (mockbuild@4ae50e2f6b614b1a809cc64e77352d92) (gcc (GCC) 16.0.1 20260321 (Red Hat 16.0.1-0), GNU ld version 2.46-1.fc44) #1 SMP PREEMPT_DYNAMIC Wed Mar 25 18:23:49 UTC 2026
+[    1.295518] fedora kernel: Command line: BOOT_IMAGE=(hd0,gpt2)/vmlinuz-6.19.10-300.fc44.x86_64 root=UUID=[REDACTED_UUID] ro rootflags=subvol=root rhgb quiet
+[    1.295531] fedora kernel: BIOS-provided physical RAM map:
+[    1.295539] fedora kernel: BIOS-e820: [mem 0x0000000000000000-0x000000000009ffff] usable
+[    1.295544] fedora kernel: BIOS-e820: [mem 0x00000000000a0000-0x00000000000fffff] reserved
+[    1.295552] fedora kernel: BIOS-e820: [mem 0x0000000000100000-0x0000000003ffffff] usable
+[    1.295561] fedora kernel: BIOS-e820: [mem 0x0000000004000000-0x0000000004000fff] ACPI NVS
+[    1.295569] fedora kernel: BIOS-e820: [mem 0x0000000004001000-0x0000000009e01fff] usable
+[    1.295576] fedora kernel: BIOS-e820: [mem 0x0000000009e02000-0x0000000009ffffff] reserved
+[    1.295584] fedora kernel: BIOS-e820: [mem 0x000000000a000000-0x000000007d6effff] usable
+[    1.295591] fedora kernel: BIOS-e820: [mem 0x000000007d6f0000-0x000000007d82cfff] reserved
+[    1.295600] fedora kernel: BIOS-e820: [mem 0x000000007d82d000-0x000000007d83efff] ACPI data
+[    1.295608] fedora kernel: BIOS-e820: [mem 0x000000007d83f000-0x000000007d91afff] ACPI NVS
+[    1.295613] fedora kernel: BIOS-e820: [mem 0x000000007d91b000-0x000000007e329fff] reserved
+[    1.295622] fedora kernel: BIOS-e820: [mem 0x000000007e32a000-0x000000007effffff] usable
+[    1.295630] fedora kernel: BIOS-e820: [mem 0x000000007f000000-0x000000007fffffff] reserved
+[    1.295637] fedora kernel: BIOS-e820: [mem 0x00000000e0000000-0x00000000efffffff] reserved
+[    1.295645] fedora kernel: BIOS-e820: [mem 0x00000000fdd00000-0x00000000fddfffff] reserved
+[    1.295652] fedora kernel: BIOS-e820: [mem 0x00000000feb80000-0x00000000fec01fff] reserved
+[    1.295659] fedora kernel: BIOS-e820: [mem 0x00000000fec10000-0x00000000fec10fff] reserved
+[    1.295667] fedora kernel: BIOS-e820: [mem 0x00000000fed80000-0x00000000fed8ffff] reserved
+[    1.295675] fedora kernel: BIOS-e820: [mem 0x00000000fee00000-0x00000000feefffff] reserved
+[    1.295683] fedora kernel: BIOS-e820: [mem 0x00000000ff000000-0x00000000ffffffff] reserved
+[    1.295691] fedora kernel: BIOS-e820: [mem 0x0000000100000000-0x000000045fffffff] usable
+[    1.295698] fedora kernel: BIOS-e820: [mem 0x0000000460000000-0x000000046fffffff] reserved
+[    1.295706] fedora kernel: NX (Execute Disable) protection: active
+[    1.295713] fedora kernel: APIC: Static calls initialized
+[    1.295721] fedora kernel: efi: EFI v2.6 by American Megatrends
+[    1.295726] fedora kernel: efi: ACPI 2.0=0x7d830000 ACPI=0x7d830000 SMBIOS=0x7e225000 SMBIOS 3.0=0x7e224000 ESRT=0x7c86fa98 MEMATTR=0x7a1ae018 MOKvar=0x7e1ea000 
+[    1.295734] fedora kernel: efi: Remove mem31: MMIO range=[0xe0000000-0xefffffff] (256MB) from e820 map
+[    1.295741] fedora kernel: e820: remove [mem 0xe0000000-0xefffffff] reserved
+[    1.295751] fedora kernel: efi: Remove mem32: MMIO range=[0xfdd00000-0xfddfffff] (1MB) from e820 map
+[    1.295759] fedora kernel: e820: remove [mem 0xfdd00000-0xfddfffff] reserved
+[    1.295767] fedora kernel: efi: Remove mem33: MMIO range=[0xfeb80000-0xfec01fff] (0MB) from e820 map
+[    1.295775] fedora kernel: e820: remove [mem 0xfeb80000-0xfec01fff] reserved
+[    1.295782] fedora kernel: efi: Not removing mem34: MMIO range=[0xfec10000-0xfec10fff] (4KB) from e820 map
+[    1.295790] fedora kernel: efi: Not removing mem35: MMIO range=[0xfed80000-0xfed8ffff] (64KB) from e820 map
+[    1.295797] fedora kernel: efi: Remove mem36: MMIO range=[0xfee00000-0xfeefffff] (1MB) from e820 map
+[    1.295804] fedora kernel: e820: remove [mem 0xfee00000-0xfeefffff] reserved
+[    1.295812] fedora kernel: efi: Remove mem37: MMIO range=[0xff000000-0xffffffff] (16MB) from e820 map
+[    1.295819] fedora kernel: e820: remove [mem 0xff000000-0xffffffff] reserved
+[    1.295828] fedora kernel: secureboot: Secure boot disabled
+[    1.295833] fedora kernel: SMBIOS 3.0.0 present.
+[    1.295838] fedora kernel: DMI: Default string Default string/Default string, BIOS 5.13 04/08/2021
+[    1.295846] fedora kernel: DMI: Memory slots populated: 16/16
+[    1.295853] fedora kernel: tsc: Fast TSC calibration using PIT
+[    1.295861] fedora kernel: tsc: Detected 3599.996 MHz processor
+[    1.295869] fedora kernel: e820: update [mem 0x00000000-0x00000fff] usable ==> reserved
+[    1.295881] fedora kernel: e820: remove [mem 0x000a0000-0x000fffff] usable
+[    1.295894] fedora kernel: last_pfn = 0x460000 max_arch_pfn = 0x400000000
+[    1.295904] fedora kernel: MTRR map: 6 entries (4 fixed + 2 variable; max 21), built from 9 variable MTRRs
+[    1.295916] fedora kernel: x86/PAT: Configuration [0-7]: WB  WC  UC- UC  WB  WP  UC- WT  
+[    1.295930] fedora kernel: e820: update [mem 0x80000000-0xffffffff] usable ==> reserved
+[    1.295936] fedora kernel: last_pfn = 0x7f000 max_arch_pfn = 0x400000000
+[    1.295944] fedora kernel: esrt: Reserving ESRT space from 0x000000007c86fa98 to 0x000000007c86fad0.
+[    1.295952] fedora kernel: e820: update [mem 0x7c86f000-0x7c86ffff] usable ==> reserved
+[    1.295961] fedora kernel: Using GB pages for direct mapping
+[    1.295971] fedora kernel: secureboot: Secure boot disabled
+[    1.295981] fedora kernel: RAMDISK: [mem 0x67d5a000-0x71086fff]
+[    1.295989] fedora kernel: ACPI: Early table checksum verification disabled
+[    1.295997] fedora kernel: ACPI: RSDP 0x000000007D830000 000024 (v02 ALASKA)
+[    1.296108] fedora kernel: ACPI: XSDT 0x000000007D830088 000094 (v01 ALASKA A M I    01072009 AMI  00010013)
+[    1.296119] fedora kernel: ACPI: FACP 0x000000007D835BC0 000114 (v06 ALASKA A M I    01072009 AMI  00010013)
+[    1.296131] fedora kernel: ACPI BIOS Warning (bug): Optional FADT field Pm2ControlBlock has valid Length but zero Address: 0x0000000000000000/0x1 (20250807/tbfadt-611)
+[    1.296143] fedora kernel: ACPI: DSDT 0x000000007D8301B0 005A0F (v02 ALASKA A M I    01072009 INTL 20120913)
+[    1.296153] fedora kernel: ACPI: FACS 0x000000007D91AC00 000040
+[    1.296163] fedora kernel: ACPI: APIC 0x000000007D835CD8 0000DE (v03 ALASKA A M I    01072009 AMI  00010013)
+[    1.296176] fedora kernel: ACPI: FPDT 0x000000007D835DB8 000044 (v01 ALASKA A M I    01072009 AMI  00010013)
+[    1.296186] fedora kernel: ACPI: FIDT 0x000000007D835E00 00009C (v01 ALASKA A M I    01072009 AMI  00010013)
+[    1.296208] fedora kernel: ACPI: SSDT 0x000000007D835EA0 004F66 (v02 AMD    AmdTable 00000002 MSFT 02000002)
+[    1.296219] fedora kernel: ACPI: MSDM 0x000000007D83AE08 000055 (v03 ALASKA A M I    01072009 AMI  00010013)
+[    1.296230] fedora kernel: ACPI: MCFG 0x000000007D83AE60 00003C (v01 ALASKA A M I    01072009 MSFT 00010013)
+[    1.296236] fedora kernel: ACPI: SSDT 0x000000007D83AEA0 000814 (v01 AMD    AMD CPU  00000001 AMD  00000001)
+[    1.296253] fedora kernel: ACPI: CRAT 0x000000007D83B6B8 000F50 (v01 AMD    AMD CRAT 00000001 AMD  00000001)
+[    1.296261] fedora kernel: ACPI: CDIT 0x000000007D83C608 000029 (v01 AMD    AMD CDIT 00000001 AMD  00000001)
+[    1.296274] fedora kernel: ACPI: HPET 0x000000007D83C638 000038 (v01 ALASKA A M I    01072009 AMI  00000005)
+[    1.296284] fedora kernel: ACPI: UEFI 0x000000007D83C670 000042 (v01                 00000000      00000000)
+[    1.296290] fedora kernel: ACPI: BGRT 0x000000007D83C6B8 000038 (v01 ALASKA A M I    01072009 AMI  00010013)
+[    1.296302] fedora kernel: ACPI: SSDT 0x000000007D83C6F0 001942 (v01 AMD    AmdTable 00000001 INTL 20120913)
+[    1.296312] fedora kernel: ACPI: Reserving FACP table memory at [mem 0x7d835bc0-0x7d835cd3]
+[    1.296322] fedora kernel: ACPI: Reserving DSDT table memory at [mem 0x7d8301b0-0x7d835bbe]
+[    1.296331] fedora kernel: ACPI: Reserving FACS table memory at [mem 0x7d91ac00-0x7d91ac3f]
+[    1.296341] fedora kernel: ACPI: Reserving APIC table memory at [mem 0x7d835cd8-0x7d835db5]
+[    1.296348] fedora kernel: ACPI: Reserving FPDT table memory at [mem 0x7d835db8-0x7d835dfb]
+[    1.296355] fedora kernel: ACPI: Reserving FIDT table memory at [mem 0x7d835e00-0x7d835e9b]
+[    1.296368] fedora kernel: ACPI: Reserving SSDT table memory at [mem 0x7d835ea0-0x7d83ae05]
+[    1.296374] fedora kernel: ACPI: Reserving MSDM table memory at [mem 0x7d83ae08-0x7d83ae5c]
+[    1.296385] fedora kernel: ACPI: Reserving MCFG table memory at [mem 0x7d83ae60-0x7d83ae9b]
+[    1.296391] fedora kernel: ACPI: Reserving SSDT table memory at [mem 0x7d83aea0-0x7d83b6b3]
+[    1.296399] fedora kernel: ACPI: Reserving CRAT table memory at [mem 0x7d83b6b8-0x7d83c607]
+[    1.296405] fedora kernel: ACPI: Reserving CDIT table memory at [mem 0x7d83c608-0x7d83c630]
+[    1.296415] fedora kernel: ACPI: Reserving HPET table memory at [mem 0x7d83c638-0x7d83c66f]
+[    1.296423] fedora kernel: ACPI: Reserving UEFI table memory at [mem 0x7d83c670-0x7d83c6b1]
+[    1.296429] fedora kernel: ACPI: Reserving BGRT table memory at [mem 0x7d83c6b8-0x7d83c6ef]
+[    1.296439] fedora kernel: ACPI: Reserving SSDT table memory at [mem 0x7d83c6f0-0x7d83e031]
+[    1.296447] fedora kernel: No NUMA configuration found
+[    1.296458] fedora kernel: Faking a node at [mem 0x0000000000000000-0x000000045fffffff]
+[    1.296467] fedora kernel: NODE_DATA(0) allocated [mem 0x45ffd5280-0x45fffffff]
+[    1.296473] fedora kernel: Zone ranges:
+[    1.296483] fedora kernel:   DMA      [mem 0x0000000000001000-0x0000000000ffffff]
+[    1.296491] fedora kernel:   DMA32    [mem 0x0000000001000000-0x00000000ffffffff]
+[    1.296499] fedora kernel:   Normal   [mem 0x0000000100000000-0x000000045fffffff]
+[    1.296508] fedora kernel:   Device   empty
+[    1.296513] fedora kernel: Movable zone start for each node
+[    1.296519] fedora kernel: Early memory node ranges
+[    1.296530] fedora kernel:   node   0: [mem 0x0000000000001000-0x000000000009ffff]
+[    1.296538] fedora kernel:   node   0: [mem 0x0000000000100000-0x0000000003ffffff]
+[    1.296550] fedora kernel:   node   0: [mem 0x0000000004001000-0x0000000009e01fff]
+[    1.296558] fedora kernel:   node   0: [mem 0x000000000a000000-0x000000007d6effff]
+[    1.296564] fedora kernel:   node   0: [mem 0x000000007e32a000-0x000000007effffff]
+[    1.296572] fedora kernel:   node   0: [mem 0x0000000100000000-0x000000045fffffff]
+[    1.296580] fedora kernel: Initmem setup node 0 [mem 0x0000000000001000-0x000000045fffffff]
+[    1.296593] fedora kernel: On node 0, zone DMA: 1 pages in unavailable ranges
+[    1.296606] fedora kernel: On node 0, zone DMA: 96 pages in unavailable ranges
+[    1.296614] fedora kernel: On node 0, zone DMA32: 1 pages in unavailable ranges
+[    1.296625] fedora kernel: On node 0, zone DMA32: 510 pages in unavailable ranges
+[    1.296632] fedora kernel: On node 0, zone DMA32: 3130 pages in unavailable ranges
+[    1.296643] fedora kernel: On node 0, zone Normal: 4096 pages in unavailable ranges
+[    1.296660] fedora kernel: ACPI: PM-Timer IO Port: 0x408
+[    1.296670] fedora kernel: ACPI: LAPIC_NMI (acpi_id[0xff] high edge lint[0x1])
+[    1.296681] fedora kernel: IOAPIC[0]: apic_id 17, version 33, address 0xfec00000, GSI 0-23
+[    1.296692] fedora kernel: IOAPIC[1]: apic_id 18, version 33, address 0xfec01000, GSI 24-55
+[    1.296702] fedora kernel: ACPI: INT_SRC_OVR (bus 0 bus_irq 0 global_irq 2 dfl dfl)
+[    1.296711] fedora kernel: ACPI: INT_SRC_OVR (bus 0 bus_irq 9 global_irq 9 low level)
+[    1.296719] fedora kernel: ACPI: Using ACPI (MADT) for SMP configuration information
+[    1.296732] fedora kernel: ACPI: HPET id: 0x10228210 base: 0xfed00000
+[    1.296745] fedora kernel: e820: update [mem 0x7a0a6000-0x7a121fff] usable ==> reserved
+[    1.296754] fedora kernel: CPU topo: Max. logical packages:   1
+[    1.296762] fedora kernel: CPU topo: Max. logical nodes:      1
+[    1.296770] fedora kernel: CPU topo: Num. nodes per package:  1
+[    1.296781] fedora kernel: CPU topo: Max. logical dies:       1
+[    1.296789] fedora kernel: CPU topo: Max. dies per package:   1
+[    1.296797] fedora kernel: CPU topo: Max. threads per core:   2
+[    1.296804] fedora kernel: CPU topo: Num. cores per package:     8
+[    1.296810] fedora kernel: CPU topo: Num. threads per package:  16
+[    1.296816] fedora kernel: CPU topo: Allowing 16 present CPUs plus 0 hotplug CPUs
+[    1.296824] fedora kernel: PM: hibernation: Registered nosave memory: [mem 0x00000000-0x00000fff]
+[    1.296833] fedora kernel: PM: hibernation: Registered nosave memory: [mem 0x000a0000-0x000fffff]
+[    1.296839] fedora kernel: PM: hibernation: Registered nosave memory: [mem 0x04000000-0x04000fff]
+[    1.296844] fedora kernel: PM: hibernation: Registered nosave memory: [mem 0x09e02000-0x09ffffff]
+[    1.296853] fedora kernel: PM: hibernation: Registered nosave memory: [mem 0x7a0a6000-0x7a121fff]
+[    1.296861] fedora kernel: PM: hibernation: Registered nosave memory: [mem 0x7c86f000-0x7c86ffff]
+[    1.296869] fedora kernel: PM: hibernation: Registered nosave memory: [mem 0x7d6f0000-0x7e329fff]
+[    1.296875] fedora kernel: PM: hibernation: Registered nosave memory: [mem 0x7f000000-0xffffffff]
+[    1.296887] fedora kernel: [mem 0x80000000-0xfec0ffff] available for PCI devices
+[    1.296896] fedora kernel: Booting paravirtualized kernel on bare hardware
+[    1.296903] fedora kernel: clocksource: refined-jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 1910969940391419 ns
+[    1.296911] fedora kernel: setup_percpu: NR_CPUS:8192 nr_cpumask_bits:16 nr_cpu_ids:16 nr_node_ids:1
+[    1.296918] fedora kernel: percpu: Embedded 84 pages/cpu s221184 r8192 d114688 u524288
+[    1.296928] fedora kernel: pcpu-alloc: s221184 r8192 d114688 u524288 alloc=1*2097152
+[    1.296936] fedora kernel: pcpu-alloc: [0] 00 01 02 03 [0] 04 05 06 07 
+[    1.296946] fedora kernel: pcpu-alloc: [0] 08 09 10 11 [0] 12 13 14 15 
+[    1.296955] fedora kernel: Kernel command line: BOOT_IMAGE=(hd0,gpt2)/vmlinuz-6.19.10-300.fc44.x86_64 root=UUID=[REDACTED_UUID] ro rootflags=subvol=root rhgb quiet
+[    1.296964] fedora kernel: Unknown kernel command line parameters "rhgb", will be passed to user space.
+[    1.296973] fedora kernel: random: crng init done
+[    1.296979] fedora kernel: printk: log buffer data + meta data: 262144 + 917504 = 1179648 bytes
+[    1.296987] fedora kernel: Dentry cache hash table entries: 2097152 (order: 12, 16777216 bytes, linear)
+[    1.296993] fedora kernel: Inode-cache hash table entries: 1048576 (order: 11, 8388608 bytes, linear)
+[    1.297005] fedora kernel: software IO TLB: area num 16.
+[    1.297016] fedora kernel: Fallback order for Node 0: 0 
+[    1.297022] fedora kernel: Built 1 zonelists, mobility grouping on.  Total pages: 4055398
+[    1.297031] fedora kernel: Policy zone: Normal
+[    1.297039] fedora kernel: mem auto-init: stack:all(zero), heap alloc:on, heap free:off
+[    1.297050] fedora kernel: SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=16, Nodes=1
+[    1.297059] fedora kernel: ftrace: allocating 63430 entries in 248 pages
+[    1.297067] fedora kernel: ftrace: allocated 248 pages with 5 groups
+[    1.297073] fedora kernel: Dynamic Preempt: lazy
+[    1.297079] fedora kernel: rcu: Preemptible hierarchical RCU implementation.
+[    1.297090] fedora kernel: rcu:         RCU event tracing is enabled.
+[    1.297096] fedora kernel: rcu:         RCU restricting CPUs from NR_CPUS=8192 to nr_cpu_ids=16.
+[    1.297102] fedora kernel:         Trampoline variant of Tasks RCU enabled.
+[    1.297111] fedora kernel:         Rude variant of Tasks RCU enabled.
+[    1.297117] fedora kernel:         Tracing variant of Tasks RCU enabled.
+[    1.297123] fedora kernel: rcu: RCU calculated value of scheduler-enlistment delay is 100 jiffies.
+[    1.297134] fedora kernel: rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=16
+[    1.297145] fedora kernel: RCU Tasks: Setting shift to 4 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=16.
+[    1.297153] fedora kernel: RCU Tasks Rude: Setting shift to 4 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=16.
+[    1.297165] fedora kernel: RCU Tasks Trace: Setting shift to 4 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=16.
+[    1.297172] fedora kernel: NR_IRQS: 524544, nr_irqs: 1096, preallocated irqs: 16
+[    1.297178] fedora kernel: rcu: srcu_init: Setting srcu_struct sizes based on contention.
+[    1.297184] fedora kernel: kfence: initialized - using 2097152 bytes for 255 objects at 0x(____ptrval____)-0x(____ptrval____)
+[    1.297190] fedora kernel: Console: colour dummy device 80x25
+[    1.297198] fedora kernel: printk: legacy console [tty0] enabled
+[    1.297206] fedora kernel: ACPI: Core revision 20250807
+[    1.297212] fedora kernel: clocksource: hpet: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 133484873504 ns
+[    1.297218] fedora kernel: APIC: Switch to symmetric I/O mode setup
+[    1.297228] fedora kernel: ..TIMER: vector=0x30 apic1=0 pin1=2 apic2=-1 pin2=-1
+[    1.297239] fedora kernel: clocksource: tsc-early: mask: 0xffffffffffffffff max_cycles: 0x33e44fb235b, max_idle_ns: 440795341910 ns
+[    1.297245] fedora kernel: Calibrating delay loop (skipped), value calculated using timer frequency.. 7199.99 BogoMIPS (lpj=3599996)
+[    1.297254] fedora kernel: Zenbleed: please update your microcode for the most optimal fix
+[    1.297262] fedora kernel: RDSEED is not reliable on this platform; disabling.
+[    1.297272] fedora kernel: SVM disabled (by BIOS) in MSR_VM_CR
+[    1.297281] fedora kernel: x86/cpu: User Mode Instruction Prevention (UMIP) activated
+[    1.297289] fedora kernel: LVT offset 1 assigned for vector 0xf9
+[    1.297301] fedora kernel: LVT offset 2 assigned for vector 0xf4
+[    1.297307] fedora kernel: Last level iTLB entries: 4KB 1024, 2MB 1024, 4MB 512
+[    1.297313] fedora kernel: Last level dTLB entries: 4KB 2048, 2MB 2048, 4MB 1024, 1GB 0
+[    1.297322] fedora kernel: process: using mwait in idle threads
+[    1.297328] fedora kernel: mitigations: Enabled attack vectors: user_kernel, user_user, guest_host, guest_guest, SMT mitigations: auto
+[    1.297334] fedora kernel: Speculative Store Bypass: Mitigation: Speculative Store Bypass disabled via prctl
+[    1.297343] fedora kernel: Spectre V2 : Mitigation: Retpolines
+[    1.297349] fedora kernel: RETBleed: Mitigation: untrained return thunk
+[    1.297357] fedora kernel: Speculative Return Stack Overflow: Mitigation: Safe RET
+[    1.297365] fedora kernel: VMSCAPE: Mitigation: IBPB before exit to userspace
+[    1.297371] fedora kernel: Spectre V1 : Mitigation: usercopy/swapgs barriers and __user pointer sanitization
+[    1.297376] fedora kernel: Spectre V2 : Spectre v2 / SpectreRSB: Filling RSB on context switch and VMEXIT
+[    1.297383] fedora kernel: Spectre V2 : Enabling Speculation Barrier for firmware calls
+[    1.297393] fedora kernel: active return thunk: retbleed_return_thunk
+[    1.297399] fedora kernel: Spectre V2 : mitigation: Enabling conditional Indirect Branch Prediction Barrier
+[    1.297405] fedora kernel: active return thunk: srso_return_thunk
+[    1.297414] fedora kernel: x86/fpu: Supporting XSAVE feature 0x001: 'x87 floating point registers'
+[    1.297422] fedora kernel: x86/fpu: Supporting XSAVE feature 0x002: 'SSE registers'
+[    1.297430] fedora kernel: x86/fpu: Supporting XSAVE feature 0x004: 'AVX registers'
+[    1.297435] fedora kernel: x86/fpu: xstate_offset[2]:  576, xstate_sizes[2]:  256
+[    1.297441] fedora kernel: x86/fpu: Enabled xstate features 0x7, context size is 832 bytes, using 'compacted' format.
+[    1.297449] fedora kernel: Freeing SMP alternatives memory: 56K
+[    1.297455] fedora kernel: pid_max: default: 32768 minimum: 301
+[    1.297461] fedora kernel: Yama: becoming mindful.
+[    1.297470] fedora kernel: SELinux:  Initializing.
+[    1.297478] fedora kernel: LSM support for eBPF active
+[    1.297484] fedora kernel: landlock: Up and running.
+[    1.297492] fedora kernel: Mount-cache hash table entries: 32768 (order: 6, 262144 bytes, linear)
+[    1.297498] fedora kernel: Mountpoint-cache hash table entries: 32768 (order: 6, 262144 bytes, linear)
+[    1.297504] fedora kernel: smpboot: CPU0: AMD 4700S 8-Core Processor Desktop Kit (family: 0x17, model: 0x47, stepping: 0x0)
+[    1.297510] fedora kernel: Performance Events: Fam17h+ core perfctr, AMD PMU driver.
+[    1.297516] fedora kernel: ... version:                   0
+[    1.297522] fedora kernel: ... bit width:                 48
+[    1.297528] fedora kernel: ... generic counters:          6
+[    1.297533] fedora kernel: ... generic bitmap:            000000000000003f
+[    1.297539] fedora kernel: ... fixed-purpose counters:    0
+[    1.297544] fedora kernel: ... fixed-purpose bitmap:      0000000000000000
+[    1.297549] fedora kernel: ... value mask:                0000ffffffffffff
+[    1.297555] fedora kernel: ... max period:                00007fffffffffff
+[    1.297562] fedora kernel: ... global_ctrl mask:          000000000000003f
+[    1.297569] fedora kernel: signal: max sigframe size: 1776
+[    1.297575] fedora kernel: rcu: Hierarchical SRCU implementation.
+[    1.297580] fedora kernel: rcu:         Max phase no-delay instances is 400.
+[    1.297586] fedora kernel: Timer migration: 2 hierarchy levels; 8 children per group; 2 crossnode level
+[    1.297591] fedora kernel: NMI watchdog: Enabled. Permanently consumes one hw-PMU counter.
+[    1.297597] fedora kernel: smp: Bringing up secondary CPUs ...
+[    1.297604] fedora kernel: smpboot: x86: Booting SMP configuration:
+[    1.297612] fedora kernel: .... node  #0, CPUs:        #2  #4  #6  #8 #10 #12 #14
+[    1.297620] fedora kernel: RDSEED is not reliable on this platform; disabling.
+[    1.297627] fedora kernel: RDSEED is not reliable on this platform; disabling.
+[    1.297634] fedora kernel: RDSEED is not reliable on this platform; disabling.
+[    1.297639] fedora kernel: RDSEED is not reliable on this platform; disabling.
+[    1.297644] fedora kernel: RDSEED is not reliable on this platform; disabling.
+[    1.297649] fedora kernel: RDSEED is not reliable on this platform; disabling.
+[    1.297655] fedora kernel: RDSEED is not reliable on this platform; disabling.
+[    1.297660] fedora kernel:   #1  #3  #5  #7  #9 #11 #13 #15
+[    1.297667] fedora kernel: RDSEED is not reliable on this platform; disabling.
+[    1.297673] fedora kernel: VMSCAPE: SMT on, STIBP is required for full protection. See https://www.kernel.org/doc/html/latest/admin-guide/hw-vuln/vmscape.html for more details.
+[    1.297681] fedora kernel: RDSEED is not reliable on this platform; disabling.
+[    1.297686] fedora kernel: RDSEED is not reliable on this platform; disabling.
+[    1.297692] fedora kernel: RDSEED is not reliable on this platform; disabling.
+[    1.297697] fedora kernel: RDSEED is not reliable on this platform; disabling.
+[    1.297702] fedora kernel: RDSEED is not reliable on this platform; disabling.
+[    1.297707] fedora kernel: RDSEED is not reliable on this platform; disabling.
+[    1.297713] fedora kernel: RDSEED is not reliable on this platform; disabling.
+[    1.297718] fedora kernel: smp: Brought up 1 node, 16 CPUs
+[    1.297724] fedora kernel: smpboot: Total of 16 processors activated (115199.87 BogoMIPS)
+[    1.297730] fedora kernel: Memory: 15610572K/16221592K available (23756K kernel code, 4589K rwdata, 17844K rodata, 5204K init, 4736K bss, 592756K reserved, 0K cma-reserved)
+[    1.297738] fedora kernel: devtmpfs: initialized
+[    1.297744] fedora kernel: x86/mm: Memory block size: 128MB
+[    1.297750] fedora kernel: ACPI: PM: Registering ACPI NVS region [mem 0x04000000-0x04000fff] (4096 bytes)
+[    1.297758] fedora kernel: ACPI: PM: Registering ACPI NVS region [mem 0x7d83f000-0x7d91afff] (901120 bytes)
+[    1.297764] fedora kernel: clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 1911260446275000 ns
+[    1.297770] fedora kernel: posixtimers hash table entries: 8192 (order: 5, 131072 bytes, linear)
+[    1.297776] fedora kernel: futex hash table entries: 4096 (262144 bytes on 1 NUMA nodes, total 256 KiB, linear).
+[    1.297781] fedora kernel: PM: RTC time: 01:08:46, date: 2026-12-21
+[    1.297789] fedora kernel: NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    1.297796] fedora kernel: DMA: preallocated 2048 KiB GFP_KERNEL pool for atomic allocations
+[    1.297803] fedora kernel: DMA: preallocated 2048 KiB GFP_KERNEL|GFP_DMA pool for atomic allocations
+[    1.297809] fedora kernel: DMA: preallocated 2048 KiB GFP_KERNEL|GFP_DMA32 pool for atomic allocations
+[    1.297818] fedora kernel: audit: initializing netlink subsys (disabled)
+[    1.297824] fedora kernel: audit: type=2000 audit(1797815326.179:1): state=initialized audit_enabled=0 res=1
+[    1.297833] fedora kernel: thermal_sys: Registered thermal governor 'fair_share'
+[    1.297839] fedora kernel: thermal_sys: Registered thermal governor 'bang_bang'
+[    1.297844] fedora kernel: thermal_sys: Registered thermal governor 'step_wise'
+[    1.297850] fedora kernel: thermal_sys: Registered thermal governor 'user_space'
+[    1.297855] fedora kernel: cpuidle: using governor menu
+[    1.297861] fedora kernel: efi: Freeing EFI boot services memory: 24348K
+[    1.297871] fedora kernel: acpiphp: ACPI Hot Plug PCI Controller Driver version: 0.5
+[    1.297877] fedora kernel: PCI: ECAM [mem 0xe0000000-0xefffffff] (base 0xe0000000) for domain 0000 [bus 00-ff]
+[    1.297883] fedora kernel: PCI: Using configuration type 1 for base access
+[    1.297890] fedora kernel: kprobes: kprobe jump-optimization is enabled. All kprobes are optimized if possible.
+[    1.297896] fedora kernel: HugeTLB: registered 1.00 GiB page size, pre-allocated 0 pages
+[    1.297902] fedora kernel: HugeTLB: 16380 KiB vmemmap can be freed for a 1.00 GiB page
+[    1.297907] fedora kernel: HugeTLB: registered 2.00 MiB page size, pre-allocated 0 pages
+[    1.297912] fedora kernel: HugeTLB: 28 KiB vmemmap can be freed for a 2.00 MiB page
+[    1.297918] fedora kernel: raid6: skipped pq benchmark and selected avx2x4
+[    1.297924] fedora kernel: raid6: using avx2x2 recovery algorithm
+[    1.297930] fedora kernel: fbcon: Taking over console
+[    1.297938] fedora kernel: ACPI: Added _OSI(Module Device)
+[    1.297944] fedora kernel: ACPI: Added _OSI(Processor Device)
+[    1.297949] fedora kernel: ACPI: Added _OSI(Processor Aggregator Device)
+[    1.297956] fedora kernel: ACPI BIOS Error (bug): Could not resolve symbol [\_PR.C000], AE_NOT_FOUND (20250807/dswload2-162)
+[    1.297965] fedora kernel: ACPI Error: AE_NOT_FOUND, During name lookup/catalog (20250807/psobject-220)
+[    1.297971] fedora kernel: ACPI: Skipping parse of AML opcode: Scope (0x0010)
+[    1.297978] fedora kernel: ACPI BIOS Error (bug): Could not resolve symbol [\_PR.C001], AE_NOT_FOUND (20250807/dswload2-162)
+[    1.297984] fedora kernel: ACPI Error: AE_NOT_FOUND, During name lookup/catalog (20250807/psobject-220)
+[    1.297991] fedora kernel: ACPI: Skipping parse of AML opcode: Scope (0x0010)
+[    1.297998] fedora kernel: ACPI BIOS Error (bug): Could not resolve symbol [\_PR.C002], AE_NOT_FOUND (20250807/dswload2-162)
+[    1.298010] fedora kernel: ACPI Error: AE_NOT_FOUND, During name lookup/catalog (20250807/psobject-220)
+[    1.298018] fedora kernel: ACPI: Skipping parse of AML opcode: Scope (0x0010)
+[    1.298025] fedora kernel: ACPI BIOS Error (bug): Could not resolve symbol [\_PR.C003], AE_NOT_FOUND (20250807/dswload2-162)
+[    1.298031] fedora kernel: ACPI Error: AE_NOT_FOUND, During name lookup/catalog (20250807/psobject-220)
+[    1.298037] fedora kernel: ACPI: Skipping parse of AML opcode: Scope (0x0010)
+[    1.298044] fedora kernel: ACPI BIOS Error (bug): Could not resolve symbol [\_PR.C004], AE_NOT_FOUND (20250807/dswload2-162)
+[    1.298050] fedora kernel: ACPI Error: AE_NOT_FOUND, During name lookup/catalog (20250807/psobject-220)
+[    1.298055] fedora kernel: ACPI: Skipping parse of AML opcode: Scope (0x0010)
+[    1.298065] fedora kernel: ACPI BIOS Error (bug): Could not resolve symbol [\_PR.C005], AE_NOT_FOUND (20250807/dswload2-162)
+[    1.298076] fedora kernel: ACPI Error: AE_NOT_FOUND, During name lookup/catalog (20250807/psobject-220)
+[    1.298082] fedora kernel: ACPI: Skipping parse of AML opcode: Scope (0x0010)
+[    1.298088] fedora kernel: ACPI BIOS Error (bug): Could not resolve symbol [\_PR.C006], AE_NOT_FOUND (20250807/dswload2-162)
+[    1.298095] fedora kernel: ACPI Error: AE_NOT_FOUND, During name lookup/catalog (20250807/psobject-220)
+[    1.298103] fedora kernel: ACPI: Skipping parse of AML opcode: Scope (0x0010)
+[    1.298109] fedora kernel: ACPI BIOS Error (bug): Could not resolve symbol [\_PR.C007], AE_NOT_FOUND (20250807/dswload2-162)
+[    1.298115] fedora kernel: ACPI Error: AE_NOT_FOUND, During name lookup/catalog (20250807/psobject-220)
+[    1.298121] fedora kernel: ACPI: Skipping parse of AML opcode: Scope (0x0010)
+[    1.298127] fedora kernel: ACPI BIOS Error (bug): Could not resolve symbol [\_PR.C008], AE_NOT_FOUND (20250807/dswload2-162)
+[    1.298135] fedora kernel: ACPI Error: AE_NOT_FOUND, During name lookup/catalog (20250807/psobject-220)
+[    1.298141] fedora kernel: ACPI: Skipping parse of AML opcode: Scope (0x0010)
+[    1.298147] fedora kernel: ACPI BIOS Error (bug): Could not resolve symbol [\_PR.C009], AE_NOT_FOUND (20250807/dswload2-162)
+[    1.298153] fedora kernel: ACPI Error: AE_NOT_FOUND, During name lookup/catalog (20250807/psobject-220)
+[    1.298159] fedora kernel: ACPI: Skipping parse of AML opcode: Scope (0x0010)
+[    1.298165] fedora kernel: ACPI BIOS Error (bug): Could not resolve symbol [\_PR.C00A], AE_NOT_FOUND (20250807/dswload2-162)
+[    1.298173] fedora kernel: ACPI Error: AE_NOT_FOUND, During name lookup/catalog (20250807/psobject-220)
+[    1.298179] fedora kernel: ACPI: Skipping parse of AML opcode: Scope (0x0010)
+[    1.298185] fedora kernel: ACPI BIOS Error (bug): Could not resolve symbol [\_PR.C00B], AE_NOT_FOUND (20250807/dswload2-162)
+[    1.298192] fedora kernel: ACPI Error: AE_NOT_FOUND, During name lookup/catalog (20250807/psobject-220)
+[    1.298199] fedora kernel: ACPI: Skipping parse of AML opcode: Scope (0x0010)
+[    1.298205] fedora kernel: ACPI BIOS Error (bug): Could not resolve symbol [\_PR.C00C], AE_NOT_FOUND (20250807/dswload2-162)
+[    1.298211] fedora kernel: ACPI Error: AE_NOT_FOUND, During name lookup/catalog (20250807/psobject-220)
+[    1.298217] fedora kernel: ACPI: Skipping parse of AML opcode: Scope (0x0010)
+[    1.298223] fedora kernel: ACPI BIOS Error (bug): Could not resolve symbol [\_PR.C00D], AE_NOT_FOUND (20250807/dswload2-162)
+[    1.298229] fedora kernel: ACPI Error: AE_NOT_FOUND, During name lookup/catalog (20250807/psobject-220)
+[    1.298238] fedora kernel: ACPI: Skipping parse of AML opcode: Scope (0x0010)
+[    1.298244] fedora kernel: ACPI BIOS Error (bug): Could not resolve symbol [\_PR.C00E], AE_NOT_FOUND (20250807/dswload2-162)
+[    1.298250] fedora kernel: ACPI Error: AE_NOT_FOUND, During name lookup/catalog (20250807/psobject-220)
+[    1.298256] fedora kernel: ACPI: Skipping parse of AML opcode: Scope (0x0010)
+[    1.298264] fedora kernel: ACPI BIOS Error (bug): Could not resolve symbol [\_PR.C00F], AE_NOT_FOUND (20250807/dswload2-162)
+[    1.298270] fedora kernel: ACPI Error: AE_NOT_FOUND, During name lookup/catalog (20250807/psobject-220)
+[    1.298276] fedora kernel: ACPI: Skipping parse of AML opcode: Scope (0x0010)
+[    1.298282] fedora kernel: ACPI: 4 ACPI AML tables successfully acquired and loaded
+[    1.298288] fedora kernel: ACPI: Interpreter enabled
+[    1.298294] fedora kernel: ACPI: PM: (supports S0 S3 S4 S5)
+[    1.298300] fedora kernel: ACPI: Using IOAPIC for interrupt routing
+[    1.298306] fedora kernel: PCI: Using host bridge windows from ACPI; if necessary, use "pci=nocrs" and report a bug
+[    1.298312] fedora kernel: PCI: Using E820 reservations for host bridge windows
+[    1.298320] fedora kernel: ACPI: Enabled 8 GPEs in block 00 to 1F
+[    1.298326] fedora kernel: ACPI: PCI Root Bridge [PCI0] (domain 0000 [bus 00-ff])
+[    1.298577] fedora kernel: acpi PNP0A08:00: _OSC: OS supports [ExtendedConfig ASPM ClockPM Segments MSI EDR HPX-Type3]
+[    1.298736] fedora kernel: acpi PNP0A08:00: _OSC: platform does not support [SHPCHotplug LTR DPC]
+[    1.298882] fedora kernel: acpi PNP0A08:00: _OSC: OS now controls [PCIeHotplug PME AER PCIeCapability]
+[    1.298891] fedora kernel: PCI host bridge to bus 0000:00
+[    1.299047] fedora kernel: pci_bus 0000:00: root bus resource [io  0x0000-0x03af window]
+[    1.299179] fedora kernel: pci_bus 0000:00: root bus resource [io  0x03e0-0x0cf7 window]
+[    1.299306] fedora kernel: pci_bus 0000:00: root bus resource [io  0x03b0-0x03df window]
+[    1.299442] fedora kernel: pci_bus 0000:00: root bus resource [io  0x0d00-0xffff window]
+[    1.299568] fedora kernel: pci_bus 0000:00: root bus resource [mem 0x000a0000-0x000dffff window]
+[    1.299701] fedora kernel: pci_bus 0000:00: root bus resource [mem 0x80000000-0xfebfffff window]
+[    1.299827] fedora kernel: pci_bus 0000:00: root bus resource [mem 0xfee00000-0xffffffff window]
+[    1.299952] fedora kernel: pci_bus 0000:00: root bus resource [bus 00-ff]
+[    1.300135] fedora kernel: pci 0000:00:00.0: [1022:13e0] type 00 class 0x060000 conventional PCI endpoint
+[    1.300295] fedora kernel: pci 0000:00:01.0: [1022:13e2] type 00 class 0x060000 conventional PCI endpoint
+[    1.300444] fedora kernel: pci 0000:00:08.0: [1022:13e2] type 00 class 0x060000 conventional PCI endpoint
+[    1.300597] fedora kernel: pci 0000:00:08.1: [1022:13e5] type 01 class 0x060400 PCIe Root Port
+[    1.300740] fedora kernel: pci 0000:00:08.1: PCI bridge to [bus 01]
+[    1.300881] fedora kernel: pci 0000:00:08.1:   bridge window [io  0xe000-0xefff]
+[    1.301028] fedora kernel: pci 0000:00:08.1:   bridge window [mem 0xfd100000-0xfd4fffff]
+[    1.301169] fedora kernel: pci 0000:00:08.1:   bridge window [mem 0xb0000000-0xc01fffff 64bit pref]
+[    1.301306] fedora kernel: pci 0000:00:08.1: enabling Extended Tags
+[    1.301442] fedora kernel: pci 0000:00:08.1: PME# supported from D0 D3hot D3cold
+[    1.301589] fedora kernel: pci 0000:00:10.0: [1022:7814] type 00 class 0x0c0330 PCIe Root Complex Integrated Endpoint
+[    1.301735] fedora kernel: pci 0000:00:10.0: BAR 0 [mem 0xfd506000-0xfd507fff 64bit]
+[    1.301872] fedora kernel: pci 0000:00:10.0: PME# supported from D0 D3hot D3cold
+[    1.302024] fedora kernel: pci 0000:00:10.1: [1022:7814] type 00 class 0x0c0330 PCIe Root Complex Integrated Endpoint
+[    1.302163] fedora kernel: pci 0000:00:10.1: BAR 0 [mem 0xfd504000-0xfd505fff 64bit]
+[    1.302300] fedora kernel: pci 0000:00:10.1: PME# supported from D0 D3hot D3cold
+[    1.302448] fedora kernel: pci 0000:00:11.0: [1022:7801] type 00 class 0x010601 conventional PCI endpoint
+[    1.302592] fedora kernel: pci 0000:00:11.0: BAR 0 [io  0xf040-0xf047]
+[    1.302728] fedora kernel: pci 0000:00:11.0: BAR 1 [io  0xf030-0xf033]
+[    1.302867] fedora kernel: pci 0000:00:11.0: BAR 2 [io  0xf020-0xf027]
+[    1.303007] fedora kernel: pci 0000:00:11.0: BAR 3 [io  0xf010-0xf013]
+[    1.303145] fedora kernel: pci 0000:00:11.0: BAR 4 [io  0xf000-0xf00f]
+[    1.303286] fedora kernel: pci 0000:00:11.0: BAR 5 [mem 0xfd50e000-0xfd50e7ff]
+[    1.303435] fedora kernel: pci 0000:00:12.0: [1022:7807] type 00 class 0x0c0310 conventional PCI endpoint
+[    1.303572] fedora kernel: pci 0000:00:12.0: BAR 0 [mem 0xfd50d000-0xfd50dfff]
+[    1.303734] fedora kernel: pci 0000:00:12.2: [1022:7808] type 00 class 0x0c0320 conventional PCI endpoint
+[    1.303875] fedora kernel: pci 0000:00:12.2: BAR 0 [mem 0xfd50c000-0xfd50c0ff]
+[    1.304020] fedora kernel: pci 0000:00:12.2: supports D1 D2
+[    1.304158] fedora kernel: pci 0000:00:12.2: PME# supported from D0 D1 D2 D3hot D3cold
+[    1.304305] fedora kernel: pci 0000:00:13.0: [1022:7807] type 00 class 0x0c0310 conventional PCI endpoint
+[    1.304443] fedora kernel: pci 0000:00:13.0: BAR 0 [mem 0xfd50b000-0xfd50bfff]
+[    1.304590] fedora kernel: pci 0000:00:13.2: [1022:7808] type 00 class 0x0c0320 conventional PCI endpoint
+[    1.304731] fedora kernel: pci 0000:00:13.2: BAR 0 [mem 0xfd50a000-0xfd50a0ff]
+[    1.304867] fedora kernel: pci 0000:00:13.2: supports D1 D2
+[    1.305009] fedora kernel: pci 0000:00:13.2: PME# supported from D0 D1 D2 D3hot D3cold
+[    1.305157] fedora kernel: pci 0000:00:14.0: [1022:780b] type 00 class 0x0c0500 conventional PCI endpoint
+[    1.305302] fedora kernel: pci 0000:00:14.2: [1022:780d] type 00 class 0x040300 conventional PCI endpoint
+[    1.305438] fedora kernel: pci 0000:00:14.2: BAR 0 [mem 0xfd500000-0xfd503fff 64bit]
+[    1.305573] fedora kernel: pci 0000:00:14.2: PME# supported from D0 D3hot D3cold
+[    1.305723] fedora kernel: pci 0000:00:14.3: [1022:780e] type 00 class 0x060100 conventional PCI endpoint
+[    1.305874] fedora kernel: pci 0000:00:14.4: [1022:780f] type 01 class 0x060401 conventional PCI bridge
+[    1.306016] fedora kernel: pci 0000:00:14.4: PCI bridge to [bus 02] (subtractive decode)
+[    1.306166] fedora kernel: pci 0000:00:14.5: [1022:7809] type 00 class 0x0c0310 conventional PCI endpoint
+[    1.306307] fedora kernel: pci 0000:00:14.5: BAR 0 [mem 0xfd509000-0xfd509fff]
+[    1.306452] fedora kernel: pci 0000:00:14.7: [1022:7806] type 00 class 0x080501 conventional PCI endpoint
+[    1.306599] fedora kernel: pci 0000:00:14.7: BAR 0 [mem 0xfd508000-0xfd5080ff 64bit]
+[    1.306748] fedora kernel: pci 0000:00:15.0: [1022:43a0] type 01 class 0x060400 PCIe Root Port
+[    1.306886] fedora kernel: pci 0000:00:15.0: PCI bridge to [bus 03]
+[    1.307027] fedora kernel: pci 0000:00:15.0:   bridge window [io  0xd000-0xdfff]
+[    1.307171] fedora kernel: pci 0000:00:15.0:   bridge window [mem 0xfc000000-0xfd0fffff]
+[    1.307309] fedora kernel: pci 0000:00:15.0:   bridge window [mem 0xc8000000-0xd1ffffff 64bit pref]
+[    1.307451] fedora kernel: pci 0000:00:15.0: enabling Extended Tags
+[    1.307591] fedora kernel: pci 0000:00:15.0: supports D1 D2
+[    1.307727] fedora kernel: pci 0000:00:15.0: PME# supported from D0 D3hot D3cold
+[    1.307873] fedora kernel: pci 0000:00:18.0: [1022:13f0] type 00 class 0x060000 conventional PCI endpoint
+[    1.308024] fedora kernel: pci 0000:00:18.1: [1022:13f1] type 00 class 0x060000 conventional PCI endpoint
+[    1.308173] fedora kernel: pci 0000:00:18.2: [1022:13f2] type 00 class 0x060000 conventional PCI endpoint
+[    1.308324] fedora kernel: pci 0000:00:18.3: [1022:13f3] type 00 class 0x060000 conventional PCI endpoint
+[    1.308478] fedora kernel: pci 0000:00:18.4: [1022:13f4] type 00 class 0x060000 conventional PCI endpoint
+[    1.308625] fedora kernel: pci 0000:00:18.5: [1022:13f5] type 00 class 0x060000 conventional PCI endpoint
+[    1.308774] fedora kernel: pci 0000:00:18.6: [1022:13f6] type 00 class 0x060000 conventional PCI endpoint
+[    1.308924] fedora kernel: pci 0000:00:18.7: [1022:13f7] type 00 class 0x060000 conventional PCI endpoint
+[    1.309083] fedora kernel: pci 0000:01:00.0: [1002:13fd] type 00 class 0x030000 PCIe Legacy Endpoint
+[    1.309241] fedora kernel: pci 0000:01:00.0: BAR 0 [mem 0xb0000000-0xbfffffff 64bit pref]
+[    1.309395] fedora kernel: pci 0000:01:00.0: BAR 2 [mem 0xc0000000-0xc01fffff 64bit pref]
+[    1.309549] fedora kernel: pci 0000:01:00.0: BAR 4 [io  0xe000-0xe0ff]
+[    1.309696] fedora kernel: pci 0000:01:00.0: BAR 5 [mem 0xfd400000-0xfd47ffff]
+[    1.309842] fedora kernel: pci 0000:01:00.0: enabling Extended Tags
+[    1.309984] fedora kernel: pci 0000:01:00.0: PME# supported from D1 D2 D3hot D3cold
+[    1.310147] fedora kernel: pci 0000:01:00.2: [1022:13ec] type 00 class 0x108000 PCIe Endpoint
+[    1.310291] fedora kernel: pci 0000:01:00.2: BAR 2 [mem 0xfd300000-0xfd3fffff]
+[    1.310432] fedora kernel: pci 0000:01:00.2: BAR 5 [mem 0xfd480000-0xfd481fff]
+[    1.310572] fedora kernel: pci 0000:01:00.2: enabling Extended Tags
+[    1.310730] fedora kernel: pci 0000:01:00.4: [1022:13ee] type 00 class 0x0c0330 PCIe Endpoint
+[    1.310878] fedora kernel: pci 0000:01:00.4: BAR 0 [mem 0xfd200000-0xfd2fffff 64bit]
+[    1.311042] fedora kernel: pci 0000:01:00.4: enabling Extended Tags
+[    1.311192] fedora kernel: pci 0000:01:00.4: PME# supported from D0 D3hot D3cold
+[    1.311347] fedora kernel: pci 0000:01:00.5: [1022:13ed] type 00 class 0x0c0330 PCIe Endpoint
+[    1.311492] fedora kernel: pci 0000:01:00.5: BAR 0 [mem 0xfd100000-0xfd1fffff 64bit]
+[    1.311635] fedora kernel: pci 0000:01:00.5: enabling Extended Tags
+[    1.311782] fedora kernel: pci 0000:01:00.5: PME# supported from D0 D3hot D3cold
+[    1.311918] fedora kernel: pci 0000:00:08.1: PCI bridge to [bus 01]
+[    1.312073] fedora kernel: pci_bus 0000:02: extended config space not accessible
+[    1.312216] fedora kernel: pci 0000:00:14.4: PCI bridge to [bus 02] (subtractive decode)
+[    1.312358] fedora kernel: pci 0000:00:14.4:   bridge window [io  0x0000-0x03af window] (subtractive decode)
+[    1.312495] fedora kernel: pci 0000:00:14.4:   bridge window [io  0x03e0-0x0cf7 window] (subtractive decode)
+[    1.312631] fedora kernel: pci 0000:00:14.4:   bridge window [io  0x03b0-0x03df window] (subtractive decode)
+[    1.312767] fedora kernel: pci 0000:00:14.4:   bridge window [io  0x0d00-0xffff window] (subtractive decode)
+[    1.312902] fedora kernel: pci 0000:00:14.4:   bridge window [mem 0x000a0000-0x000dffff window] (subtractive decode)
+[    1.313042] fedora kernel: pci 0000:00:14.4:   bridge window [mem 0x80000000-0xfebfffff window] (subtractive decode)
+[    1.313182] fedora kernel: pci 0000:00:14.4:   bridge window [mem 0xfee00000-0xffffffff window] (subtractive decode)
+[    1.313337] fedora kernel: pci 0000:03:00.0: [10de:128b] type 00 class 0x030000 PCIe Legacy Endpoint
+[    1.313481] fedora kernel: pci 0000:03:00.0: BAR 0 [mem 0xfc000000-0xfcffffff]
+[    1.313622] fedora kernel: pci 0000:03:00.0: BAR 1 [mem 0xc8000000-0xcfffffff 64bit pref]
+[    1.313764] fedora kernel: pci 0000:03:00.0: BAR 3 [mem 0xd0000000-0xd1ffffff 64bit pref]
+[    1.313905] fedora kernel: pci 0000:03:00.0: BAR 5 [io  0xd000-0xd07f]
+[    1.314052] fedora kernel: pci 0000:03:00.0: ROM [mem 0xfd000000-0xfd07ffff pref]
+[    1.314199] fedora kernel: pci 0000:03:00.0: enabling Extended Tags
+[    1.314345] fedora kernel: pci 0000:03:00.0: 16.000 Gb/s available PCIe bandwidth, limited by 5.0 GT/s PCIe x4 link at 0000:00:15.0 (capable of 32.000 Gb/s with 5.0 GT/s PCIe x8 link)
+[    1.314502] fedora kernel: pci 0000:03:00.1: [10de:0e0f] type 00 class 0x040300 PCIe Endpoint
+[    1.314645] fedora kernel: pci 0000:03:00.1: BAR 0 [mem 0xfd080000-0xfd083fff]
+[    1.314786] fedora kernel: pci 0000:03:00.1: enabling Extended Tags
+[    1.314929] fedora kernel: pci 0000:00:15.0: PCI bridge to [bus 03]
+[    1.314941] fedora kernel: ACPI: PCI: Interrupt link LNKA configured for IRQ 0
+[    1.314948] fedora kernel: ACPI: PCI: Interrupt link LNKB configured for IRQ 0
+[    1.314956] fedora kernel: ACPI: PCI: Interrupt link LNKC configured for IRQ 0
+[    1.314962] fedora kernel: ACPI: PCI: Interrupt link LNKD configured for IRQ 0
+[    1.314969] fedora kernel: ACPI: PCI: Interrupt link LNKE configured for IRQ 0
+[    1.314975] fedora kernel: ACPI: PCI: Interrupt link LNKF configured for IRQ 0
+[    1.314981] fedora kernel: ACPI: PCI: Interrupt link LNKG configured for IRQ 0
+[    1.314988] fedora kernel: ACPI: PCI: Interrupt link LNKH configured for IRQ 0
+[    1.314994] fedora kernel: iommu: Default domain type: Translated
+[    1.315008] fedora kernel: iommu: DMA domain TLB invalidation policy: lazy mode
+[    1.315014] fedora kernel: SCSI subsystem initialized
+[    1.315022] fedora kernel: libata version 3.00 loaded.
+[    1.315029] fedora kernel: ACPI: bus type USB registered
+[    1.315035] fedora kernel: usbcore: registered new interface driver usbfs
+[    1.315040] fedora kernel: usbcore: registered new interface driver hub
+[    1.315046] fedora kernel: usbcore: registered new device driver usb
+[    1.315051] fedora kernel: pps_core: LinuxPPS API ver. 1 registered
+[    1.315058] fedora kernel: pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+[    1.315064] fedora kernel: PTP clock support registered
+[    1.315070] fedora kernel: EDAC MC: Ver: 3.0.0
+[    1.315077] fedora kernel: efivars: Registered efivars operations
+[    1.315082] fedora kernel: NetLabel: Initializing
+[    1.315090] fedora kernel: NetLabel:  domain hash size = 128
+[    1.315097] fedora kernel: NetLabel:  protocols = UNLABELED CIPSOv4 CALIPSO
+[    1.315103] fedora kernel: NetLabel:  unlabeled traffic allowed by default
+[    1.315109] fedora kernel: mctp: management component transport protocol core
+[    1.315116] fedora kernel: NET: Registered PF_MCTP protocol family
+[    1.315122] fedora kernel: PCI: Using ACPI for IRQ routing
+[    1.315128] fedora kernel: PCI: pci_cache_line_size set to 64 bytes
+[    1.315134] fedora kernel: e820: reserve RAM buffer [mem 0x09e02000-0x0bffffff]
+[    1.315140] fedora kernel: e820: reserve RAM buffer [mem 0x7a0a6000-0x7bffffff]
+[    1.315148] fedora kernel: e820: reserve RAM buffer [mem 0x7c86f000-0x7fffffff]
+[    1.315154] fedora kernel: e820: reserve RAM buffer [mem 0x7d6f0000-0x7fffffff]
+[    1.315160] fedora kernel: e820: reserve RAM buffer [mem 0x7f000000-0x7fffffff]
+[    1.315306] fedora kernel: pci 0000:01:00.0: vgaarb: bridge control possible
+[    1.315448] fedora kernel: pci 0000:01:00.0: vgaarb: VGA device added: decodes=io+mem,owns=none,locks=none
+[    1.315591] fedora kernel: pci 0000:03:00.0: vgaarb: setting as boot VGA device
+[    1.315732] fedora kernel: pci 0000:03:00.0: vgaarb: bridge control possible
+[    1.315872] fedora kernel: pci 0000:03:00.0: vgaarb: VGA device added: decodes=io+mem,owns=none,locks=none
+[    1.315880] fedora kernel: vgaarb: loaded
+[    1.315886] fedora kernel: hpet0: at MMIO 0xfed00000, IRQs 2, 8, 0
+[    1.315893] fedora kernel: hpet0: 3 comparators, 32-bit 14.318180 MHz counter
+[    1.315901] fedora kernel: clocksource: Switched to clocksource tsc-early
+[    1.315908] fedora kernel: VFS: Disk quotas dquot_6.6.0
+[    1.315914] fedora kernel: VFS: Dquot-cache hash table entries: 512 (order 0, 4096 bytes)
+[    1.315920] fedora kernel: pnp: PnP ACPI init
+[    1.316079] fedora kernel: system 00:00: [mem 0xe0000000-0xefffffff] has been reserved
+[    1.316220] fedora kernel: system 00:02: [mem 0x68000000-0x7fffffff] could not be reserved
+[    1.316359] fedora kernel: system 00:04: [io  0x04d0-0x04d1] has been reserved
+[    1.316492] fedora kernel: system 00:04: [io  0x040b] has been reserved
+[    1.316620] fedora kernel: system 00:04: [io  0x04d6] has been reserved
+[    1.316748] fedora kernel: system 00:04: [io  0x0c00-0x0c01] has been reserved
+[    1.316875] fedora kernel: system 00:04: [io  0x0c14] has been reserved
+[    1.317007] fedora kernel: system 00:04: [io  0x0c50-0x0c51] has been reserved
+[    1.317138] fedora kernel: system 00:04: [io  0x0c52] has been reserved
+[    1.317271] fedora kernel: system 00:04: [io  0x0c6c] has been reserved
+[    1.317404] fedora kernel: system 00:04: [io  0x0c6f] has been reserved
+[    1.317542] fedora kernel: system 00:04: [io  0x0cd0-0x0cd1] has been reserved
+[    1.317669] fedora kernel: system 00:04: [io  0x0cd2-0x0cd3] has been reserved
+[    1.317797] fedora kernel: system 00:04: [io  0x0cd4-0x0cd5] has been reserved
+[    1.317925] fedora kernel: system 00:04: [io  0x0cd6-0x0cd7] has been reserved
+[    1.318058] fedora kernel: system 00:04: [io  0x0cd8-0x0cdf] has been reserved
+[    1.318187] fedora kernel: system 00:04: [io  0x0400-0x049f] could not be reserved
+[    1.318314] fedora kernel: system 00:04: [io  0x0b00-0x0b0f] has been reserved
+[    1.318442] fedora kernel: system 00:04: [io  0x0b20-0x0b3f] has been reserved
+[    1.318572] fedora kernel: system 00:04: [io  0x0900-0x090f] has been reserved
+[    1.318700] fedora kernel: system 00:04: [io  0x0910-0x091f] has been reserved
+[    1.318830] fedora kernel: system 00:04: [io  0xfe00-0xfefe] has been reserved
+[    1.318965] fedora kernel: system 00:04: [mem 0xfec00000-0xfec00fff] could not be reserved
+[    1.319098] fedora kernel: system 00:04: [mem 0xfee00000-0xfee00fff] has been reserved
+[    1.319230] fedora kernel: system 00:04: [mem 0xfed80000-0xfed8ffff] has been reserved
+[    1.319363] fedora kernel: system 00:04: [mem 0xfed61000-0xfed70fff] has been reserved
+[    1.319491] fedora kernel: system 00:04: [mem 0xfec10000-0xfec10fff] has been reserved
+[    1.319623] fedora kernel: system 00:04: [mem 0xff000000-0xffffffff] has been reserved
+[    1.319763] fedora kernel: system 00:05: [io  0x0a00-0x0a1f] has been reserved
+[    1.319892] fedora kernel: system 00:05: [io  0x0a20-0x0a2f] has been reserved
+[    1.320059] fedora kernel: system 00:05: [io  0x0a30-0x0a3f] has been reserved
+[    1.320069] fedora kernel: pnp: PnP ACPI: found 6 devices
+[    1.320075] fedora kernel: clocksource: acpi_pm: mask: 0xffffff max_cycles: 0xffffff, max_idle_ns: 2085701024 ns
+[    1.320082] fedora kernel: NET: Registered PF_INET protocol family
+[    1.320088] fedora kernel: IP idents hash table entries: 262144 (order: 9, 2097152 bytes, linear)
+[    1.320098] fedora kernel: tcp_listen_portaddr_hash hash table entries: 8192 (order: 5, 131072 bytes, linear)
+[    1.320104] fedora kernel: Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    1.320110] fedora kernel: TCP established hash table entries: 131072 (order: 8, 1048576 bytes, linear)
+[    1.320117] fedora kernel: TCP bind hash table entries: 65536 (order: 9, 2097152 bytes, linear)
+[    1.320123] fedora kernel: TCP: Hash tables configured (established 131072 bind 65536)
+[    1.320130] fedora kernel: MPTCP token hash table entries: 16384 (order: 7, 393216 bytes, linear)
+[    1.320136] fedora kernel: UDP hash table entries: 8192 (order: 7, 524288 bytes, linear)
+[    1.320142] fedora kernel: UDP-Lite hash table entries: 8192 (order: 7, 524288 bytes, linear)
+[    1.320150] fedora kernel: NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    1.320156] fedora kernel: NET: Registered PF_XDP protocol family
+[    1.320296] fedora kernel: pci 0000:00:08.1: PCI bridge to [bus 01]
+[    1.320433] fedora kernel: pci 0000:00:08.1:   bridge window [io  0xe000-0xefff]
+[    1.320569] fedora kernel: pci 0000:00:08.1:   bridge window [mem 0xfd100000-0xfd4fffff]
+[    1.320705] fedora kernel: pci 0000:00:08.1:   bridge window [mem 0xb0000000-0xc01fffff 64bit pref]
+[    1.320839] fedora kernel: pci 0000:00:14.4: PCI bridge to [bus 02]
+[    1.320975] fedora kernel: pci 0000:00:15.0: PCI bridge to [bus 03]
+[    1.321117] fedora kernel: pci 0000:00:15.0:   bridge window [io  0xd000-0xdfff]
+[    1.321254] fedora kernel: pci 0000:00:15.0:   bridge window [mem 0xfc000000-0xfd0fffff]
+[    1.321391] fedora kernel: pci 0000:00:15.0:   bridge window [mem 0xc8000000-0xd1ffffff 64bit pref]
+[    1.321524] fedora kernel: pci_bus 0000:00: resource 4 [io  0x0000-0x03af window]
+[    1.321650] fedora kernel: pci_bus 0000:00: resource 5 [io  0x03e0-0x0cf7 window]
+[    1.321782] fedora kernel: pci_bus 0000:00: resource 6 [io  0x03b0-0x03df window]
+[    1.321913] fedora kernel: pci_bus 0000:00: resource 7 [io  0x0d00-0xffff window]
+[    1.322052] fedora kernel: pci_bus 0000:00: resource 8 [mem 0x000a0000-0x000dffff window]
+[    1.322184] fedora kernel: pci_bus 0000:00: resource 9 [mem 0x80000000-0xfebfffff window]
+[    1.322317] fedora kernel: pci_bus 0000:00: resource 10 [mem 0xfee00000-0xffffffff window]
+[    1.322471] fedora kernel: pci_bus 0000:01: resource 0 [io  0xe000-0xefff]
+[    1.322619] fedora kernel: pci_bus 0000:01: resource 1 [mem 0xfd100000-0xfd4fffff]
+[    1.322759] fedora kernel: pci_bus 0000:01: resource 2 [mem 0xb0000000-0xc01fffff 64bit pref]
+[    1.322901] fedora kernel: pci_bus 0000:02: resource 4 [io  0x0000-0x03af window]
+[    1.323047] fedora kernel: pci_bus 0000:02: resource 5 [io  0x03e0-0x0cf7 window]
+[    1.323185] fedora kernel: pci_bus 0000:02: resource 6 [io  0x03b0-0x03df window]
+[    1.323323] fedora kernel: pci_bus 0000:02: resource 7 [io  0x0d00-0xffff window]
+[    1.323460] fedora kernel: pci_bus 0000:02: resource 8 [mem 0x000a0000-0x000dffff window]
+[    1.323603] fedora kernel: pci_bus 0000:02: resource 9 [mem 0x80000000-0xfebfffff window]
+[    1.323742] fedora kernel: pci_bus 0000:02: resource 10 [mem 0xfee00000-0xffffffff window]
+[    1.323892] fedora kernel: pci_bus 0000:03: resource 0 [io  0xd000-0xdfff]
+[    1.324038] fedora kernel: pci_bus 0000:03: resource 1 [mem 0xfc000000-0xfd0fffff]
+[    1.324173] fedora kernel: pci_bus 0000:03: resource 2 [mem 0xc8000000-0xd1ffffff 64bit pref]
+[    1.324311] fedora kernel: pci 0000:00:12.2: PME# does not work under D3, disabling it
+[    1.324449] fedora kernel: pci 0000:00:13.2: PME# does not work under D3, disabling it
+[    1.324592] fedora kernel: pci 0000:03:00.1: extending delay after power-on from D3hot to 20 msec
+[    1.324739] fedora kernel: pci 0000:03:00.1: D0 power state depends on 0000:03:00.0
+[    1.324747] fedora kernel: PCI: CLS 64 bytes, default 64
+[    1.324754] fedora kernel: PCI-DMA: Using software bounce buffering for IO (SWIOTLB)
+[    1.324760] fedora kernel: software IO TLB: mapped [mem 0x0000000074a8d000-0x0000000078a8d000] (64MB)
+[    1.324767] fedora kernel: LVT offset 0 assigned for vector 0x400
+[    1.324773] fedora kernel: Trying to unpack rootfs image as initramfs...
+[    1.324782] fedora kernel: perf: AMD IBS detected (0x000003ff)
+[    1.324788] fedora kernel: amd_uncore: 4 amd_df counters detected
+[    1.324797] fedora kernel: amd_uncore: 6 amd_l3 counters detected
+[    1.324803] fedora kernel: Initialise system trusted keyrings
+[    1.324810] fedora kernel: Key type blacklist registered
+[    1.324816] fedora kernel: workingset: timestamp_bits=36 max_order=22 bucket_order=0
+[    1.324822] fedora kernel: integrity: Platform Keyring initialized
+[    1.324829] fedora kernel: integrity: Machine keyring initialized
+[    1.324835] fedora kernel: cryptd: max_cpu_qlen set to 1000
+[    1.324843] fedora kernel: NET: Registered PF_ALG protocol family
+[    1.324849] fedora kernel: xor: automatically using best checksumming function   avx       
+[    1.324855] fedora kernel: Key type asymmetric registered
+[    1.324862] fedora kernel: Asymmetric key parser 'x509' registered
+[    1.324868] fedora kernel: Block layer SCSI generic (bsg) driver version 0.4 loaded (major 244)
+[    1.324874] fedora kernel: io scheduler mq-deadline registered
+[    1.324880] fedora kernel: io scheduler kyber registered
+[    1.324886] fedora kernel: io scheduler bfq registered
+[    1.324892] fedora kernel: atomic64_test: passed for x86-64 platform with CX8 and with SSE
+[    1.325037] fedora kernel: pcieport 0000:00:08.1: PME: Signaling with IRQ 25
+[    1.325174] fedora kernel: pcieport 0000:00:15.0: PME: Signaling with IRQ 26
+[    1.325184] fedora kernel: input: Power Button as /devices/LNXSYSTM:00/LNXSYBUS:00/PNP0C0C:00/input/input0
+[    1.325190] fedora kernel: ACPI: button: Power Button [PWRB]
+[    1.325196] fedora kernel: input: Power Button as /devices/LNXSYSTM:00/LNXPWRBN:00/input/input1
+[    1.325203] fedora kernel: ACPI: button: Power Button [PWRF]
+[    1.325209] fedora kernel: Could not retrieve perf counters (-19)
+[    1.325216] fedora kernel: Serial: 8250/16550 driver, 32 ports, IRQ sharing enabled
+[    1.325225] fedora kernel: serial8250: ttyS0 at I/O 0x3f8 (irq = 4, base_baud = 115200) is a 16550A
+[    1.325231] fedora kernel: Non-volatile memory driver v1.3
+[    1.325237] fedora kernel: Linux agpgart interface v0.103
+[    1.325243] fedora kernel: ACPI: bus type drm_connector registered
+[    1.325380] fedora kernel: ahci 0000:00:11.0: AHCI vers 0001.0300, 32 command slots, 6 Gbps, SATA mode
+[    1.325516] fedora kernel: ahci 0000:00:11.0: 1/1 ports implemented (port mask 0x1)
+[    1.325652] fedora kernel: ahci 0000:00:11.0: flags: 64bit ncq sntf ilck pm led clo pmp pio slum part 
+[    1.325817] fedora kernel: scsi host0: ahci
+[    1.325830] fedora kernel: ata1: SATA max UDMA/133 abar m2048@0xfd50e000 port 0xfd50e100 irq 27 lpm-pol 3
+[    1.325836] fedora kernel: CAN device driver interface
+[    1.325843] fedora kernel: QUIRK: Enable AMD PLL fix
+[    1.325981] fedora kernel: ohci-pci 0000:00:12.0: OHCI PCI host controller
+[    1.326122] fedora kernel: ohci-pci 0000:00:12.0: new USB bus registered, assigned bus number 1
+[    1.326258] fedora kernel: ohci-pci 0000:00:12.0: irq 18, io mem 0xfd50d000
+[    1.326393] fedora kernel: usb usb1: New USB device found, idVendor=1d6b, idProduct=0001, bcdDevice= 6.19
+[    1.326512] fedora kernel: usb usb1: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+[    1.326630] fedora kernel: usb usb1: Product: OHCI PCI host controller
+[    1.326743] fedora kernel: usb usb1: Manufacturer: Linux 6.19.10-300.fc44.x86_64 ohci_hcd
+[    1.326859] fedora kernel: usb usb1: SerialNumber: 0000:00:12.0
+[    1.327095] fedora kernel: hub 1-0:1.0: USB hub found
+[    1.327251] fedora kernel: hub 1-0:1.0: 5 ports detected
+[    1.327389] fedora kernel: ehci-pci 0000:00:13.2: EHCI Host Controller
+[    1.327527] fedora kernel: ehci-pci 0000:00:13.2: new USB bus registered, assigned bus number 2
+[    1.327667] fedora kernel: ehci-pci 0000:00:13.2: applying AMD SB700/SB800/Hudson-2/3 EHCI dummy qh workaround
+[    1.327804] fedora kernel: ehci-pci 0000:00:13.2: debug port 1
+[    1.327940] fedora kernel: ehci-pci 0000:00:13.2: irq 17, io mem 0xfd50a000
+[    1.328083] fedora kernel: ehci-pci 0000:00:13.2: USB 2.0 started, EHCI 1.00
+[    1.328210] fedora kernel: usb usb2: New USB device found, idVendor=1d6b, idProduct=0002, bcdDevice= 6.19
+[    1.328324] fedora kernel: usb usb2: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+[    1.328436] fedora kernel: usb usb2: Product: EHCI Host Controller
+[    1.328547] fedora kernel: usb usb2: Manufacturer: Linux 6.19.10-300.fc44.x86_64 ehci_hcd
+[    1.328663] fedora kernel: usb usb2: SerialNumber: 0000:00:13.2
+[    1.328829] fedora kernel: hub 2-0:1.0: USB hub found
+[    1.328980] fedora kernel: hub 2-0:1.0: 5 ports detected
+[    1.329125] fedora kernel: ehci-pci 0000:00:12.2: EHCI Host Controller
+[    1.329262] fedora kernel: ehci-pci 0000:00:12.2: new USB bus registered, assigned bus number 3
+[    1.329398] fedora kernel: ehci-pci 0000:00:12.2: applying AMD SB700/SB800/Hudson-2/3 EHCI dummy qh workaround
+[    1.329540] fedora kernel: ehci-pci 0000:00:12.2: debug port 1
+[    1.329682] fedora kernel: ehci-pci 0000:00:12.2: irq 17, io mem 0xfd50c000
+[    1.329820] fedora kernel: ehci-pci 0000:00:12.2: USB 2.0 started, EHCI 1.00
+[    1.329944] fedora kernel: usb usb3: New USB device found, idVendor=1d6b, idProduct=0002, bcdDevice= 6.19
+[    1.330074] fedora kernel: usb usb3: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+[    1.330187] fedora kernel: usb usb3: Product: EHCI Host Controller
+[    1.330298] fedora kernel: usb usb3: Manufacturer: Linux 6.19.10-300.fc44.x86_64 ehci_hcd
+[    1.330409] fedora kernel: usb usb3: SerialNumber: 0000:00:12.2
+[    1.330571] fedora kernel: hub 3-0:1.0: USB hub found
+[    1.330726] fedora kernel: hub 3-0:1.0: 5 ports detected
+[    1.330735] fedora kernel: ata1: SATA link down (SStatus 0 SControl 300)
+[    1.330883] fedora kernel: hub 1-0:1.0: USB hub found
+[    1.331036] fedora kernel: hub 1-0:1.0: 5 ports detected
+[    1.331177] fedora kernel: ohci-pci 0000:00:13.0: OHCI PCI host controller
+[    1.331314] fedora kernel: ohci-pci 0000:00:13.0: new USB bus registered, assigned bus number 4
+[    1.331513] fedora kernel: ohci-pci 0000:00:13.0: irq 18, io mem 0xfd50b000
+[    1.331639] fedora kernel: usb usb4: New USB device found, idVendor=1d6b, idProduct=0001, bcdDevice= 6.19
+[    1.331783] fedora kernel: usb usb4: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+[    1.331933] fedora kernel: usb usb4: Product: OHCI PCI host controller
+[    1.332078] fedora kernel: usb usb4: Manufacturer: Linux 6.19.10-300.fc44.x86_64 ohci_hcd
+[    1.332192] fedora kernel: usb usb4: SerialNumber: 0000:00:13.0
+[    1.332354] fedora kernel: hub 4-0:1.0: USB hub found
+[    1.332541] fedora kernel: hub 4-0:1.0: 5 ports detected
+[    1.332711] fedora kernel: ohci-pci 0000:00:14.5: OHCI PCI host controller
+[    1.332885] fedora kernel: ohci-pci 0000:00:14.5: new USB bus registered, assigned bus number 5
+[    1.333042] fedora kernel: ohci-pci 0000:00:14.5: irq 18, io mem 0xfd509000
+[    1.333051] fedora kernel: Freeing initrd memory: 150708K
+[    1.333243] fedora kernel: usb usb5: New USB device found, idVendor=1d6b, idProduct=0001, bcdDevice= 6.19
+[    1.333364] fedora kernel: usb usb5: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+[    1.333479] fedora kernel: usb usb5: Product: OHCI PCI host controller
+[    1.333591] fedora kernel: usb usb5: Manufacturer: Linux 6.19.10-300.fc44.x86_64 ohci_hcd
+[    1.333707] fedora kernel: usb usb5: SerialNumber: 0000:00:14.5
+[    1.333877] fedora kernel: hub 5-0:1.0: USB hub found
+[    1.334050] fedora kernel: hub 5-0:1.0: 2 ports detected
+[    1.334196] fedora kernel: xhci_hcd 0000:00:10.0: xHCI Host Controller
+[    1.334335] fedora kernel: xhci_hcd 0000:00:10.0: new USB bus registered, assigned bus number 6
+[    1.334480] fedora kernel: xhci_hcd 0000:00:10.0: hcc params 0x014040c3 hci version 0x100 quirks 0x0000000000000018
+[    1.334632] fedora kernel: xhci_hcd 0000:00:10.0: xHCI Host Controller
+[    1.334772] fedora kernel: xhci_hcd 0000:00:10.0: new USB bus registered, assigned bus number 7
+[    1.334908] fedora kernel: xhci_hcd 0000:00:10.0: Host supports USB 3.0 SuperSpeed
+[    1.335059] fedora kernel: usb usb6: New USB device found, idVendor=1d6b, idProduct=0002, bcdDevice= 6.19
+[    1.335174] fedora kernel: usb usb6: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+[    1.335285] fedora kernel: usb usb6: Product: xHCI Host Controller
+[    1.335397] fedora kernel: usb usb6: Manufacturer: Linux 6.19.10-300.fc44.x86_64 xhci-hcd
+[    1.335508] fedora kernel: usb usb6: SerialNumber: 0000:00:10.0
+[    1.335672] fedora kernel: hub 6-0:1.0: USB hub found
+[    1.335828] fedora kernel: hub 6-0:1.0: 2 ports detected
+[    1.335989] fedora kernel: usb usb7: We don't know the algorithms for LPM for this host, disabling LPM.
+[    1.336116] fedora kernel: usb usb7: New USB device found, idVendor=1d6b, idProduct=0003, bcdDevice= 6.19
+[    1.336229] fedora kernel: usb usb7: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+[    1.336341] fedora kernel: usb usb7: Product: xHCI Host Controller
+[    1.336453] fedora kernel: usb usb7: Manufacturer: Linux 6.19.10-300.fc44.x86_64 xhci-hcd
+[    1.336564] fedora kernel: usb usb7: SerialNumber: 0000:00:10.0
+[    1.336730] fedora kernel: hub 7-0:1.0: USB hub found
+[    1.336882] fedora kernel: hub 7-0:1.0: 2 ports detected
+[    1.337034] fedora kernel: xhci_hcd 0000:00:10.1: xHCI Host Controller
+[    1.337173] fedora kernel: xhci_hcd 0000:00:10.1: new USB bus registered, assigned bus number 8
+[    1.337310] fedora kernel: xhci_hcd 0000:00:10.1: hcc params 0x014040c3 hci version 0x100 quirks 0x0000000000000018
+[    1.337452] fedora kernel: xhci_hcd 0000:00:10.1: xHCI Host Controller
+[    1.337589] fedora kernel: xhci_hcd 0000:00:10.1: new USB bus registered, assigned bus number 9
+[    1.337728] fedora kernel: xhci_hcd 0000:00:10.1: Host supports USB 3.0 SuperSpeed
+[    1.337860] fedora kernel: usb usb8: New USB device found, idVendor=1d6b, idProduct=0002, bcdDevice= 6.19
+[    1.337978] fedora kernel: usb usb8: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+[    1.338122] fedora kernel: usb usb8: Product: xHCI Host Controller
+[    1.338235] fedora kernel: usb usb8: Manufacturer: Linux 6.19.10-300.fc44.x86_64 xhci-hcd
+[    1.338346] fedora kernel: usb usb8: SerialNumber: 0000:00:10.1
+[    1.338515] fedora kernel: hub 8-0:1.0: USB hub found
+[    1.338666] fedora kernel: hub 8-0:1.0: 2 ports detected
+[    1.338838] fedora kernel: usb usb9: We don't know the algorithms for LPM for this host, disabling LPM.
+[    1.338956] fedora kernel: usb usb9: New USB device found, idVendor=1d6b, idProduct=0003, bcdDevice= 6.19
+[    1.339078] fedora kernel: usb usb9: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+[    1.339198] fedora kernel: usb usb9: Product: xHCI Host Controller
+[    1.339319] fedora kernel: usb usb9: Manufacturer: Linux 6.19.10-300.fc44.x86_64 xhci-hcd
+[    1.339433] fedora kernel: usb usb9: SerialNumber: 0000:00:10.1
+[    1.339597] fedora kernel: hub 9-0:1.0: USB hub found
+[    1.339753] fedora kernel: hub 9-0:1.0: 2 ports detected
+[    1.339903] fedora kernel: xhci_hcd 0000:01:00.4: xHCI Host Controller
+[    1.340058] fedora kernel: xhci_hcd 0000:01:00.4: new USB bus registered, assigned bus number 10
+[    1.340210] fedora kernel: xhci_hcd 0000:01:00.4: hcc params 0x0260ffe5 hci version 0x110 quirks 0x0004000000000018
+[    1.340355] fedora kernel: xhci_hcd 0000:01:00.4: xHCI Host Controller
+[    1.340499] fedora kernel: xhci_hcd 0000:01:00.4: new USB bus registered, assigned bus number 11
+[    1.340644] fedora kernel: xhci_hcd 0000:01:00.4: Host supports USB 3.1 Enhanced SuperSpeed
+[    1.340778] fedora kernel: usb usb10: New USB device found, idVendor=1d6b, idProduct=0002, bcdDevice= 6.19
+[    1.340904] fedora kernel: usb usb10: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+[    1.341036] fedora kernel: usb usb10: Product: xHCI Host Controller
+[    1.341159] fedora kernel: usb usb10: Manufacturer: Linux 6.19.10-300.fc44.x86_64 xhci-hcd
+[    1.341282] fedora kernel: usb usb10: SerialNumber: 0000:01:00.4
+[    1.341478] fedora kernel: hub 10-0:1.0: USB hub found
+[    1.341647] fedora kernel: hub 10-0:1.0: 2 ports detected
+[    1.341817] fedora kernel: usb usb11: We don't know the algorithms for LPM for this host, disabling LPM.
+[    1.341948] fedora kernel: usb usb11: New USB device found, idVendor=1d6b, idProduct=0003, bcdDevice= 6.19
+[    1.342080] fedora kernel: usb usb11: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+[    1.342198] fedora kernel: usb usb11: Product: xHCI Host Controller
+[    1.342315] fedora kernel: usb usb11: Manufacturer: Linux 6.19.10-300.fc44.x86_64 xhci-hcd
+[    1.342432] fedora kernel: usb usb11: SerialNumber: 0000:01:00.4
+[    1.342603] fedora kernel: hub 11-0:1.0: USB hub found
+[    1.342760] fedora kernel: hub 11-0:1.0: 2 ports detected
+[    1.342917] fedora kernel: xhci_hcd 0000:01:00.5: xHCI Host Controller
+[    1.343079] fedora kernel: xhci_hcd 0000:01:00.5: new USB bus registered, assigned bus number 12
+[    1.343223] fedora kernel: xhci_hcd 0000:01:00.5: hcc params 0x0260ffe5 hci version 0x110 quirks 0x0004000000000018
+[    1.343367] fedora kernel: xhci_hcd 0000:01:00.5: xHCI Host Controller
+[    1.343514] fedora kernel: xhci_hcd 0000:01:00.5: new USB bus registered, assigned bus number 13
+[    1.343656] fedora kernel: xhci_hcd 0000:01:00.5: Host supports USB 3.1 Enhanced SuperSpeed
+[    1.343800] fedora kernel: usb usb12: New USB device found, idVendor=1d6b, idProduct=0002, bcdDevice= 6.19
+[    1.343926] fedora kernel: usb usb12: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+[    1.344055] fedora kernel: usb usb12: Product: xHCI Host Controller
+[    1.344176] fedora kernel: usb usb12: Manufacturer: Linux 6.19.10-300.fc44.x86_64 xhci-hcd
+[    1.344295] fedora kernel: usb usb12: SerialNumber: 0000:01:00.5
+[    1.344472] fedora kernel: hub 12-0:1.0: USB hub found
+[    1.344630] fedora kernel: hub 12-0:1.0: 2 ports detected
+[    1.344803] fedora kernel: usb usb13: We don't know the algorithms for LPM for this host, disabling LPM.
+[    1.344936] fedora kernel: usb usb13: New USB device found, idVendor=1d6b, idProduct=0003, bcdDevice= 6.19
+[    1.345070] fedora kernel: usb usb13: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+[    1.345197] fedora kernel: usb usb13: Product: xHCI Host Controller
+[    1.345315] fedora kernel: usb usb13: Manufacturer: Linux 6.19.10-300.fc44.x86_64 xhci-hcd
+[    1.345437] fedora kernel: usb usb13: SerialNumber: 0000:01:00.5
+[    1.345612] fedora kernel: hub 13-0:1.0: USB hub found
+[    1.345775] fedora kernel: hub 13-0:1.0: 1 port detected
+[    1.345788] fedora kernel: usbcore: registered new interface driver usbserial_generic
+[    1.345795] fedora kernel: usbserial: USB Serial support registered for generic
+[    1.345802] fedora kernel: i8042: PNP: No PS/2 controller found.
+[    1.345809] fedora kernel: i8042: Probing ports directly.
+[    1.345815] fedora kernel: i8042: No controller found
+[    1.345822] fedora kernel: mousedev: PS/2 mouse device common for all mice
+[    1.345966] fedora kernel: rtc_cmos 00:03: RTC can wake from S4
+[    1.346111] fedora kernel: rtc_cmos 00:03: registered as rtc0
+[    1.346242] fedora kernel: rtc_cmos 00:03: setting system clock to 2026-12-21T01:08:46 UTC (1797815326)
+[    1.346374] fedora kernel: rtc_cmos 00:03: alarms up to one month, y3k, 114 bytes nvram
+[    1.346384] fedora kernel: device-mapper: core: CONFIG_IMA_DISABLE_HTABLE is disabled. Duplicate IMA measurements will not be recorded in the IMA log.
+[    1.346391] fedora kernel: device-mapper: uevent: version 1.0.3
+[    1.346397] fedora kernel: device-mapper: ioctl: 4.50.0-ioctl (2025-04-28) initialised: dm-devel@lists.linux.dev
+[    1.346404] fedora kernel: amd_pstate: the _CPC object is not present in SBIOS or ACPI disabled
+[    1.346570] fedora kernel: simple-framebuffer simple-framebuffer.0: [drm] Registered 1 planes with drm panic
+[    1.346580] fedora kernel: [drm] Initialized simpledrm 1.0.0 for simple-framebuffer.0 on minor 0
+[    1.346589] fedora kernel: Console: switching to colour frame buffer device 240x67
+[    1.346732] fedora kernel: simple-framebuffer simple-framebuffer.0: [drm] fb0: simpledrmdrmfb frame buffer device
+[    1.346741] fedora kernel: hid: raw HID events driver (C) Jiri Kosina
+[    1.346748] fedora kernel: usbcore: registered new interface driver usbhid
+[    1.346754] fedora kernel: usbhid: USB HID core driver
+[    1.346761] fedora kernel: drop_monitor: Initializing network drop monitor service
+[    1.346767] fedora kernel: Initializing XFRM netlink socket
+[    1.346773] fedora kernel: NET: Registered PF_INET6 protocol family
+[    1.346779] fedora kernel: Segment Routing with IPv6
+[    1.346788] fedora kernel: RPL Segment Routing with IPv6
+[    1.346794] fedora kernel: In-situ OAM (IOAM) with IPv6
+[    1.346800] fedora kernel: mip6: Mobile IPv6
+[    1.346807] fedora kernel: NET: Registered PF_PACKET protocol family
+[    1.346813] fedora kernel: can: controller area network core
+[    1.346819] fedora kernel: NET: Registered PF_CAN protocol family
+[    1.346825] fedora kernel: x86/amd: Previous system reset reason [0x40000400]: a parity error occurred
+[    1.346832] fedora kernel: microcode: Current revision: 0x08407007
+[    1.346838] fedora kernel: resctrl: L3 allocation detected
+[    1.346845] fedora kernel: resctrl: MB allocation detected
+[    1.346852] fedora kernel: resctrl: L3 monitoring detected
+[    1.346858] fedora kernel: IPI shorthand broadcast: enabled
+[    1.346864] fedora kernel: sched_clock: Marking stable (860349556, 320136)->(877733448, -17063756)
+[    1.346870] fedora kernel: registered taskstats version 1
+[    1.346877] fedora kernel: Loading compiled-in X.509 certificates
+[    1.346883] fedora kernel: Loaded X.509 cert 'Fedora kernel signing key: 7d9678ff2b91529062efdc8a18734284816e388f'
+[    1.346890] fedora kernel: Loaded X.509 cert 'Fedora IMA CA: a8a00c31663f853f9c6ff2564872e378af026b28'
+[    1.346896] fedora kernel: Demotion targets for Node 0: null
+[    1.346904] fedora kernel: page_owner is disabled
+[    1.346910] fedora kernel: Key type .fscrypt registered
+[    1.346916] fedora kernel: Key type fscrypt-provisioning registered
+[    1.346922] fedora kernel: Btrfs loaded, zoned=yes, fsverity=yes
+[    1.346929] fedora kernel: Key type big_key registered
+[    1.346935] fedora kernel: Key type encrypted registered
+[    1.346942] fedora kernel: ima: No TPM chip found, activating TPM-bypass!
+[    1.346948] fedora kernel: Loading compiled-in module X.509 certificates
+[    1.346954] fedora kernel: Loaded X.509 cert 'Fedora kernel signing key: 7d9678ff2b91529062efdc8a18734284816e388f'
+[    1.346962] fedora kernel: ima: Allocated hash algorithm: sha256
+[    1.346968] fedora kernel: ima: No architecture policies found
+[    1.346975] fedora kernel: evm: Initialising EVM extended attributes:
+[    1.346981] fedora kernel: evm: security.selinux
+[    1.346987] fedora kernel: evm: security.SMACK64 (disabled)
+[    1.346994] fedora kernel: evm: security.SMACK64EXEC (disabled)
+[    1.347005] fedora kernel: evm: security.SMACK64TRANSMUTE (disabled)
+[    1.347011] fedora kernel: evm: security.SMACK64MMAP (disabled)
+[    1.347018] fedora kernel: evm: security.apparmor (disabled)
+[    1.347026] fedora kernel: evm: security.ima
+[    1.347032] fedora kernel: evm: security.capability
+[    1.347038] fedora kernel: evm: HMAC attrs: 0x1
+[    1.347044] fedora kernel: alg: No test for 842 (842-scomp)
+[    1.347051] fedora kernel: PM:   Magic number: 6:782:104
+[    1.347176] fedora kernel: usbmon usbmon0: hash matches
+[    1.347188] fedora kernel: RAS: Correctable Errors collector initialized.
+[    1.347194] fedora kernel: clk: Disabling unused clocks
+[    1.347203] fedora kernel: PM: genpd: Disabling unused power domains
+[    1.347209] fedora kernel: Freeing unused decrypted memory: 2028K
+[    1.347215] fedora kernel: Freeing unused kernel image (initmem) memory: 5204K
+[    1.347221] fedora kernel: Write protecting the kernel read-only data: 43008k
+[    1.347228] fedora kernel: Freeing unused kernel image (text/rodata gap) memory: 816K
+[    1.347234] fedora kernel: Freeing unused kernel image (rodata/data gap) memory: 588K
+[    1.347407] fedora kernel: usb 1-4: new low-speed USB device number 2 using ohci-pci
+[    1.347418] fedora kernel: x86/mm: Checked W+X mappings: passed, no W+X pages found.
+[    1.347426] fedora kernel: Run /init as init process
+[    1.347432] fedora kernel:   with arguments:
+[    1.347439] fedora kernel:     /init
+[    1.347445] fedora kernel:     rhgb
+[    1.347452] fedora kernel:   with environment:
+[    1.347458] fedora kernel:     HOME=/
+[    1.347464] fedora kernel:     TERM=linux
+[    1.347472] fedora systemd[1]: Successfully made /usr/ read-only.
+[    1.347482] fedora systemd[1]: systemd 259.5-1.fc44 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP -GCRYPT +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 -IDN +KMOD +LIBCRYPTSETUP +LIBCRYPTSETUP_PLUGINS +LIBFDISK +PCRE2 +PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD +BPF_FRAMEWORK +BTF +XKBCOMMON +UTMP +SYSVINIT +LIBARCHIVE)
+[    1.347491] fedora systemd[1]: Detected architecture x86-64.
+[    1.347498] fedora systemd[1]: Running in initrd.
+[    1.347505] fedora systemd[1]: No hostname configured, using default hostname.
+[    1.347512] fedora systemd[1]: Hostname set to <fedora>.
+[    1.347681] fedora kernel: usb 7-1: new SuperSpeed USB device number 2 using xhci_hcd
+[    1.347803] fedora kernel: usb 1-4: New USB device found, idVendor=1bcf, idProduct=08b8, bcdDevice= 1.00
+[    1.347929] fedora kernel: usb 1-4: New USB device strings: Mfr=1, Product=2, SerialNumber=0
+[    1.348056] fedora kernel: usb 1-4: Product: HID Gaming Mouse
+[    1.348177] fedora kernel: usb 1-4: Manufacturer:  
+[    1.348299] fedora kernel: usb 7-1: New USB device found, idVendor=0b95, idProduct=1790, bcdDevice= 1.00
+[    1.348417] fedora kernel: usb 7-1: New USB device strings: Mfr=1, Product=2, SerialNumber=3
+[    1.348534] fedora kernel: usb 7-1: Product: AX88179
+[    1.348651] fedora kernel: usb 7-1: Manufacturer: ASIX Elec. Corp.
+[    1.348768] fedora kernel: usb 7-1: SerialNumber: 00000000000001
+[    1.348782] fedora systemd[1]: bpf-restrict-fs: LSM BPF program attached
+[    1.348789] fedora systemd[1]: /usr/lib/systemd/system/systemd-udevd.service:56: System call bpf cannot be resolved as libseccomp is not available, ignoring: Operation not supported
+[    1.348796] fedora kernel: input:   HID Gaming Mouse as /devices/pci0000:00/0000:00:12.0/usb1/1-4/1-4:1.0/0003:1BCF:08B8.0001/input/input2
+[    1.348985] fedora kernel: hid-generic 0003:1BCF:08B8.0001: input,hidraw0: USB HID v1.00 Mouse [  HID Gaming Mouse] on usb-0000:00:12.0-4/input0
+[    1.348996] fedora kernel: input:   HID Gaming Mouse Keyboard as /devices/pci0000:00/0000:00:12.0/usb1/1-4/1-4:1.1/0003:1BCF:08B8.0002/input/input3
+[    1.349008] fedora systemd[1]: Queued start job for default target initrd.target.
+[    1.349176] fedora kernel: usb 7-2: new SuperSpeed USB device number 3 using xhci_hcd
+[    1.349363] fedora kernel: hid-generic 0003:1BCF:08B8.0002: input,hiddev96,hidraw1: USB HID v1.00 Keyboard [  HID Gaming Mouse] on usb-0000:00:12.0-4/input1
+[    1.349487] fedora kernel: usb 7-2: New USB device found, idVendor=152d, idProduct=0562, bcdDevice=32.02
+[    1.349607] fedora kernel: usb 7-2: New USB device strings: Mfr=1, Product=2, SerialNumber=3
+[    1.349723] fedora kernel: usb 7-2: Product:  USB3.0  Super Speed
+[    1.349841] fedora kernel: usb 7-2: Manufacturer:  USB3.0  Super Speed
+[    1.349958] fedora kernel: usb 7-2: SerialNumber: DD564198838B0
+[    1.349972] fedora systemd[1]: Expecting device dev-disk-by\x2duuid-740a0e41\x2d4eb5\x2d4536\x2dbe30\x2de00245370027.device - /dev/disk/by-uuid/[REDACTED_UUID]...
+[    1.349979] fedora systemd[1]: Reached target initrd-usr-fs.target - Initrd /usr File System.
+[    1.349986] fedora systemd[1]: Reached target slices.target - Slice Units.
+[    1.349993] fedora systemd[1]: Reached target swap.target - Swaps.
+[    1.350005] fedora systemd[1]: Reached target timers.target - Timer Units.
+[    1.350013] fedora systemd[1]: Listening on systemd-journald-dev-log.socket - Journal Socket (/dev/log).
+[    1.350022] fedora systemd[1]: Listening on systemd-journald.socket - Journal Sockets.
+[    1.350030] fedora systemd[1]: Listening on systemd-udevd-control.socket - udev Control Socket.
+[    1.350039] fedora systemd[1]: Listening on systemd-udevd-kernel.socket - udev Kernel Socket.
+[    1.350046] fedora systemd[1]: Reached target sockets.target - Socket Units.
+[    1.350053] fedora systemd[1]: Starting kmod-static-nodes.service - Create List of Static Device Nodes...
+[    1.350060] fedora systemd[1]: memstrack.service - Memstrack Anylazing Service skipped, no trigger condition checks were met.
+[    1.350066] fedora systemd[1]: Starting systemd-journald.service - Journal Service...
+[    1.350073] fedora systemd[1]: Starting systemd-modules-load.service - Load Kernel Modules...
+[    1.350080] fedora systemd[1]: systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd) skipped, unmet condition check ConditionSecurity=measured-uki
+[    1.350087] fedora systemd[1]: Starting systemd-vconsole-setup.service - Virtual Console Setup...
+[    1.350117] fedora systemd-journald[340]: Collecting audit messages is disabled.
+[    1.350135] fedora systemd[1]: Finished kmod-static-nodes.service - Create List of Static Device Nodes.
+[    1.350142] fedora kernel: i2c_dev: i2c /dev entries driver
+[    1.350149] fedora systemd[1]: Starting systemd-tmpfiles-setup-dev-early.service - Create Static Device Nodes in /dev gracefully...
+[    1.350156] fedora kernel: fuse: init (API version 7.45)
+[    1.350165] fedora systemd[1]: Finished systemd-modules-load.service - Load Kernel Modules.
+[    1.350172] fedora systemd[1]: Starting systemd-sysctl.service - Apply Kernel Variables...
+[    1.357011] fedora systemd[1]: Finished systemd-tmpfiles-setup-dev-early.service - Create Static Device Nodes in /dev gracefully.
+[    1.357034] fedora systemd[1]: Started systemd-journald.service - Journal Service.
+[    1.411011] fedora kernel: tsc: Refined TSC clocksource calibration: 3599.996 MHz
+[    1.411045] fedora kernel: clocksource: tsc: mask: 0xffffffffffffffff max_cycles: 0x33e44fb235b, max_idle_ns: 440795341910 ns
+[    1.411056] fedora kernel: clocksource: Switched to clocksource tsc
+[    1.821062] fedora kernel: sp5100_tco: SP5100/SB800 TCO WatchDog Timer Driver
+[    1.826017] fedora kernel: sp5100-tco sp5100-tco: Using 0xfed80b00 for watchdog MMIO address
+[    1.832020] fedora kernel: sp5100-tco sp5100-tco: initialized. heartbeat=60 sec (nowayout=0)
+[    1.838676] fedora kernel: ACPI: video: Video Device [VGA2] (multi-head: yes  rom: no  post: no)
+[    1.839012] fedora kernel: input: Video Bus as /devices/LNXSYSTM:00/LNXSYBUS:00/PNP0A08:00/device:3b/LNXVIDEO:02/input/input5
+[    1.855021] fedora kernel: usbcore: registered new interface driver usb-storage
+[    1.872147] fedora kernel: sdhci: Secure Digital Host Controller Interface driver
+[    1.872926] fedora kernel: sdhci: Copyright(c) Pierre Ossman
+[    1.881053] fedora kernel: scsi host1: uas
+[    1.881373] fedora kernel: usbcore: registered new interface driver uas
+[    1.882019] fedora kernel: scsi 1:0:0:0: Direct-Access     USB3.0   Super Speed      3202 PQ: 0 ANSI: 6
+[    1.885015] fedora kernel: sd 1:0:0:0: Attached scsi generic sg0 type 0
+[    1.889017] fedora kernel: sdhci-pci 0000:00:14.7: SDHCI controller found [1022:7806] (rev 0)
+[    1.889277] fedora kernel: sdhci-pci 0000:00:14.7: enabling device (0000 -> 0002)
+[    1.891023] fedora kernel: sd 1:0:0:0: [sda] 625076911 512-byte logical blocks: (320 GB/298 GiB)
+[    1.891317] fedora kernel: sd 1:0:0:0: [sda] 4096-byte physical blocks
+[    1.891497] fedora kernel: sd 1:0:0:0: [sda] Write Protect is off
+[    1.891672] fedora kernel: sd 1:0:0:0: [sda] Mode Sense: 53 00 00 08
+[    1.891845] fedora kernel: sd 1:0:0:0: [sda] Write cache: enabled, read cache: enabled, doesn't support DPO or FUA
+[    1.900557] fedora kernel: mmc0: SDHCI controller on PCI [0000:00:14.7] using ADMA
+[    1.924010] fedora kernel: sd 1:0:0:0: [sda] Preferred minimum I/O size 4096 bytes
+[    1.924301] fedora kernel: sd 1:0:0:0: [sda] Optimal transfer size 33553920 bytes not a multiple of preferred minimum block size (4096 bytes)
+[    2.023040] fedora kernel:  sda: sda1 sda2 sda3
+[    2.023086] fedora kernel: sd 1:0:0:0: [sda] Attached SCSI disk
+[    2.531076] fedora kernel: nouveau 0000:03:00.0: NVIDIA GK208B (b060b0b1)
+[    2.744010] fedora kernel: nouveau 0000:03:00.0: bios: version 80.28.a6.00.48
+[    2.758008] fedora kernel: Console: switching to colour dummy device 80x25
+[    2.758033] fedora kernel: nouveau 0000:03:00.0: vgaarb: deactivate vga console
+[    2.759010] fedora kernel: nouveau 0000:03:00.0: fb: 1024 MiB DDR3
+[    3.451025] fedora kernel: nouveau 0000:03:00.0: drm: VRAM: 1024 MiB
+[    3.453091] fedora kernel: nouveau 0000:03:00.0: drm: GART: 1048576 MiB
+[    3.453522] fedora kernel: nouveau 0000:03:00.0: drm: TMDS table version 2.0
+[    3.453968] fedora kernel: nouveau 0000:03:00.0: drm: MM: using COPY for buffer copies
+[    3.457019] fedora kernel: nouveau 0000:03:00.0: [drm] Registered 4 planes with drm panic
+[    3.465017] fedora kernel: [drm] Initialized nouveau 1.4.1 for 0000:03:00.0 on minor 1
+[    3.552023] fedora kernel: fbcon: nouveaudrmfb (fb0) is primary device
+[    3.552053] fedora kernel: Console: switching to colour frame buffer device 240x67
+[    3.552074] fedora kernel: nouveau 0000:03:00.0: [drm] fb0: nouveaudrmfb frame buffer device
+[    3.563022] fedora kernel: ------------[ cut here ]------------
+[    3.563078] fedora kernel: WARNING: drivers/gpu/drm/drm_mode_config.c:544 at drm_mode_config_cleanup+0x314/0x370, CPU#14: plymouthd/526
+[    3.563091] fedora kernel: Modules linked in: nouveau drm_ttm_helper ttm gpu_sched i2c_algo_bit sdhci_pci drm_gpuvm drm_exec sdhci_uhs2 mxm_wmi sdhci uas drm_display_helper cqhci usb_storage video mmc_core cec ghash_clmulni_intel sp5100_tco wmi fuse i2c_dev
+[    3.563104] fedora kernel: CPU: 14 UID: 0 PID: 526 Comm: plymouthd Not tainted 6.19.10-300.fc44.x86_64 #1 PREEMPT(lazy) 
+[    3.563115] fedora kernel: Hardware name: Default string Default string/Default string, BIOS 5.13 04/08/2021
+[    3.563135] fedora kernel: RIP: 0010:drm_mode_config_cleanup+0x314/0x370
+[    3.563146] fedora kernel: Code: 44 24 48 65 48 2b 05 03 93 89 02 75 61 48 8b 5c 24 50 48 8b 6c 24 58 4c 8b 64 24 60 4c 8b 6c 24 68 48 83 c4 78 e9 fc 25 69 00 <0f> 0b 48 89 e6 48 89 ef e8 0f 09 fe ff eb 10 48 8b 70 60 48 c7 c7
+[    3.563157] fedora kernel: RSP: 0018:ffffcd4340efbc00 EFLAGS: 00010216
+[    3.563168] fedora kernel: RAX: ffff8b3b53252268 RBX: ffff8b3b532522a0 RCX: ffff8b3b53252000
+[    3.563178] fedora kernel: RDX: ffff8b3b53252000 RSI: 000000007fffffff RDI: ffff8b3b57de2a40
+[    3.563188] fedora kernel: RBP: ffff8b3b53252000 R08: ffff8b3b53252268 R09: 0000000000000003
+[    3.563199] fedora kernel: R10: ffff8b3b44fafc90 R11: fffff0ab0413ebc0 R12: ffff8b3b532522a8
+[    3.563209] fedora kernel: R13: ffff8b3b53252018 R14: ffff8b3b44f87180 R15: dead000000000100
+[    3.563222] fedora kernel: FS:  00007f90e057ce00(0000) GS:ffff8b3efa9e6000(0000) knlGS:0000000000000000
+[    3.563232] fedora kernel: CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+[    3.563243] fedora kernel: CR2: 00007f90e05689e8 CR3: 0000000107db2000 CR4: 0000000000350ef0
+[    3.563253] fedora kernel: Call Trace:
+[    3.563264] fedora kernel:  <TASK>
+[    3.563274] fedora kernel:  ? __pfx_drm_mode_config_init_release+0x10/0x10
+[    3.563286] fedora kernel:  drm_managed_release+0xad/0x180
+[    3.563606] fedora kernel:  drm_minor_release+0x6b/0x90
+[    3.563648] fedora kernel:  drm_release+0xb4/0xe0
+[    3.563658] fedora kernel:  __fput+0xf6/0x2d0
+[    3.563667] fedora kernel:  __x64_sys_close+0x47/0xa0
+[    3.563677] fedora kernel:  do_syscall_64+0x7e/0x6f0
+[    3.563686] fedora kernel:  ? srso_return_thunk+0x5/0x5f
+[    3.563695] fedora kernel:  ? __handle_mm_fault+0x47c/0x6f0
+[    3.563704] fedora kernel:  ? __do_sys_newfstat+0x6c/0xa0
+[    3.563714] fedora kernel:  ? srso_return_thunk+0x5/0x5f
+[    3.563725] fedora kernel:  ? count_memcg_events+0xd6/0x210
+[    3.563734] fedora kernel:  ? srso_return_thunk+0x5/0x5f
+[    3.563743] fedora kernel:  ? handle_mm_fault+0x248/0x330
+[    3.563761] fedora kernel:  ? srso_return_thunk+0x5/0x5f
+[    3.563772] fedora kernel:  ? do_user_addr_fault+0x2cd/0x830
+[    3.563782] fedora kernel:  ? srso_return_thunk+0x5/0x5f
+[    3.563791] fedora kernel:  ? irqentry_exit+0x7b/0x560
+[    3.563802] fedora kernel:  ? srso_return_thunk+0x5/0x5f
+[    3.563811] fedora kernel:  ? exc_page_fault+0x8f/0x1d0
+[    3.563820] fedora kernel:  entry_SYSCALL_64_after_hwframe+0x76/0x7e
+[    3.563829] fedora kernel: RIP: 0033:0x7f90e07f522e
+[    3.563839] fedora kernel: Code: 4d 89 d8 e8 94 bd 00 00 4c 8b 5d f8 41 8b 93 08 03 00 00 59 5e 48 83 f8 fc 74 11 c9 c3 0f 1f 80 00 00 00 00 48 8b 45 10 0f 05 <c9> c3 83 e2 39 83 fa 08 75 e7 e8 03 ff ff ff 0f 1f 00 f3 0f 1e fa
+[    3.563848] fedora kernel: RSP: 002b:00007ffc3dfe3f90 EFLAGS: 00000202 ORIG_RAX: 0000000000000003
+[    3.563858] fedora kernel: RAX: ffffffffffffffda RBX: 000055672d380280 RCX: 00007f90e07f522e
+[    3.563867] fedora kernel: RDX: 0000000000000000 RSI: 0000000000000000 RDI: 000000000000000b
+[    3.563877] fedora kernel: RBP: 00007ffc3dfe3fa0 R08: 0000000000000000 R09: 0000000000000000
+[    3.563888] fedora kernel: R10: 0000000000000000 R11: 0000000000000202 R12: 00007f90e057cdb0
+[    3.563898] fedora kernel: R13: 0000000000000013 R14: 000055672d36bba0 R15: 000055672d37eef0
+[    3.563907] fedora kernel:  </TASK>
+[    3.563916] fedora kernel: ---[ end trace 0000000000000000 ]---
+[    3.563925] fedora kernel: [drm:drm_mode_config_cleanup] *ERROR* connector Unknown-1 leaked!
+[    3.563935] fedora kernel: ------------[ cut here ]------------
+[    3.563944] fedora kernel: WARNING: drivers/gpu/drm/drm_mode_config.c:578 at drm_mode_config_cleanup+0x34d/0x370, CPU#14: plymouthd/526
+[    3.563954] fedora kernel: Modules linked in: nouveau drm_ttm_helper ttm gpu_sched i2c_algo_bit sdhci_pci drm_gpuvm drm_exec sdhci_uhs2 mxm_wmi sdhci uas drm_display_helper cqhci usb_storage video mmc_core cec ghash_clmulni_intel sp5100_tco wmi fuse i2c_dev
+[    3.563963] fedora kernel: CPU: 14 UID: 0 PID: 526 Comm: plymouthd Tainted: G        W           6.19.10-300.fc44.x86_64 #1 PREEMPT(lazy) 
+[    3.563975] fedora kernel: Tainted: [W]=WARN
+[    3.563984] fedora kernel: Hardware name: Default string Default string/Default string, BIOS 5.13 04/08/2021
+[    3.563993] fedora kernel: RIP: 0010:drm_mode_config_cleanup+0x34d/0x370
+[    3.564009] fedora kernel: Code: 48 8b 70 60 48 c7 c7 55 05 37 94 e8 6d bd 00 00 48 89 e7 e8 55 28 fe ff 48 85 c0 75 e3 48 89 e7 e8 78 27 fe ff e9 7f fd ff ff <0f> 0b e9 70 fe ff ff 0f 0b eb 90 4c 89 74 24 70 e8 de f4 67 00 0f
+[    3.564019] fedora kernel: RSP: 0018:ffffcd4340efbc00 EFLAGS: 00010216
+[    3.564029] fedora kernel: RAX: ffff8b3b532523b8 RBX: ffff8b3b53252390 RCX: 00000000802a0001
+[    3.564038] fedora kernel: RDX: 00000000802a0023 RSI: fffff0ab04053600 RDI: ffff8b3b53252390
+[    3.564047] fedora kernel: RBP: ffff8b3b53252000 R08: 0000000000000000 R09: ffffffff93298bac
+[    3.564058] fedora kernel: R10: ffff8b3b414d89c0 R11: fffff0ab04053600 R12: ffff8b3b532523b8
+[    3.564067] fedora kernel: R13: ffff8b3b53252240 R14: ffff8b3b44f87180 R15: dead000000000100
+[    3.564076] fedora kernel: FS:  00007f90e057ce00(0000) GS:ffff8b3efa9e6000(0000) knlGS:0000000000000000
+[    3.564086] fedora kernel: CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+[    3.564095] fedora kernel: CR2: 00007f90e05689e8 CR3: 0000000107db2000 CR4: 0000000000350ef0
+[    3.564104] fedora kernel: Call Trace:
+[    3.564113] fedora kernel:  <TASK>
+[    3.564122] fedora kernel:  ? __pfx_drm_mode_config_init_release+0x10/0x10
+[    3.564131] fedora kernel:  drm_managed_release+0xad/0x180
+[    3.564140] fedora kernel:  drm_minor_release+0x6b/0x90
+[    3.564148] fedora kernel:  drm_release+0xb4/0xe0
+[    3.564160] fedora kernel:  __fput+0xf6/0x2d0
+[    3.564169] fedora kernel:  __x64_sys_close+0x47/0xa0
+[    3.564177] fedora kernel:  do_syscall_64+0x7e/0x6f0
+[    3.564186] fedora kernel:  ? srso_return_thunk+0x5/0x5f
+[    3.564195] fedora kernel:  ? __handle_mm_fault+0x47c/0x6f0
+[    3.564204] fedora kernel:  ? __do_sys_newfstat+0x6c/0xa0
+[    3.564213] fedora kernel:  ? srso_return_thunk+0x5/0x5f
+[    3.564222] fedora kernel:  ? count_memcg_events+0xd6/0x210
+[    3.564230] fedora kernel:  ? srso_return_thunk+0x5/0x5f
+[    3.564239] fedora kernel:  ? handle_mm_fault+0x248/0x330
+[    3.564248] fedora kernel:  ? srso_return_thunk+0x5/0x5f
+[    3.564259] fedora kernel:  ? do_user_addr_fault+0x2cd/0x830
+[    3.564268] fedora kernel:  ? srso_return_thunk+0x5/0x5f
+[    3.564276] fedora kernel:  ? irqentry_exit+0x7b/0x560
+[    3.564285] fedora kernel:  ? srso_return_thunk+0x5/0x5f
+[    3.564294] fedora kernel:  ? exc_page_fault+0x8f/0x1d0
+[    3.564303] fedora kernel:  entry_SYSCALL_64_after_hwframe+0x76/0x7e
+[    3.564312] fedora kernel: RIP: 0033:0x7f90e07f522e
+[    3.564321] fedora kernel: Code: 4d 89 d8 e8 94 bd 00 00 4c 8b 5d f8 41 8b 93 08 03 00 00 59 5e 48 83 f8 fc 74 11 c9 c3 0f 1f 80 00 00 00 00 48 8b 45 10 0f 05 <c9> c3 83 e2 39 83 fa 08 75 e7 e8 03 ff ff ff 0f 1f 00 f3 0f 1e fa
+[    3.564331] fedora kernel: RSP: 002b:00007ffc3dfe3f90 EFLAGS: 00000202 ORIG_RAX: 0000000000000003
+[    3.564340] fedora kernel: RAX: ffffffffffffffda RBX: 000055672d380280 RCX: 00007f90e07f522e
+[    3.564349] fedora kernel: RDX: 0000000000000000 RSI: 0000000000000000 RDI: 000000000000000b
+[    3.564360] fedora kernel: RBP: 00007ffc3dfe3fa0 R08: 0000000000000000 R09: 0000000000000000
+[    3.564369] fedora kernel: R10: 0000000000000000 R11: 0000000000000202 R12: 00007f90e057cdb0
+[    3.564378] fedora kernel: R13: 0000000000000013 R14: 000055672d36bba0 R15: 000055672d37eef0
+[    3.564389] fedora kernel:  </TASK>
+[    3.564398] fedora kernel: ---[ end trace 0000000000000000 ]---
+[    3.564407] fedora kernel: ------------[ cut here ]------------
+[    3.564416] fedora kernel: platform simple-framebuffer.0: [drm] drm_WARN_ON(refcount_read(&shmem->vmap_use_count))
+[    3.564425] fedora kernel: WARNING: drivers/gpu/drm/drm_gem_shmem_helper.c:197 at drm_gem_shmem_release+0xf4/0x190, CPU#14: plymouthd/526
+[    3.564435] fedora kernel: Modules linked in: nouveau drm_ttm_helper ttm gpu_sched i2c_algo_bit sdhci_pci drm_gpuvm drm_exec sdhci_uhs2 mxm_wmi sdhci uas drm_display_helper cqhci usb_storage video mmc_core cec ghash_clmulni_intel sp5100_tco wmi fuse i2c_dev
+[    3.564445] fedora kernel: CPU: 14 UID: 0 PID: 526 Comm: plymouthd Tainted: G        W           6.19.10-300.fc44.x86_64 #1 PREEMPT(lazy) 
+[    3.564456] fedora kernel: Tainted: [W]=WARN
+[    3.564464] fedora kernel: Hardware name: Default string Default string/Default string, BIOS 5.13 04/08/2021
+[    3.564473] fedora kernel: RIP: 0010:drm_gem_shmem_release+0x102/0x190
+[    3.564483] fedora kernel: Code: 48 8b 57 50 48 85 d2 75 03 48 8b 17 48 89 14 24 e8 f3 26 02 00 48 8d 3d fc 49 de 01 48 8b 14 24 48 c7 c1 08 d3 2c 94 48 89 c6 <67> 48 0f b9 3a e9 40 ff ff ff 48 8b 7b 08 48 85 ff 74 04 48 8b 7f
+[    3.564493] fedora kernel: RSP: 0018:ffffcd4340efbb88 EFLAGS: 00010282
+[    3.564502] fedora kernel: RAX: ffffffff94368704 RBX: ffff8b3b44108a00 RCX: ffffffff942cd308
+[    3.564511] fedora kernel: RDX: ffff8b3b44f85140 RSI: ffffffff94368704 RDI: ffffffff950a47e0
+[    3.564523] fedora kernel: RBP: ffff8b3b4f1a58c0 R08: ffff8b3b4f1a58d8 R09: ffff8b3b42636fe8
+[    3.564532] fedora kernel: R10: 0000000000000028 R11: ffff8b3b532521e8 R12: ffff8b3b53252000
+[    3.564541] fedora kernel: R13: ffff8b3b53252240 R14: ffff8b3b53252238 R15: dead000000000100
+[    3.564550] fedora kernel: FS:  00007f90e057ce00(0000) GS:ffff8b3efa9e6000(0000) knlGS:0000000000000000
+[    3.564560] fedora kernel: CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+[    3.564569] fedora kernel: CR2: 00007f90e05689e8 CR3: 0000000107db2000 CR4: 0000000000350ef0
+[    3.564579] fedora kernel: Call Trace:
+[    3.564587] fedora kernel:  <TASK>
+[    3.564595] fedora kernel:  drm_gem_shmem_object_free+0x11/0x20
+[    3.564603] fedora kernel:  drm_framebuffer_cleanup+0x6f/0x100
+[    3.564614] fedora kernel:  ? drm_mode_object_unregister+0x4c/0x80
+[    3.564623] fedora kernel:  drm_gem_fb_destroy+0x7e/0xc0
+[    3.564631] fedora kernel:  ? drm_mode_config_cleanup+0x34f/0x370
+[    3.564640] fedora kernel:  ? __pfx_drm_gem_fb_destroy+0x10/0x10
+[    3.564648] fedora kernel:  drm_mode_config_cleanup+0x29e/0x370
+[    3.564656] fedora kernel:  drm_managed_release+0xad/0x180
+[    3.564664] fedora kernel:  drm_minor_release+0x6b/0x90
+[    3.564672] fedora kernel:  drm_release+0xb4/0xe0
+[    3.564683] fedora kernel:  __fput+0xf6/0x2d0
+[    3.564695] fedora kernel:  __x64_sys_close+0x47/0xa0
+[    3.564702] fedora kernel:  do_syscall_64+0x7e/0x6f0
+[    3.564710] fedora kernel:  ? srso_return_thunk+0x5/0x5f
+[    3.564718] fedora kernel:  ? __handle_mm_fault+0x47c/0x6f0
+[    3.564727] fedora kernel:  ? __do_sys_newfstat+0x6c/0xa0
+[    3.564734] fedora kernel:  ? srso_return_thunk+0x5/0x5f
+[    3.564742] fedora kernel:  ? count_memcg_events+0xd6/0x210
+[    3.564750] fedora kernel:  ? srso_return_thunk+0x5/0x5f
+[    3.564758] fedora kernel:  ? handle_mm_fault+0x248/0x330
+[    3.564766] fedora kernel:  ? srso_return_thunk+0x5/0x5f
+[    3.564774] fedora kernel:  ? do_user_addr_fault+0x2cd/0x830
+[    3.564784] fedora kernel:  ? srso_return_thunk+0x5/0x5f
+[    3.564792] fedora kernel:  ? irqentry_exit+0x7b/0x560
+[    3.564800] fedora kernel:  ? srso_return_thunk+0x5/0x5f
+[    3.564808] fedora kernel:  ? exc_page_fault+0x8f/0x1d0
+[    3.564816] fedora kernel:  entry_SYSCALL_64_after_hwframe+0x76/0x7e
+[    3.564823] fedora kernel: RIP: 0033:0x7f90e07f522e
+[    3.564831] fedora kernel: Code: 4d 89 d8 e8 94 bd 00 00 4c 8b 5d f8 41 8b 93 08 03 00 00 59 5e 48 83 f8 fc 74 11 c9 c3 0f 1f 80 00 00 00 00 48 8b 45 10 0f 05 <c9> c3 83 e2 39 83 fa 08 75 e7 e8 03 ff ff ff 0f 1f 00 f3 0f 1e fa
+[    3.564840] fedora kernel: RSP: 002b:00007ffc3dfe3f90 EFLAGS: 00000202 ORIG_RAX: 0000000000000003
+[    3.564848] fedora kernel: RAX: ffffffffffffffda RBX: 000055672d380280 RCX: 00007f90e07f522e
+[    3.564856] fedora kernel: RDX: 0000000000000000 RSI: 0000000000000000 RDI: 000000000000000b
+[    3.564864] fedora kernel: RBP: 00007ffc3dfe3fa0 R08: 0000000000000000 R09: 0000000000000000
+[    3.564872] fedora kernel: R10: 0000000000000000 R11: 0000000000000202 R12: 00007f90e057cdb0
+[    3.564880] fedora kernel: R13: 0000000000000013 R14: 000055672d36bba0 R15: 000055672d37eef0
+[    3.564890] fedora kernel:  </TASK>
+[    3.564898] fedora kernel: ---[ end trace 0000000000000000 ]---
+[    3.564906] fedora kernel: ------------[ cut here ]------------
+[    3.564914] fedora kernel: platform simple-framebuffer.0: [drm] drm_WARN_ON(refcount_read(&shmem->pages_pin_count))
+[    3.564922] fedora kernel: WARNING: drivers/gpu/drm/drm_gem_shmem_helper.c:209 at drm_gem_shmem_release+0x176/0x190, CPU#14: plymouthd/526
+[    3.564931] fedora kernel: Modules linked in: nouveau drm_ttm_helper ttm gpu_sched i2c_algo_bit sdhci_pci drm_gpuvm drm_exec sdhci_uhs2 mxm_wmi sdhci uas drm_display_helper cqhci usb_storage video mmc_core cec ghash_clmulni_intel sp5100_tco wmi fuse i2c_dev
+[    3.564940] fedora kernel: CPU: 14 UID: 0 PID: 526 Comm: plymouthd Tainted: G        W           6.19.10-300.fc44.x86_64 #1 PREEMPT(lazy) 
+[    3.564948] fedora kernel: Tainted: [W]=WARN
+[    3.564956] fedora kernel: Hardware name: Default string Default string/Default string, BIOS 5.13 04/08/2021
+[    3.564964] fedora kernel: RIP: 0010:drm_gem_shmem_release+0x184/0x190
+[    3.564974] fedora kernel: Code: 48 8b 57 50 48 85 d2 75 03 48 8b 17 48 89 14 24 e8 71 26 02 00 48 8d 3d 9a 49 de 01 48 8b 14 24 48 c7 c1 78 d3 2c 94 48 89 c6 <67> 48 0f b9 3a e9 24 ff ff ff 66 90 90 90 90 90 90 90 90 90 90 90
+[    3.564983] fedora kernel: RSP: 0018:ffffcd4340efbb88 EFLAGS: 00010282
+[    3.564991] fedora kernel: RAX: ffffffff94368704 RBX: ffff8b3b44108a00 RCX: ffffffff942cd378
+[    3.565006] fedora kernel: RDX: ffff8b3b44f85140 RSI: ffffffff94368704 RDI: ffffffff950a4800
+[    3.565015] fedora kernel: RBP: ffff8b3b4f1a58c0 R08: 000000000000048c R09: 000000000000193e
+[    3.565023] fedora kernel: R10: 0000000000000001 R11: fffff0ab04293300 R12: ffff8b3b53252000
+[    3.565032] fedora kernel: R13: ffff8b3b53252240 R14: ffff8b3b53252238 R15: dead000000000100
+[    3.565040] fedora kernel: FS:  00007f90e057ce00(0000) GS:ffff8b3efa9e6000(0000) knlGS:0000000000000000
+[    3.565048] fedora kernel: CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+[    3.565056] fedora kernel: CR2: 00007f90e05689e8 CR3: 0000000107db2000 CR4: 0000000000350ef0
+[    3.565066] fedora kernel: Call Trace:
+[    3.565074] fedora kernel:  <TASK>
+[    3.565082] fedora kernel:  drm_gem_shmem_object_free+0x11/0x20
+[    3.565090] fedora kernel:  drm_framebuffer_cleanup+0x6f/0x100
+[    3.565098] fedora kernel:  ? drm_mode_object_unregister+0x4c/0x80
+[    3.565106] fedora kernel:  drm_gem_fb_destroy+0x7e/0xc0
+[    3.565114] fedora kernel:  ? drm_mode_config_cleanup+0x34f/0x370
+[    3.565122] fedora kernel:  ? __pfx_drm_gem_fb_destroy+0x10/0x10
+[    3.565131] fedora kernel:  drm_mode_config_cleanup+0x29e/0x370
+[    3.565139] fedora kernel:  drm_managed_release+0xad/0x180
+[    3.565147] fedora kernel:  drm_minor_release+0x6b/0x90
+[    3.565157] fedora kernel:  drm_release+0xb4/0xe0
+[    3.565164] fedora kernel:  __fput+0xf6/0x2d0
+[    3.565172] fedora kernel:  __x64_sys_close+0x47/0xa0
+[    3.565180] fedora kernel:  do_syscall_64+0x7e/0x6f0
+[    3.565188] fedora kernel:  ? srso_return_thunk+0x5/0x5f
+[    3.565196] fedora kernel:  ? __handle_mm_fault+0x47c/0x6f0
+[    3.565206] fedora kernel:  ? __do_sys_newfstat+0x6c/0xa0
+[    3.565214] fedora kernel:  ? srso_return_thunk+0x5/0x5f
+[    3.565222] fedora kernel:  ? count_memcg_events+0xd6/0x210
+[    3.565230] fedora kernel:  ? srso_return_thunk+0x5/0x5f
+[    3.565237] fedora kernel:  ? handle_mm_fault+0x248/0x330
+[    3.565245] fedora kernel:  ? srso_return_thunk+0x5/0x5f
+[    3.565255] fedora kernel:  ? do_user_addr_fault+0x2cd/0x830
+[    3.565263] fedora kernel:  ? srso_return_thunk+0x5/0x5f
+[    3.565271] fedora kernel:  ? irqentry_exit+0x7b/0x560
+[    3.565279] fedora kernel:  ? srso_return_thunk+0x5/0x5f
+[    3.565287] fedora kernel:  ? exc_page_fault+0x8f/0x1d0
+[    3.565295] fedora kernel:  entry_SYSCALL_64_after_hwframe+0x76/0x7e
+[    3.565303] fedora kernel: RIP: 0033:0x7f90e07f522e
+[    3.565311] fedora kernel: Code: 4d 89 d8 e8 94 bd 00 00 4c 8b 5d f8 41 8b 93 08 03 00 00 59 5e 48 83 f8 fc 74 11 c9 c3 0f 1f 80 00 00 00 00 48 8b 45 10 0f 05 <c9> c3 83 e2 39 83 fa 08 75 e7 e8 03 ff ff ff 0f 1f 00 f3 0f 1e fa
+[    3.565319] fedora kernel: RSP: 002b:00007ffc3dfe3f90 EFLAGS: 00000202 ORIG_RAX: 0000000000000003
+[    3.565327] fedora kernel: RAX: ffffffffffffffda RBX: 000055672d380280 RCX: 00007f90e07f522e
+[    3.565335] fedora kernel: RDX: 0000000000000000 RSI: 0000000000000000 RDI: 000000000000000b
+[    3.565343] fedora kernel: RBP: 00007ffc3dfe3fa0 R08: 0000000000000000 R09: 0000000000000000
+[    3.565353] fedora kernel: R10: 0000000000000000 R11: 0000000000000202 R12: 00007f90e057cdb0
+[    3.565361] fedora kernel: R13: 0000000000000013 R14: 000055672d36bba0 R15: 000055672d37eef0
+[    3.565369] fedora kernel:  </TASK>
+[    3.565377] fedora kernel: ---[ end trace 0000000000000000 ]---
+[    3.637024] fedora kernel: nouveau 0000:03:00.0: drm: [DRM/00000001:kmsOutp] [HDMI head:0 enable:1 max_ac_packet:6 rekey:56 khz:150470 scdc:1 scdc_scrambling:1 scdc_low_rates:0] (ret:-22)
+[    3.827018] fedora kernel: BTRFS: device label fedora devid 1 transid 14328 /dev/sda3 (8:3) scanned by mount (614)
+[    3.827072] fedora kernel: BTRFS info (device sda3): first mount of filesystem [REDACTED_UUID]
+[    3.827081] fedora kernel: BTRFS info (device sda3): using crc32c (crc32c-lib) checksum algorithm
+[    3.911023] fedora kernel: BTRFS info (device sda3): enabling free space tree
+[   10.949284] 4700s systemd-journald[340]: Received SIGTERM from PID 1 (systemd).
+[   10.949404] 4700s kernel: audit: type=1404 audit(1797815331.775:2): enforcing=1 old_enforcing=0 auid=4294967295 ses=4294967295 enabled=1 old-enabled=1 lsm=selinux res=1
+[   10.949430] 4700s kernel: SELinux:  Permission firmware_load in class system not defined in policy.
+[   10.949448] 4700s kernel: SELinux:  Permission kexec_image_load in class system not defined in policy.
+[   10.949461] 4700s kernel: SELinux:  Permission kexec_initramfs_load in class system not defined in policy.
+[   10.949478] 4700s kernel: SELinux:  Permission policy_load in class system not defined in policy.
+[   10.949496] 4700s kernel: SELinux:  Permission x509_certificate_load in class system not defined in policy.
+[   10.949509] 4700s kernel: SELinux:  Permission allowed in class io_uring not defined in policy.
+[   10.949532] 4700s kernel: SELinux:  Class memfd_file not defined in policy.
+[   10.949547] 4700s kernel: SELinux: the above unknown classes and permissions will be allowed
+[   10.949564] 4700s kernel: SELinux:  policy capability network_peer_controls=1
+[   10.949576] 4700s kernel: SELinux:  policy capability open_perms=1
+[   10.949588] 4700s kernel: SELinux:  policy capability extended_socket_class=1
+[   10.949606] 4700s kernel: SELinux:  policy capability always_check_network=0
+[   10.949618] 4700s kernel: SELinux:  policy capability cgroup_seclabel=1
+[   10.949630] 4700s kernel: SELinux:  policy capability nnp_nosuid_transition=1
+[   10.949642] 4700s kernel: SELinux:  policy capability genfs_seclabel_symlinks=1
+[   10.949667] 4700s kernel: SELinux:  policy capability ioctl_skip_cloexec=0
+[   10.949679] 4700s kernel: SELinux:  policy capability userspace_initial_context=0
+[   10.949691] 4700s kernel: SELinux:  policy capability netlink_xperm=0
+[   10.949703] 4700s kernel: SELinux:  policy capability netif_wildcard=0
+[   10.949715] 4700s kernel: SELinux:  policy capability genfs_seclabel_wildcard=0
+[   10.949727] 4700s kernel: SELinux:  policy capability functionfs_seclabel=0
+[   10.949739] 4700s kernel: SELinux:  policy capability memfd_class=0
+[   10.949752] 4700s kernel: audit: type=1403 audit(1797815331.953:3): auid=4294967295 ses=4294967295 lsm=selinux res=1
+[   10.949765] 4700s systemd[1]: Successfully loaded SELinux policy in 179.816ms.
+[   10.949787] 4700s systemd[1]: Relabeled /dev/, /dev/shm/, /run/ in 19.355ms.
+[   10.949802] 4700s systemd[1]: systemd 259.5-1.fc44 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP -GCRYPT +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 -IDN +KMOD +LIBCRYPTSETUP +LIBCRYPTSETUP_PLUGINS +LIBFDISK +PCRE2 +PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD +BPF_FRAMEWORK +BTF +XKBCOMMON +UTMP +SYSVINIT +LIBARCHIVE)
+[   10.949816] 4700s systemd[1]: Detected architecture x86-64.
+[   10.949831] 4700s systemd[1]: Hostname set to <4700s>.
+[   10.949845] 4700s systemd[1]: bpf-restrict-fs: LSM BPF program attached
+[   10.949858] 4700s kernel: zram: Added device: zram0
+[   10.949870] 4700s systemd[1]: initrd-switch-root.service: Deactivated successfully.
+[   10.949883] 4700s systemd[1]: Stopped initrd-switch-root.service - Switch Root.
+[   10.949896] 4700s systemd[1]: systemd-journald.service: Scheduled restart job, restart counter is at 1.
+[   10.949912] 4700s systemd[1]: Created slice system-getty.slice - Slice /system/getty.
+[   10.949926] 4700s systemd[1]: Created slice system-sshd\x2dkeygen.slice - Slice /system/sshd-keygen.
+[   10.949940] 4700s systemd[1]: Created slice system-systemd\x2dfsck.slice - Slice /system/systemd-fsck.
+[   10.949953] 4700s systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[   10.949966] 4700s systemd[1]: Created slice user.slice - User and Session Slice.
+[   10.949984] 4700s systemd[1]: systemd-ask-password-console.path - Dispatch Password Requests to Console Directory Watch skipped, unmet condition check ConditionPathExists=!/run/plymouth/pid
+[   10.950010] 4700s systemd[1]: Started systemd-ask-password-wall.path - Forward Password Requests to Wall Directory Watch.
+[   10.950027] 4700s systemd[1]: Set up automount proc-sys-fs-binfmt_misc.automount - Arbitrary Executable File Formats File System Automount Point.
+[   10.950041] 4700s systemd[1]: Expecting device dev-disk-by\x2duuid-3E49\x2d956F.device - /dev/disk/by-uuid/[REDACTED_UUID]...
+[   10.950055] 4700s systemd[1]: Expecting device dev-disk-by\x2duuid-740a0e41\x2d4eb5\x2d4536\x2dbe30\x2de00245370027.device - /dev/disk/by-uuid/[REDACTED_UUID]...
+[   10.950069] 4700s systemd[1]: Expecting device dev-disk-by\x2duuid-f2afff3c\x2dfe94\x2d4662\x2d9404\x2d5cdb10119880.device - /dev/disk/by-uuid/[REDACTED_UUID]...
+[   10.950083] 4700s systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[   10.950096] 4700s systemd[1]: Reached target cryptsetup.target - Local Encrypted Volumes.
+[   10.950109] 4700s systemd[1]: Reached target getty.target - Login Prompts.
+[   10.950121] 4700s systemd[1]: Reached target imports.target - Image Downloads.
+[   10.950137] 4700s systemd[1]: Stopped target initrd-switch-root.target - Switch Root.
+[   10.950150] 4700s systemd[1]: Stopped target initrd-fs.target - Initrd File Systems.
+[   10.950163] 4700s systemd[1]: Stopped target initrd-root-fs.target - Initrd Root File System.
+[   10.950176] 4700s systemd[1]: Reached target integritysetup.target - Local Integrity Protected Volumes.
+[   10.950189] 4700s systemd[1]: Reached target slices.target - Slice Units.
+[   10.950201] 4700s systemd[1]: Reached target veritysetup.target - Local Verity Protected Volumes.
+[   10.950214] 4700s systemd[1]: Listening on dm-event.socket - Device-mapper event daemon FIFOs.
+[   10.950227] 4700s systemd[1]: Listening on lvm2-lvmpolld.socket - LVM2 poll daemon socket.
+[   10.950240] 4700s systemd[1]: Listening on systemd-ask-password.socket - Query the User Interactively for a Password.
+[   10.950255] 4700s systemd[1]: Listening on systemd-coredump.socket - Process Core Dump Socket.
+[   10.950268] 4700s systemd[1]: Listening on systemd-creds.socket - Credential Encryption/Decryption.
+[   10.950281] 4700s systemd[1]: Listening on systemd-factory-reset.socket - Factory Reset Management.
+[   10.950293] 4700s systemd[1]: Listening on systemd-journald-audit.socket - Journal Audit Socket.
+[   10.950307] 4700s systemd[1]: Listening on systemd-mute-console.socket - Console Output Muting Service Socket.
+[   10.950321] 4700s systemd[1]: Listening on systemd-oomd.socket - Userspace Out-Of-Memory (OOM) Killer Socket.
+[   10.950334] 4700s systemd[1]: systemd-pcrextend.socket - TPM PCR Measurements skipped, unmet condition check ConditionSecurity=measured-uki
+[   10.950347] 4700s systemd[1]: systemd-pcrlock.socket - Make TPM PCR Policy skipped, unmet condition check ConditionSecurity=measured-uki
+[   10.950363] 4700s systemd[1]: Listening on systemd-repart.socket - Disk Repartitioning Service Socket.
+[   10.950376] 4700s systemd[1]: Listening on systemd-resolved-monitor.socket - Resolve Monitor Varlink Socket.
+[   10.950388] 4700s systemd[1]: Listening on systemd-resolved-varlink.socket - Resolve Service Varlink Socket.
+[   10.950402] 4700s systemd[1]: Listening on systemd-udevd-control.socket - udev Control Socket.
+[   10.950415] 4700s systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[   10.950428] 4700s systemd[1]: Listening on systemd-userdbd.socket - User Database Manager Socket.
+[   10.950446] 4700s systemd[1]: Mounting dev-hugepages.mount - Huge Pages File System...
+[   10.950459] 4700s systemd[1]: Mounting dev-mqueue.mount - POSIX Message Queue File System...
+[   10.950472] 4700s systemd[1]: Mounting sys-kernel-debug.mount - Kernel Debug File System...
+[   10.950487] 4700s systemd[1]: Mounting sys-kernel-tracing.mount - Kernel Trace File System...
+[   10.950500] 4700s systemd[1]: auth-rpcgss-module.service - Kernel Module supporting RPCSEC_GSS skipped, unmet condition check ConditionPathExists=/etc/krb5.keytab
+[   10.950513] 4700s systemd[1]: fips-crypto-policy-overlay.service - Bind-mount FIPS crypto-policy in FIPS mode skipped, unmet condition check ConditionKernelCommandLine=fips=1
+[   10.950526] 4700s systemd[1]: iscsi-starter.service skipped, unmet condition check ConditionDirectoryNotEmpty=/var/lib/iscsi/nodes
+[   10.950540] 4700s systemd[1]: Starting kmod-static-nodes.service - Create List of Static Device Nodes...
+[   10.950555] 4700s systemd[1]: Starting lvm2-monitor.service - Monitoring of LVM2 mirrors, snapshots etc. using dmeventd or progress polling...
+[   10.950568] 4700s systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[   10.950582] 4700s systemd[1]: modprobe@drm.service - Load Kernel Module drm skipped, unmet condition check ConditionKernelModuleLoaded=!drm
+[   10.950597] 4700s systemd[1]: modprobe@efi_pstore.service - Load Kernel Module efi_pstore skipped, unmet condition check ConditionKernelModuleLoaded=!efi_pstore
+[   10.950610] 4700s systemd[1]: modprobe@fuse.service - Load Kernel Module fuse skipped, unmet condition check ConditionKernelModuleLoaded=!fuse
+[   10.950623] 4700s systemd[1]: Mounting sys-fs-fuse-connections.mount - FUSE Control File System...
+[   10.950636] 4700s systemd[1]: plymouth-switch-root.service: Deactivated successfully.
+[   10.950648] 4700s systemd[1]: Stopped plymouth-switch-root.service - Plymouth switch root service.
+[   10.950662] 4700s systemd[1]: systemd-boot-clear-sysfail.service - Clear SysFail Entry If The Boot Is Successful skipped, unmet condition check ConditionPathExists=/sys/firmware/efi/efivars/LoaderEntrySysFail-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
+[   10.950675] 4700s systemd[1]: systemd-fsck-root.service: Deactivated successfully.
+[   10.950690] 4700s systemd[1]: Stopped systemd-fsck-root.service - File System Check on Root Device.
+[   10.950703] 4700s systemd[1]: systemd-hibernate-clear.service - Clear Stale Hibernate Storage Info skipped, unmet condition check ConditionPathExists=/sys/firmware/efi/efivars/HibernateLocation-8cf2644b-4b0b-428f-9387-6d876050dc67
+[   10.950716] 4700s systemd[1]: Starting systemd-journald.service - Journal Service...
+[   10.950729] 4700s systemd[1]: Starting systemd-modules-load.service - Load Kernel Modules...
+[   10.950742] 4700s systemd[1]: Starting systemd-network-generator.service - Generate Network Units from Kernel Command Line...
+[   10.950756] 4700s systemd[1]: systemd-pcrmachine.service - TPM PCR Machine ID Measurement skipped, unmet condition check ConditionSecurity=measured-uki
+[   10.950770] 4700s systemd[1]: systemd-pcrproduct.service - TPM NvPCR Product ID Measurement skipped, unmet condition check ConditionSecurity=measured-uki
+[   10.950783] 4700s systemd[1]: Starting systemd-remount-fs.service - Remount Root and Kernel File Systems...
+[   10.950796] 4700s systemd[1]: systemd-tpm2-setup-early.service - Early TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-uki
+[   10.950811] 4700s systemd[1]: Starting systemd-udev-load-credentials.service - Load udev Rules from Credentials...
+[   10.950825] 4700s systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[   10.950840] 4700s systemd[1]: Finished kmod-static-nodes.service - Create List of Static Device Nodes.
+[   10.950853] 4700s systemd[1]: Starting systemd-tmpfiles-setup-dev-early.service - Create Static Device Nodes in /dev gracefully...
+[   10.950891] 4700s systemd-journald[880]: Collecting audit messages is enabled.
+[   10.950916] 4700s systemd[1]: Finished systemd-network-generator.service - Generate Network Units from Kernel Command Line.
+[   10.950929] 4700s kernel: audit: type=1130 audit(1797815336.534:4): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-network-generator comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   10.950946] 4700s systemd[1]: Finished systemd-modules-load.service - Load Kernel Modules.
+[   10.950959] 4700s kernel: audit: type=1130 audit(1797815336.557:5): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-modules-load comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   10.950972] 4700s systemd[1]: Starting systemd-sysctl.service - Apply Kernel Variables...
+[   10.950984] 4700s kernel: BTRFS info (device sda3 state M): use zstd compression, level 1
+[   10.950996] 4700s systemd[1]: Mounted dev-hugepages.mount - Huge Pages File System.
+[   10.951014] 4700s systemd[1]: Mounted dev-mqueue.mount - POSIX Message Queue File System.
+[   10.951026] 4700s systemd[1]: Mounted sys-kernel-debug.mount - Kernel Debug File System.
+[   10.951039] 4700s systemd[1]: Mounted sys-kernel-tracing.mount - Kernel Trace File System.
+[   10.951051] 4700s systemd[1]: Mounted sys-fs-fuse-connections.mount - FUSE Control File System.
+[   10.951066] 4700s systemd[1]: Finished systemd-remount-fs.service - Remount Root and Kernel File Systems.
+[   10.951079] 4700s kernel: audit: type=1130 audit(1797815336.590:6): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-remount-fs comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   10.951093] 4700s systemd[1]: iscsi-onboot.service - Special handling of early boot iSCSI sessions skipped, unmet condition check ConditionDirectoryNotEmpty=/sys/class/iscsi_session
+[   11.017020] 4700s systemd[1]: systemd-hwdb-update.service - Rebuild Hardware Database skipped, unmet condition check ConditionNeedsUpdate=/etc
+[   11.017100] 4700s systemd[1]: systemd-pstore.service - Platform Persistent Storage Archival skipped, unmet condition check ConditionDirectoryNotEmpty=/sys/fs/pstore
+[   11.019017] 4700s systemd[1]: Starting systemd-random-seed.service - Load/Save OS Random Seed...
+[   11.019087] 4700s systemd[1]: systemd-tpm2-setup.service - TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-uki
+[   11.019111] 4700s systemd[1]: systemd-pcrnvdone.service - TPM PCR NvPCR Initialization Separator skipped, unmet condition check ConditionSecurity=measured-uki
+[   11.019126] 4700s systemd[1]: Started systemd-journald.service - Journal Service.
+[   11.020006] 4700s kernel: audit: type=1130 audit(1797815336.726:7): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-journald comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   17.551648] 4700s kernel: audit: type=1130 audit(1797815336.911:8): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-sysctl comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   17.552916] 4700s systemd-journald[880]: Received client request to flush runtime journal.
+[   17.553182] 4700s kernel: audit: type=1334 audit(1797815336.913:9): prog-id=48 op=LOAD
+[   17.553415] 4700s kernel: audit: type=1334 audit(1797815336.913:10): prog-id=49 op=LOAD
+[   17.553615] 4700s kernel: audit: type=1334 audit(1797815336.913:11): prog-id=50 op=LOAD
+[   17.553831] 4700s kernel: audit: type=1130 audit(1797815337.009:12): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=lvm2-monitor comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   17.554072] 4700s kernel: audit: type=1130 audit(1797815337.044:13): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-load-credentials comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   17.554305] 4700s kernel: audit: type=1130 audit(1797815337.050:14): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-userdbd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   17.554472] 4700s kernel: audit: type=1130 audit(1797815337.081:15): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-tmpfiles-setup-dev-early comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   17.554654] 4700s kernel: audit: type=1334 audit(1797815337.083:16): prog-id=51 op=LOAD
+[   17.554823] 4700s kernel: audit: type=1130 audit(1797815337.124:17): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-random-seed comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   17.554944] 4700s systemd-journald[880]: File /var/log/journal/fcd26cfa237f4323904ef307a42721ca/system.journal corrupted or uncleanly shut down, renaming and replacing.
+[   17.555252] 4700s kernel: zram0: detected capacity change from 0 to 16777216
+[   17.555404] 4700s kernel: input: PC Speaker as /devices/platform/pcspkr/input/input6
+[   17.556410] 4700s kernel: RAPL PMU: API unit is 2^-32 Joules, 0 fixed counters, 10737418240 ms ovfl timer
+[   17.556901] 4700s kernel: MCE: In-kernel MCE decoding enabled.
+[   17.556962] 4700s kernel: piix4_smbus 0000:00:14.0: SMBus Host Controller at 0xb00, revision 0
+[   17.557420] 4700s kernel: piix4_smbus 0000:00:14.0: Using register 0x2e for SMBus port selection
+[   17.558034] 4700s kernel: piix4_smbus 0000:00:14.0: Auxiliary SMBus Host Controller at 0xb20
+[   17.558316] 4700s kernel: Adding 8388604k swap on /dev/zram0.  Priority:100 extents:1 across:8388604k SSDsc
+[   17.558375] 4700s kernel: amd_atl: AMD Address Translation Library initialized
+[   17.558654] 4700s kernel: snd_hda_intel 0000:03:00.1: enabling device (0000 -> 0002)
+[   17.558935] 4700s kernel: snd_hda_intel 0000:03:00.1: Disabling MSI
+[   17.559205] 4700s kernel: snd_hda_intel 0000:03:00.1: Handle vga_switcheroo audio client
+[   17.559446] 4700s kernel: snd_hda_intel 0000:03:00.1: bound 0000:03:00.0 (ops nv50_audio_component_bind_ops [nouveau])
+[   17.559679] 4700s kernel: input: HDA NVidia HDMI/DP,pcm=3 as /devices/pci0000:00/0000:00:15.0/0000:03:00.1/sound/card1/input7
+[   17.559735] 4700s kernel: input: HDA NVidia HDMI/DP,pcm=7 as /devices/pci0000:00/0000:00:15.0/0000:03:00.1/sound/card1/input8
+[   17.559780] 4700s kernel: input: HDA NVidia HDMI/DP,pcm=8 as /devices/pci0000:00/0000:00:15.0/0000:03:00.1/sound/card1/input9
+[   17.559828] 4700s kernel: input: HDA NVidia HDMI/DP,pcm=9 as /devices/pci0000:00/0000:00:15.0/0000:03:00.1/sound/card1/input10
+[   17.559881] 4700s kernel: snd_hda_codec_alc662 hdaudioC0D0: autoconfig for ALC897: line_outs=1 (0x14/0x0/0x0/0x0/0x0) type:line
+[   17.560246] 4700s kernel: snd_hda_codec_alc662 hdaudioC0D0:    speaker_outs=0 (0x0/0x0/0x0/0x0/0x0)
+[   17.560473] 4700s kernel: snd_hda_codec_alc662 hdaudioC0D0:    hp_outs=1 (0x1b/0x0/0x0/0x0/0x0)
+[   17.560705] 4700s kernel: snd_hda_codec_alc662 hdaudioC0D0:    mono: mono_out=0x0
+[   17.560929] 4700s kernel: snd_hda_codec_alc662 hdaudioC0D0:    inputs:
+[   17.561162] 4700s kernel: snd_hda_codec_alc662 hdaudioC0D0:      Rear Mic=0x18
+[   17.561372] 4700s kernel: snd_hda_codec_alc662 hdaudioC0D0:      Front Mic=0x19
+[   17.561592] 4700s kernel: snd_hda_codec_alc662 hdaudioC0D0:      Line=0x1a
+[   17.561863] 4700s kernel: input: HD-Audio Generic Rear Mic as /devices/pci0000:00/0000:00:14.2/sound/card0/input11
+[   17.561903] 4700s kernel: input: HD-Audio Generic Front Mic as /devices/pci0000:00/0000:00:14.2/sound/card0/input12
+[   17.561947] 4700s kernel: input: HD-Audio Generic Line as /devices/pci0000:00/0000:00:14.2/sound/card0/input13
+[   17.562007] 4700s kernel: input: HD-Audio Generic Line Out as /devices/pci0000:00/0000:00:14.2/sound/card0/input14
+[   17.562062] 4700s kernel: input: HD-Audio Generic Front Headphone as /devices/pci0000:00/0000:00:14.2/sound/card0/input15
+[   17.562099] 4700s kernel: ax88179_178a 7-1:1.0 eth0: register 'ax88179_178a' at usb-0000:00:10.0-1, ASIX AX88179 USB 3.0 Gigabit Ethernet, 00:00:00:00:00:00
+[   17.562396] 4700s kernel: usbcore: registered new interface driver ax88179_178a
+[   17.562436] 4700s kernel: EXT4-fs (sda2): mounted filesystem [REDACTED_UUID] r/w with ordered data mode. Quota mode: none.
+[   17.562490] 4700s kernel: kauditd_printk_skb: 17 callbacks suppressed
+[   17.562534] 4700s kernel: audit: type=1130 audit(1797815343.259:35): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-journal-flush comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   18.317016] 4700s kernel: ax88179_178a 7-1:1.0 enp0s16f0u1: renamed from eth0
+[   18.325795] 4700s kernel: amdgpu: Virtual CRAT table created for CPU
+[   18.325882] 4700s kernel: amdgpu: Topology: Add CPU node
+[   18.325894] 4700s kernel: amdgpu 0000:01:00.0: enabling device (0000 -> 0003)
+[   18.326200] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: initializing kernel modesetting (IP DISCOVERY 0x1002:0x13FD 0x1022:0x0000 0x00).
+[   18.326420] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: register mmio base: 0xFD400000
+[   18.326643] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: register mmio size: 524288
+[   18.326849] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: get invalid ip discovery binary signature
+[   18.327078] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: [drm] *ERROR* discovery failed: -22
+[   18.327291] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: Fatal error during GPU init
+[   18.327502] 4700s kernel: amdgpu 0000:01:00.0: probe with driver amdgpu failed with error -22
+[   18.334011] 4700s kernel: audit: type=1130 audit(1797815344.040:36): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-settle comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   18.409012] 4700s kernel: audit: type=1130 audit(1797815344.115:37): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-userdb-load-credentials comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   18.443016] 4700s kernel: audit: type=1130 audit(1797815344.149:38): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=plymouth-read-write comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   18.984259] 4700s kernel: audit: type=1130 audit(1797815344.690:39): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-tmpfiles-setup comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   19.122034] 4700s kernel: audit: type=1305 audit(1797815344.828:40): op=set audit_enabled=1 old=1 auid=4294967295 ses=4294967295 subj=system_u:system_r:auditd_t:s0 res=1
+[   19.166013] 4700s kernel: RPC: Registered named UNIX socket transport module.
+[   19.166076] 4700s kernel: RPC: Registered udp transport module.
+[   19.166087] 4700s kernel: RPC: Registered tcp transport module.
+[   19.166101] 4700s kernel: RPC: Registered tcp-with-tls transport module.
+[   19.166121] 4700s kernel: RPC: Registered tcp NFSv4.1 backchannel transport module.
+[   24.451030] 4700s kernel: NET: Registered PF_QIPCRTR protocol family
+[   33.505016] 4700s kernel: tun: Universal TUN/TAP device driver, 1.6
+[   37.853040] 4700s kernel: ax88179_178a 7-1:1.0 enp0s16f0u1: ax88179 - Link status is: 1
+[   40.660405] 4700s systemd-journald[880]: File /var/log/journal/fcd26cfa237f4323904ef307a42721ca/user-1000.journal corrupted or uncleanly shut down, renaming and replacing.
+[   58.346025] 4700s kernel: nouveau 0000:03:00.0: drm: [DRM/00000001:kmsOutp] [HDMI head:0 enable:1 max_ac_packet:6 rekey:56 khz:297000 scdc:1 scdc_scrambling:1 scdc_low_rates:0] (ret:-22)
+[  327.195122] 4700s kernel: amdgpu: loading out-of-tree module taints kernel.
+[  327.195239] 4700s kernel: amdgpu: module verification failed: signature and/or required key missing - tainting kernel
+[  331.076016] 4700s kernel: Setting dangerous option ip_block_mask - tainting kernel
+[  331.104028] 4700s kernel: amdgpu: Virtual CRAT table created for CPU
+[  331.104114] 4700s kernel: amdgpu: Topology: Add CPU node
+[  331.104134] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: initializing kernel modesetting (IP DISCOVERY 0x1002:0x13FD 0x1022:0x0000 0x00).
+[  331.104579] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: register mmio base: 0xFD400000
+[  331.104794] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: register mmio size: 524288
+[  331.166024] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: detected ip block number 0 <common_v1_0_0> (nv_common)
+[  331.166767] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: detected ip block number 1 <gmc_v10_0_0> (gmc_v10_0)
+[  331.167406] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: detected ip block number 2 <ih_v5_0_0> (navi10_ih)
+[  331.168035] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: detected ip block number 3 <gfx_v10_0_0> (gfx_v10_0)
+[  331.168668] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: detected ip block number 4 <sdma_v5_0_0> (sdma_v5_0)
+[  331.169331] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: detected ip block number 5 <smu_v11_0_0> (smu)
+[  331.230029] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: disabled ip block: 4 <sdma_v5_0>
+[  331.230463] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: Trusted Memory Zone (TMZ) feature disabled as experimental (default)
+[  331.230677] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: No ATOM context; VRAM type/width/vendor remain unknown
+[  331.230886] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: vm size is 262144 GB, 4 levels, block size is 9-bit, fragment size is 9-bit
+[  331.231102] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: VRAM: 256M 0x0000000460000000 - 0x000000046FFFFFFF (256M used)
+[  331.231312] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: GART: 512M 0x0000000000000000 - 0x000000001FFFFFFF
+[  331.231522] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sw_init UMA=0x460000000 size=0x10000000 vram=0x460000000..0x46fffffff offset=0x460000000 gart=0x0..0x1fffffff
+[  331.231730] 4700s kernel: [drm] Detected VRAM RAM=256M, BAR=256M
+[  331.231753] 4700s kernel: [drm] RAM width 0bits UNKNOWN
+[  331.231774] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: amdgpu: 256M of VRAM memory ready
+[  331.231982] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: amdgpu: 7720M of GTT memory ready.
+[  331.232194] 4700s kernel: [drm] GART: num cpu pages 131072, num gpu pages 131072
+[  331.232216] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: GART root=0x46fe00000 pa=0x46fe00000 bytes=0x100000 scratch=0x46ffef000
+[  331.232419] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: gfxhub FB unavailable or mismatched base=0xffffffff top=0xffffffff offset=0xffffffff
+[  331.232633] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: hw_init 1 failed -5
+[  331.232837] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: amdgpu_device_ip_init failed
+[  331.233056] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: Fatal error during GPU init
+[  331.233264] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: amdgpu: finishing device.
+[  331.233473] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: MODE1 reset
+[  331.233681] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: GPU mode1 reset
+[  331.233887] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: GPU psp mode1 reset
+[  331.428010] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: Timeout waiting for VM flush hub: 0!
+[  331.428375] 4700s kernel: amdgpu 0000:01:00.0: probe with driver amdgpu failed with error -5
+[  331.428625] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: amdgpu: ttm finalized

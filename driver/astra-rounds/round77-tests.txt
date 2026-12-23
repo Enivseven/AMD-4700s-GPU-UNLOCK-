@@ -1,0 +1,4 @@
+PASS guards, live NB, 16 views, enable last, dropped bank / enable, unlock
+ROM 0xaae9 all 16 source / destination pairs match
+TCC preconditions, ignored write, successful restoration and failed restoration passed
+Verified first packet precedes clear-state allocation and commit, with timeout exit

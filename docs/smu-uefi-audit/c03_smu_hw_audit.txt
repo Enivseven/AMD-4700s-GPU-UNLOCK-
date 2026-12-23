@@ -1,0 +1,127 @@
+Audited 1166 functions / 40490 instructions in C03 (0.46.D.0)
+Functions referencing RSMU(0x0100xxxx), GC(0x0113-0x0114xxxx), SMUIO(0x0115axxx), 0x01d8xxxx, 0x0221xxxx: 62
+
+fn 0x0014fc  [(no direct mailbox caller)]
+  regs (1): 0x01000000
+fn 0x001570  [(no direct mailbox caller)]
+  regs (1): 0x01000000
+fn 0x001590  [(no direct mailbox caller)]
+  regs (1): 0x01000000
+fn 0x001614  [(no direct mailbox caller)]
+  regs (1): 0x01000000
+fn 0x0018c4  [(no direct mailbox caller)]
+  regs (1): 0x01000000
+fn 0x01b024  [(no direct mailbox caller)]
+  regs (1): 0x01003e00
+fn 0x01bef0  [(no direct mailbox caller)]
+  regs (1): 0x0115a600
+fn 0x01c0ac  [(no direct mailbox caller)]
+  regs (1): 0x01000000
+fn 0x01c0e4  [(no direct mailbox caller)]
+  regs (1): 0x01000000
+fn 0x01c2d0  [(no direct mailbox caller)]
+  regs (2): 0x0115a200, 0x0115a600
+fn 0x01c58c  [Q3:0x5b]
+  regs (1): 0x0115a600
+fn 0x01c638  [(no direct mailbox caller)]
+  regs (1): 0x0115a600
+fn 0x01c688  [(no direct mailbox caller)]
+  regs (1): 0x0115a600
+fn 0x01c6f0  [(no direct mailbox caller)]
+  regs (1): 0x0115a600
+fn 0x01d500  [(no direct mailbox caller)]
+  regs (1): 0x0115a600
+fn 0x01e120  [(no direct mailbox caller)]
+  regs (1): 0x01000000
+fn 0x01edf0  [Q2:0x14, Q2:0x15, Q2:0x21, Q3:0x1a, Q4:0x14]
+  regs (1): 0x0115aa00
+fn 0x01f400  [(no direct mailbox caller)]
+  regs (1): 0x0221ee00
+fn 0x01f4d0  [(no direct mailbox caller)]
+  regs (1): 0x0221ee00
+fn 0x01f880  [Q2:0x16, Q2:0x20]
+  regs (1): 0x01000000
+fn 0x01fb98  [Q2:0x29]
+  regs (1): 0x0115a600
+fn 0x021388  [(no direct mailbox caller)]
+  regs (1): 0x0115a600
+fn 0x0214f4  [(no direct mailbox caller)]
+  regs (1): 0x01000800
+fn 0x022d40  [Q0:0x10, Q2:0x27, Q2:0x28, Q3:0x1d, Q3:0x5c, Q3:0x5d, Q4:0x0e, Q4:0x0f]
+  regs (1): 0x01d80200
+fn 0x023684  [(no direct mailbox caller)]
+  regs (2): 0x0115a600, 0x02210e00
+fn 0x02378c  [(no direct mailbox caller)]
+  regs (1): 0x02210e00
+fn 0x0249f0  [Q0:0x15, Q2:0x0a, Q2:0x1a, Q2:0x29]
+  regs (1): 0x0115a600
+fn 0x0256f4  [(no direct mailbox caller)]
+  regs (1): 0x0115aa00
+fn 0x026c00  [Q3:0x2d]
+  regs (1): 0x01000000
+fn 0x026cc4  [Q3:0x2f]
+  regs (1): 0x01000000
+fn 0x02729c  [Q3:0x14, Q3:0x73]
+  regs (1): 0x0115a200
+fn 0x02731c  [Q3:0x72]
+  regs (1): 0x0115a200
+fn 0x027d08  [Q3:0x1a, Q4:0x14]
+  regs (3): 0x0115a200, 0x01d80600, 0x01d80a00
+fn 0x027e2c  [Q3:0x1b]
+  regs (2): 0x0115a200, 0x01d80600
+fn 0x0294f8  [(no direct mailbox caller)]
+  regs (1): 0x01000000
+fn 0x029618  [(no direct mailbox caller)]
+  regs (1): 0x0100ae00
+fn 0x02966c  [(no direct mailbox caller)]
+  regs (1): 0x0100ae00
+fn 0x029694  [(no direct mailbox caller)]
+  regs (1): 0x0113ea00
+fn 0x0296b0  [(no direct mailbox caller)]
+  regs (1): 0x0113ea00
+fn 0x0296c0  [(no direct mailbox caller)]
+  regs (1): 0x0113c200
+fn 0x02b740  [(no direct mailbox caller)]
+  regs (2): 0x0115a200, 0x0115aa00
+fn 0x02b958  [(no direct mailbox caller)]
+  regs (2): 0x0115a200, 0x0115aa00
+fn 0x02bc00  [(no direct mailbox caller)]
+  regs (1): 0x0115a600
+fn 0x02bd20  [(no direct mailbox caller)]
+  regs (1): 0x0115a600
+fn 0x02c720  [Q4:0x09]
+  regs (1): 0x0115aa00
+fn 0x02c760  [Q4:0x09]
+  regs (1): 0x0115aa00
+fn 0x02c77c  [Q4:0x09]
+  regs (1): 0x0115aa00
+fn 0x02c798  [Q4:0x09]
+  regs (1): 0x0115aa00
+fn 0x02c7d8  [Q4:0x09]
+  regs (1): 0x0115aa00
+fn 0x02c7fc  [Q4:0x09]
+  regs (1): 0x0115aa00
+fn 0x02c818  [Q4:0x09]
+  regs (1): 0x0115aa00
+fn 0x02c834  [Q4:0x09]
+  regs (1): 0x0115aa00
+fn 0x02c850  [(no direct mailbox caller)]
+  regs (1): 0x01d80a00
+fn 0x02c898  [(no direct mailbox caller)]
+  regs (1): 0x01d80a00
+fn 0x02c8cc  [Q4:0x09]
+  regs (1): 0x0115aa00
+fn 0x02c904  [Q4:0x09]
+  regs (1): 0x0115aa00
+fn 0x02cb38  [(no direct mailbox caller)]
+  regs (1): 0x01000000
+fn 0x02cc78  [(no direct mailbox caller)]
+  regs (10): 0x01000200, 0x01003200, 0x01004200, 0x01005200, 0x01006200, 0x01007200, 0x01008200, 0x0100c200, 0x0100e200, 0x0100f200
+fn 0x02d4c0  [(no direct mailbox caller)]
+  regs (1): 0x0115a200
+fn 0x030a30  [(no direct mailbox caller)]
+  regs (1): 0x01000000
+fn 0x033a68  [(no direct mailbox caller)]
+  regs (1): 0x01000000
+fn 0x0347f0  [Q0:0x15, Q2:0x0a, Q2:0x1a, Q2:0x29]
+  regs (1): 0x01000000

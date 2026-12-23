@@ -1,0 +1,207 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -5076,6 +5076,8 @@
+ 			      (void **)&adev->gfx.me.me_fw_ptr);
+ }
+ 
++static void gfx10_shader96_fini(struct amdgpu_device *adev);
++
+ static int gfx_v10_0_sw_fini(struct amdgpu_ip_block *ip_block)
+ {
+ 	int i;
+@@ -5086,6 +5088,7 @@
+ 	for (i = 0; i < adev->gfx.num_compute_rings; i++)
+ 		amdgpu_ring_fini(&adev->gfx.compute_ring[i]);
+ 
++	gfx10_shader96_fini(adev);
+ 	amdgpu_gfx_mqd_sw_fini(adev, 0);
+ 
+ 	amdgpu_gfx_kiq_free_ring(&adev->gfx.kiq[0].ring);
+@@ -10124,7 +10127,7 @@
+ 
+ static bool prime_shader_trial;
+ module_param_named(prime_shader_trial, prime_shader_trial, bool, 0444);
+-MODULE_PARM_DESC(prime_shader_trial, "13fd KCQ trial: 1024 wave32 groups with hardware ID readback");
++MODULE_PARM_DESC(prime_shader_trial, "13fd KCQ trial: Four wave32 groups with hardware ID readback");
+ 
+ struct gfx10_shader94 {
+ 	struct amdgpu_bo *bo;
+@@ -10135,7 +10138,7 @@
+ static int gfx10_shader94_run(struct amdgpu_ring *q, struct gfx10_shader94 *s,
+ 			      u32 slot, u64 fence)
+ {
+-	/* 1024 wave32 groups. Store (0x47009500 + lane index) XOR HW_ID1.
++	/* Four wave32 groups. Store (0x47009500 + lane index) XOR HW_ID1.
+ 	 * The shader masks the index to the allocated 32768-word output.
+ 	 */
+ 	static const u32 code[] = {
+@@ -10144,11 +10147,11 @@
+ 		0x4a0202ff, 0x47009500, 0x3a020203, 0xdc708000,
+ 		0x00000102, 0xbf810000
+ 	};
+-	const u32 lanes = 1024 * 32;
+-	const u32 bytes = 2 * PAGE_SIZE + lanes * sizeof(u32);
+-	u32 masks[2][2] = {}, group_id = 0, inconsistent = 0;
++	const u32 lanes = 4 * 32;
++	const u32 bytes = 2 * PAGE_SIZE + 32768 * sizeof(u32);
++	u32 masks[2][2] = {}, group_id = 0, inconsistent = 0, missing = 0;
+ 	struct amdgpu_device *adev = q->adev;
+-	const u32 cookie = 0x9500cafe;
++	const u32 cookie = 0x9600cafe;
+ 	u32 *mem, *out, i, polls, good = 0, guards = 0, value = 0;
+ 	u64 dst;
+ 	int r;
+@@ -10167,7 +10170,7 @@
+ 	for (i = 0; i < PAGE_SIZE / 4; i++) {
+ 		mem[i] = i < ARRAY_SIZE(code) ? code[i] : 0xbf9f0000;
+ 	}
+-	for (i = 0; i < lanes + PAGE_SIZE / 4; i++)
++	for (i = 0; i < 32768 + PAGE_SIZE / 4; i++)
+ 		out[i] = 0xcafedead;
+ 	WRITE_ONCE(adev->wb.wb[slot], cpu_to_le32(~cookie));
+ 	dma_wmb();
+@@ -10177,7 +10180,7 @@
+ 	    RREG32_SOC15(GC, 0, mmCP_MEC_CNTL) ||
+ 	    RREG32_SOC15(GC, 0, mmCP_ME_CNTL) != 0x15000000)
+ 		return -EIO;
+-	dev_info(adev->dev, "4700S prime: shader95 code=%#llx output=%#llx fence=%#llx lanes=32768\n",
++	dev_info(adev->dev, "4700S prime: shader96 code=%#llx output=%#llx fence=%#llx lanes=128\n",
+ 		 s->gpu, dst, fence);
+ 	r = amdgpu_ring_alloc(q, 48);
+ 	if (r)
+@@ -10209,7 +10212,7 @@
+ 	amdgpu_ring_write(q, upper_32_bits(dst));
+ #undef SH94
+ 	amdgpu_ring_write(q, PACKET3_COMPUTE(PACKET3_DISPATCH_DIRECT, 3));
+-	amdgpu_ring_write(q, 1024);
++	amdgpu_ring_write(q, 4);
+ 	amdgpu_ring_write(q, 1);
+ 	amdgpu_ring_write(q, 1);
+ 	amdgpu_ring_write(q, COMPUTE_DISPATCH_INITIATOR__COMPUTE_SHADER_EN_MASK |
+@@ -10231,6 +10234,10 @@
+ 		u32 wgp = REG_GET_FIELD(id, SQ_WAVE_HW_ID1, WGP_ID);
+ 		u32 simd = REG_GET_FIELD(id, SQ_WAVE_HW_ID1, SIMD_ID);
+ 
++		if (id == (0xcafedead ^ (0x47009500 + i))) {
++			missing++;
++			continue;
++		}
+ 		if (!(i & 31))
+ 			group_id = id;
+ 		if (id != group_id) {
+@@ -10245,22 +10252,52 @@
+ 		masks[se][sa] |= BIT(wgp * 4 + simd);
+ 		good++;
+ 	}
+-	for (; i < lanes + PAGE_SIZE / 4; i++)
++	for (; i < 32768 + PAGE_SIZE / 4; i++)
+ 		guards += READ_ONCE(out[i]) != 0xcafedead;
+ 	r = gfx10_kcq93_state(q, "after-dispatch", true);
+-	dev_info(adev->dev, "4700S prime: shader95 valid=%u/32768 inconsistent=%u guard_changes=%u masks=%#x/%#x/%#x/%#x first=%#x last=%#x fence=%#x polls=%u check=%d\n",
+-		 good, inconsistent, guards, masks[0][0], masks[0][1], masks[1][0],
++	dev_info(adev->dev, "4700S prime: shader96 valid=%u/128 missing=%u inconsistent=%u guard_changes=%u masks=%#x/%#x/%#x/%#x first=%#x last=%#x fence=%#x polls=%u check=%d\n",
++		 good, missing, inconsistent, guards, masks[0][0], masks[0][1], masks[1][0],
+ 		 masks[1][1], READ_ONCE(out[0]), READ_ONCE(out[lanes - 1]), value, polls, r);
+ 	if (value != cookie)
+ 		return -ETIMEDOUT;
+ 	return r || good != lanes || guards ? -EIO : 0;
+ }
+ 
++/* Keep failed-dispatch memory pinned until normal device hardware teardown.
++ * The GFX software finalizer runs before the GTT manager is destroyed.
++ */
++struct gfx10_deferred96 {
++	struct list_head node;
++	struct amdgpu_device *adev;
++	struct gfx10_shader94 shader;
++	u32 slot;
++};
++
++static LIST_HEAD(gfx10_pending96);
++static DEFINE_MUTEX(gfx10_pending96_lock);
++
++static void gfx10_shader96_fini(struct amdgpu_device *adev)
++{
++	struct gfx10_deferred96 *d, *next;
++
++	mutex_lock(&gfx10_pending96_lock);
++	list_for_each_entry_safe(d, next, &gfx10_pending96, node) {
++		if (d->adev != adev)
++			continue;
++		list_del(&d->node);
++		amdgpu_bo_free_kernel(&d->shader.bo, &d->shader.gpu, &d->shader.cpu);
++		amdgpu_device_wb_free(adev, d->slot);
++		kfree(d);
++		dev_info(adev->dev, "4700S prime: shader96 deferred cleanup complete\n");
++	}
++	mutex_unlock(&gfx10_pending96_lock);
++}
++
+ static int gfx10_kcq93_trial(struct amdgpu_device *adev, bool *clean)
+ {
+ 	struct amdgpu_kiq *kiq = &adev->gfx.kiq[0];
+ 	struct amdgpu_ring *q = &adev->gfx.compute_ring[0];
+-	struct gfx10_shader94 shader = {};
++	struct gfx10_deferred96 *d;
+ 	const u32 cookie = 0x9300cafe;
+ 	bool issued = false, unmap = false;
+ 	u32 slot, i, value = 0, scratch;
+@@ -10279,9 +10316,16 @@
+ 	r = gfx10_kcq93_state(q, "pre", false);
+ 	if (r)
+ 		return r;
++	d = kzalloc(sizeof(*d), GFP_KERNEL);
++	if (!d)
++		return -ENOMEM;
+ 	r = amdgpu_device_wb_get(adev, &slot);
+-	if (r)
++	if (r) {
++		kfree(d);
+ 		return r;
++	}
++	d->adev = adev;
++	d->slot = slot;
+ 	addr = adev->wb.gpu_addr + (u64)slot * 4;
+ 	if (!IS_ALIGNED(addr, 4) || addr < adev->gmc.gart_start ||
+ 	    addr > adev->gmc.gart_end - 3) {
+@@ -10301,7 +10345,7 @@
+ 	*clean = false;
+ 	check = gfx10_kcq93_state(q, "mapped", true);
+ 	if (r)
+-		return r; /* No further packets on an unresponsive KIQ. */
++		goto defer; /* No further packets on an unresponsive KIQ. */
+ 	if (check) {
+ 		r = check;
+ 		goto unmap_queue;
+@@ -10333,19 +10377,26 @@
+ 	dev_info(adev->dev, "4700S prime: kcq93 fence=%#x expected=%#x polls=%u rc=%d\n",
+ 		 value, cookie, i, r);
+ 	if (!r && prime_shader_trial)
+-		r = gfx10_shader94_run(q, &shader, slot, addr);
++		r = gfx10_shader94_run(q, &d->shader, slot, addr);
+ unmap_queue:
+ 	unload = gfx10_kcq93_map(q, false, &unmap);
+ 	check = gfx10_kcq93_state(q, "unmapped", false);
+ 	dev_info(adev->dev, "4700S prime: kcq93 unmap=%d issued=%u check=%d result=%d\n",
+ 		 unload, unmap, check, r);
+-	if (!unmap || unload || check)
+-		return -EIO;
++	if (!unmap || unload || check) {
++		r = -EIO;
++		goto defer;
++	}
+ 	*clean = true;
+-	if (shader.bo)
+-		amdgpu_bo_free_kernel(&shader.bo, &shader.gpu, &shader.cpu);
++	amdgpu_bo_free_kernel(&d->shader.bo, &d->shader.gpu, &d->shader.cpu);
+ free_slot:
+ 	amdgpu_device_wb_free(adev, slot);
++	kfree(d);
++	return r;
++defer:
++	mutex_lock(&gfx10_pending96_lock);
++	list_add_tail(&d->node, &gfx10_pending96);
++	mutex_unlock(&gfx10_pending96_lock);
+ 	return r;
+ }
+ 

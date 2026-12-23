@@ -1,0 +1,398 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -28,6 +28,7 @@
+ #include <linux/pci.h>
+ #include <drm/ttm/ttm_tt.h>
+ #include "amdgpu.h"
++#include "compute122.h"
+ #include "amdgpu_gfx.h"
+ #include "discovery.h"
+ #include "amdgpu_psp.h"
+@@ -10131,6 +10132,9 @@
+ 	return r;
+ }
+ 
++static bool prime_compute_bind;
++module_param_named(prime_compute_bind, prime_compute_bind, bool, 0444);
++MODULE_PARM_DESC(prime_compute_bind, "13fd only: hold a tested KCQ for fixed kernel workloads");
+ static bool prime_shader_trial;
+ module_param_named(prime_shader_trial, prime_shader_trial, bool, 0444);
+ MODULE_PARM_DESC(prime_shader_trial, "13fd KCQ trial: VMID0 indirect u32 vector addition");
+@@ -10154,7 +10158,7 @@
+ 	struct amdgpu_bo *bo;
+ 	void *cpu;
+ 	u64 gpu, pd;
+-	u32 last_ib_vmid;
++	u32 last_ib_vmid, target;
+ 	struct amdgpu_vm *vm;
+ 	struct amdgpu_bo_va *va;
+ 	struct amdgpu_ring *owner;
+@@ -10367,10 +10371,18 @@
+ 	SH94(COMPUTE_USER_DATA_0, 2);
+ 	IB112(lower_32_bits(dst));
+ 	IB112(upper_32_bits(dst));
+-	/* Mirror the diagnostic MQD limits in the dispatch context. */
++	/* Target 0 is the probed mask. 1..40 request one thread-management bit. */
+ 	SH94(COMPUTE_STATIC_THREAD_MGMT_SE0, 2);
+-	IB112(gfx10_array110(0));
+-	IB112(gfx10_array110(1));
++	if (s->target) {
++		u32 idx = s->target - 1;
++		u32 bit = BIT(idx % 10 + ((idx / 10) % 2) * 16);
++
++		IB112(idx < 20 ? bit : 0);
++		IB112(idx >= 20 ? bit : 0);
++	} else {
++		IB112(gfx10_array110(0));
++		IB112(gfx10_array110(1));
++	}
+ #undef SH94
+ 	IB112(PACKET3_COMPUTE(PACKET3_DISPATCH_DIRECT, 3));
+ 	IB112(lanes / 32);
+@@ -10428,7 +10440,7 @@
+ 	}
+ 	dev_info(adev->dev, "4700S prime: sched119 trial=%u start=%u emitted=%u completed=%u status=%d mapping=%u verified=%u vmid=%u\n",
+ 		 trial, start, q->fence_drv.sync_seq, completed, r, mapping, mapped, vmid);
+-	if (r <= 0 || !vmid || (!mapped && trial == 1) ||
++	if (r <= 0 || !vmid || (!mapped && !s->last_ib_vmid) ||
+ 	    q->fence_drv.sync_seq != completed || completed != start + 1 + mapped)
+ 		return r < 0 ? r : -EIO;
+ 	dma_rmb();
+@@ -10457,8 +10469,9 @@
+ 			inconsistent++;
+ 			continue;
+ 		}
+-		if (se >= 2 || !(prime_shader_se & BIT(se)) ||
+-		    !(prime_shader_sa & BIT(sa)) || wgp) {
++		if (se >= 2 || sa >= 2 || wgp >= 5 ||
++		    (s->target ? (se * 10 + sa * 5 + wgp != (s->target - 1) / 2) :
++		     (!(prime_shader_se & BIT(se)) || !(prime_shader_sa & BIT(sa)) || wgp))) {
+ 			outside++;
+ 			continue;
+ 		}
+@@ -10536,13 +10549,17 @@
+ 	u32 trial;
+ 	int r;
+ 
+-	r = amdgpu_bo_create_kernel(adev, bytes, PAGE_SIZE,
+-				    AMDGPU_GEM_DOMAIN_GTT, &s->bo, &s->gpu, &s->cpu);
+-	if (r)
+-		return r;
+-	r = gfx10_vm119_map(q, s);
+-	if (r)
+-		return r;
++	if (!s->bo) {
++		r = amdgpu_bo_create_kernel(adev, bytes, PAGE_SIZE,
++					    AMDGPU_GEM_DOMAIN_GTT, &s->bo, &s->gpu, &s->cpu);
++		if (r)
++			return r;
++		r = gfx10_vm119_map(q, s);
++		if (r)
++			return r;
++	} else if (!s->vm || !s->va || s->owner != q) {
++		return -EINVAL;
++	}
+ 	/* Each job has its own output region and guard page. */
+ 	gfx10_gates104(adev, 0);
+ 	for (trial = 1; trial <= GFX102_TRIALS; trial++) {
+@@ -10585,15 +10602,22 @@
+ 	};
+ 	int r;
+ 
+-	if (!sched->ready || sched->ops || q->no_scheduler ||
+-	    !q->num_hw_submission || !q->fence_drv.initialized)
++	if (!sched->ready || q->no_scheduler || !q->num_hw_submission ||
++	    !q->fence_drv.initialized)
+ 		return -EINVAL;
+-	r = drm_sched_init(sched, &args);
+-	if (r) {
+-		sched->ops = NULL;
+-		return r;
++	if (!shader->owner) {
++		if (sched->ops)
++			return -EBUSY;
++		r = drm_sched_init(sched, &args);
++		if (r) {
++			sched->ops = NULL;
++			return r;
++		}
++		shader->owner = q;
++	} else if (shader->owner != q || sched->ops != &amdgpu_sched_ops ||
++		   atomic_read(&sched->credit_count)) {
++		return -EBUSY;
+ 	}
+-	shader->owner = q;
+ 	r = drm_sched_entity_init(&entity, DRM_SCHED_PRIORITY_KERNEL,
+ 				  &sched, 1, NULL);
+ 	if (!r) {
+@@ -10743,6 +10767,105 @@
+ 	mutex_unlock(&gfx10_pending96_lock);
+ }
+ 
++/* One opt-in board, no DRM opens, no user-supplied GPU commands. */
++static DEFINE_MUTEX(compute122_lock);
++static struct gfx10_deferred96 *compute122_ctx;
++static struct amdgpu_device *compute122_dev;
++static bool compute122_failed;
++
++bool compute122_active(struct amdgpu_device *adev)
++{
++	return READ_ONCE(compute122_dev) == adev;
++}
++
++static ssize_t compute_test_store(struct device *dev, struct device_attribute *attr,
++				  const char *buf, size_t count)
++{
++	struct gfx10_deferred96 *d;
++	struct amdgpu_device *adev;
++	struct amdgpu_ring *q;
++	unsigned int target;
++	int r, put;
++
++	if (!capable(CAP_SYS_ADMIN))
++		return -EPERM;
++	if (kstrtouint(buf, 10, &target) || target > 40)
++		return -EINVAL;
++	mutex_lock(&compute122_lock);
++	d = compute122_ctx;
++	r = -ENODEV;
++	if (!d || d->adev->dev != dev || compute122_failed)
++		goto out;
++	adev = d->adev;
++	q = d->shader.owner;
++	dev_info(dev, "4700S prime: bound122 begin target=%u seq=%u\n",
++		 target, q->fence_drv.sync_seq);
++	r = gfx10_hqd121(q, "bound", true, d->shader.last_ib_vmid);
++	if (r)
++		goto finish;
++	r = amdgpu_irq_get(adev, q->fence_drv.irq_src, q->fence_drv.irq_type);
++	if (r)
++		goto finish;
++	d->shader.target = target;
++	q->sched.ready = true;
++	r = gfx10_sched119(q, &d->shader, d->slot, adev->wb.gpu_addr + 4ULL * d->slot);
++	q->sched.ready = false;
++	put = amdgpu_irq_put(adev, q->fence_drv.irq_src, q->fence_drv.irq_type);
++	if (!r)
++		r = put;
++finish:
++	compute122_failed = !!r;
++	dev_info(dev, "4700S prime: bound122 end target=%u seq=%u rc=%d\n",
++		 target, q->fence_drv.sync_seq, r);
++out:
++	mutex_unlock(&compute122_lock);
++	return r ? r : count;
++}
++static DEVICE_ATTR_WO(compute_test);
++
++int compute122_register(struct amdgpu_device *adev)
++{
++	return device_create_file(adev->dev, &dev_attr_compute_test);
++}
++
++void compute122_stop(struct amdgpu_device *adev)
++{
++	struct gfx10_deferred96 *d;
++	struct amdgpu_ring *q;
++	bool issued = false;
++	int r, check, stop;
++
++	device_remove_file(adev->dev, &dev_attr_compute_test);
++	mutex_lock(&compute122_lock);
++	d = compute122_ctx;
++	if (!d || d->adev != adev)
++		goto out;
++	WRITE_ONCE(compute122_dev, NULL);
++	compute122_ctx = NULL;
++	q = d->shader.owner;
++	r = gfx10_kcq93_map(q, false, &issued);
++	check = gfx10_kcq93_state(q, "unmapped", false);
++	stop = gfx10_kiq89_stop(&adev->gfx.kiq[0].ring);
++	if (issued && !r && !check && !stop) {
++		gfx10_vm119_fini(adev, &d->shader);
++		amdgpu_bo_free_kernel(&d->shader.bo, &d->shader.gpu, &d->shader.cpu);
++		amdgpu_device_wb_free(adev, d->slot);
++		kfree(d);
++		WREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE, 0xffffff00);
++		usleep_range(1000, 1200);
++		adev->gfx.config.tcc_disabled_mask = gfx10_4700s_tcc_read(adev, false);
++	} else {
++		dev_err(adev->dev, "4700S prime: bound122 stop unconfirmed\n");
++		mutex_lock(&gfx10_pending96_lock);
++		list_add_tail(&d->node, &gfx10_pending96);
++		mutex_unlock(&gfx10_pending96_lock);
++	}
++	dev_info(adev->dev, "4700S prime: bound122 unmap=%d issued=%u check=%d stop=%d tcc=%#x\n",
++		 r, issued, check, stop, RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE));
++out:
++	mutex_unlock(&compute122_lock);
++}
++
+ static int gfx10_kcq93_trial(struct amdgpu_device *adev, bool *clean)
+ {
+ 	struct amdgpu_kiq *kiq = &adev->gfx.kiq[0];
+@@ -10851,6 +10974,19 @@
+ 		 value, cookie, i, r);
+ 	if (!r && prime_shader_trial)
+ 		r = gfx10_irq114(q, slot, addr, &d->shader);
++	if (!r && prime_compute_bind && prime_shader_trial && d->shader.owner == q &&
++	    d->shader.last_ib_vmid && !amdgpu_runtime_pm) {
++		mutex_lock(&compute122_lock);
++		if (!compute122_ctx) {
++			compute122_failed = false;
++			compute122_ctx = d;
++			WRITE_ONCE(compute122_dev, adev);
++			mutex_unlock(&compute122_lock);
++			return 0;
++		}
++		mutex_unlock(&compute122_lock);
++		r = -EBUSY;
++	}
+ unmap_queue:
+ 	unload = gfx10_kcq93_map(q, false, &unmap);
+ 	check = gfx10_kcq93_state(q, "unmapped", false);
+@@ -10973,6 +11109,8 @@
+ 		r = -EIO;
+ 	if (!r && prime_kcq_trial)
+ 		r = gfx10_kcq93_trial(adev, &clean);
++	if (!r && compute122_active(adev))
++		return 0;
+ stop:
+ 	if (gfx10_kiq89_stop(ring) || !clean) {
+ 		dev_err(adev->dev, "4700S prime: kiq89 stop unconfirmed, leaving TCC unchanged\n");
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_device.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_device.c
+@@ -47,6 +47,7 @@
+ #include <linux/vga_switcheroo.h>
+ #include <linux/efi.h>
+ #include "amdgpu.h"
++#include "compute122.h"
+ #include "amdgpu_trace.h"
+ #include "amdgpu_i2c.h"
+ #include "atom.h"
+@@ -3071,6 +3072,9 @@
+ 				adev->ip_blocks[i].version->funcs->name, r);
+ 			return r;
+ 		}
++		/* The diagnostic owns its queue teardown, not normal GFX hw_fini. */
++		if (compute122_active(adev))
++			return 0;
+ 		adev->ip_blocks[i].status.hw = true;
+ 	}
+ 
+@@ -3345,6 +3349,8 @@
+ 		goto init_failed;
+ 
+ 	r = amdgpu_device_ip_hw_init_phase2(adev);
++	if (!r && compute122_active(adev))
++		return 0;
+ 	if (r)
+ 		goto init_failed;
+ 
+@@ -5002,6 +5008,10 @@
+ 	drm_mode_config_init(adev_to_drm(adev));
+ 
+ 	r = amdgpu_device_ip_init(adev);
++	if (!r && compute122_active(adev)) {
++		amdgpu_release_ras_context(adev);
++		return 0;
++	}
+ 	if (r) {
+ 		dev_err(adev->dev, "amdgpu_device_ip_init failed\n");
+ 		amdgpu_vf_error_put(adev, AMDGIM_ERROR_VF_AMDGPU_INIT_FAIL, 0, 0);
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_kms.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_kms.c
+@@ -27,6 +27,7 @@
+  */
+ 
+ #include "amdgpu.h"
++#include "compute122.h"
+ #include <drm/amdgpu_drm.h>
+ #include <drm/drm_drv.h>
+ #include <drm/drm_fb_helper.h>
+@@ -146,6 +147,8 @@
+ 	 * VRAM allocation
+ 	 */
+ 	r = amdgpu_device_init(adev, flags);
++	if (!r && compute122_active(adev))
++		return 0;
+ 	if (r) {
+ 		dev_err(dev->dev, "Fatal error during GPU init\n");
+ 		goto out;
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
+@@ -42,6 +42,7 @@
+ #include <linux/vga_switcheroo.h>
+ 
+ #include "amdgpu.h"
++#include "compute122.h"
+ #include "amdgpu_amdkfd.h"
+ #include "amdgpu_dma_buf.h"
+ #include "amdgpu_drv.h"
+@@ -2454,6 +2455,17 @@
+ 	if (ret)
+ 		goto err_pci;
+ 
++	if (compute122_active(adev)) {
++		ret = compute122_register(adev);
++		if (!ret) {
++			dev_info(adev->dev, "4700S prime: bound122 compute-only ready\n");
++			return 0;
++		}
++		compute122_stop(adev);
++		amdgpu_driver_unload_kms(ddev);
++		goto err_pci;
++	}
++
+ retry_init:
+ 	ret = drm_dev_register(ddev, flags);
+ 	if (ret == -EAGAIN && ++retry <= 3) {
+@@ -2550,6 +2562,14 @@
+ 	struct drm_device *dev = pci_get_drvdata(pdev);
+ 	struct amdgpu_device *adev = drm_to_adev(dev);
+ 
++	if (compute122_active(adev)) {
++		compute122_stop(adev);
++		amdgpu_driver_unload_kms(dev);
++		pci_disable_device(pdev);
++		pci_wait_for_pending_transaction(pdev);
++		return;
++	}
++
+ 	amdgpu_ras_eeprom_check_and_recover(adev);
+ 	amdgpu_xcp_dev_unplug(adev);
+ 	amdgpu_gmc_prepare_nps_mode_change(adev);
+@@ -2577,6 +2597,12 @@
+ 	struct drm_device *dev = pci_get_drvdata(pdev);
+ 	struct amdgpu_device *adev = drm_to_adev(dev);
+ 
++	if (compute122_active(adev)) {
++		compute122_stop(adev);
++		pci_clear_master(pdev);
++		return;
++	}
++
+ 	if (amdgpu_ras_intr_triggered())
+ 		return;
+ 
+@@ -2601,6 +2627,10 @@
+ 	struct drm_device *drm_dev = dev_get_drvdata(dev);
+ 	struct amdgpu_device *adev = drm_to_adev(drm_dev);
+ 
++	if (compute122_active(adev)) {
++		return -EBUSY;
++	}
++
+ 	/* device maybe not resumed here, return immediately in this case */
+ 	if (adev->in_s4 && adev->in_suspend)
+ 		return 0;
+--- /dev/null
++++ b/drivers/gpu/drm/amd/amdgpu/compute122.h
+@@ -0,0 +1,7 @@
++/* SPDX-License-Identifier: MIT */
++#ifndef AMDGPU_COMPUTE122_H
++#define AMDGPU_COMPUTE122_H
++bool compute122_active(struct amdgpu_device *adev);
++int compute122_register(struct amdgpu_device *adev);
++void compute122_stop(struct amdgpu_device *adev);
++#endif

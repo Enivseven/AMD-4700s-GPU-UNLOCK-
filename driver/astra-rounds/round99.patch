@@ -1,0 +1,87 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -10127,7 +10127,7 @@
+ 
+ static bool prime_shader_trial;
+ module_param_named(prime_shader_trial, prime_shader_trial, bool, 0444);
+-MODULE_PARM_DESC(prime_shader_trial, "13fd KCQ trial: Four serial wave32 groups restricted to WGP0 per array");
++MODULE_PARM_DESC(prime_shader_trial, "13fd KCQ trial: Four serial wave32 groups restricted to SA0 WGP0 on both engines");
+ 
+ struct gfx10_shader94 {
+ 	struct amdgpu_bo *bo;
+@@ -10149,9 +10149,9 @@
+ 	};
+ 	const u32 lanes = 32;
+ 	const u32 bytes = 2 * PAGE_SIZE + 32768 * sizeof(u32);
+-	u32 masks[2][2] = {}, group_id = 0, inconsistent = 0, missing = 0;
++	u32 masks[2][2] = {}, group_id = 0, inconsistent = 0, missing = 0, outside = 0;
+ 	struct amdgpu_device *adev = q->adev;
+-	const u32 cookie = 0x9800cafe + trial;
++	const u32 cookie = 0x9900cafe + trial;
+ 	u32 *mem, *out, i, polls, good = 0, guards = 0, value = 0;
+ 	u64 dst;
+ 	int r;
+@@ -10176,7 +10176,7 @@
+ 	    RREG32_SOC15(GC, 0, mmCP_MEC_CNTL) ||
+ 	    RREG32_SOC15(GC, 0, mmCP_ME_CNTL) != 0x15000000)
+ 		return -EIO;
+-	dev_info(adev->dev, "4700S prime: shader98 code=%#llx output=%#llx fence=%#llx lanes=32\n",
++	dev_info(adev->dev, "4700S prime: shader99 code=%#llx output=%#llx fence=%#llx lanes=32\n",
+ 		 s->gpu, dst, fence);
+ 	r = amdgpu_ring_alloc(q, 48);
+ 	if (r)
+@@ -10240,7 +10240,11 @@
+ 			inconsistent++;
+ 			continue;
+ 		}
+-		if (se >= 2 || sa >= 2 || wgp != 0 ||
++		if (sa || wgp) {
++			outside++;
++			continue;
++		}
++		if (se >= 2 ||
+ 		    (id & ~(SQ_WAVE_HW_ID1__SE_ID_MASK | SQ_WAVE_HW_ID1__SA_ID_MASK |
+ 			    SQ_WAVE_HW_ID1__WGP_ID_MASK | SQ_WAVE_HW_ID1__SIMD_ID_MASK |
+ 			    SQ_WAVE_HW_ID1__WAVE_ID_MASK)))
+@@ -10251,8 +10255,8 @@
+ 	for (; i < 32768 + PAGE_SIZE / 4; i++)
+ 		guards += READ_ONCE(out[i]) != 0xcafedead;
+ 	r = gfx10_kcq93_state(q, "after-dispatch", true);
+-	dev_info(adev->dev, "4700S prime: shader98 trial=%u valid=%u/32 missing=%u inconsistent=%u guard_changes=%u masks=%#x/%#x/%#x/%#x first=%#x last=%#x fence=%#x polls=%u check=%d\n",
+-		 trial, good, missing, inconsistent, guards, masks[0][0], masks[0][1], masks[1][0],
++	dev_info(adev->dev, "4700S prime: shader99 trial=%u valid=%u/32 missing=%u inconsistent=%u guard_changes=%u outside=%u masks=%#x/%#x/%#x/%#x first=%#x last=%#x fence=%#x polls=%u check=%d\n",
++		 trial, good, missing, inconsistent, guards, outside, masks[0][0], masks[0][1], masks[1][0],
+ 		 masks[1][1], READ_ONCE(out[0]), READ_ONCE(out[lanes - 1]), value, polls, r);
+ 	if (value != cookie)
+ 		return -ETIMEDOUT;
+@@ -10305,7 +10309,7 @@
+ 		amdgpu_bo_free_kernel(&d->shader.bo, &d->shader.gpu, &d->shader.cpu);
+ 		amdgpu_device_wb_free(adev, d->slot);
+ 		kfree(d);
+-		dev_info(adev->dev, "4700S prime: shader98 deferred cleanup complete\n");
++		dev_info(adev->dev, "4700S prime: shader99 deferred cleanup complete\n");
+ 	}
+ 	mutex_unlock(&gfx10_pending96_lock);
+ }
+@@ -10355,18 +10359,18 @@
+ 		goto free_slot;
+ 	if (prime_shader_trial) {
+ 		struct v10_compute_mqd *mqd = q->mqd_ptr;
+-		const u32 pair = 0x00030003;
++		const u32 pair = 0x00000003;
+ 		u32 se0, se1;
+ 
+ 		/* Restrict only this diagnostic KCQ before MAP_QUEUES.
+-		 * CU0/1 form WGP0 in each of the two arrays per SE.
++		 * Request CU0/1 in SA0 only on both engines.
+ 		 */
+ 		WRITE_ONCE(mqd->compute_static_thread_mgmt_se0, pair);
+ 		WRITE_ONCE(mqd->compute_static_thread_mgmt_se1, pair);
+ 		dma_wmb();
+ 		se0 = READ_ONCE(mqd->compute_static_thread_mgmt_se0);
+ 		se1 = READ_ONCE(mqd->compute_static_thread_mgmt_se1);
+-		dev_info(adev->dev, "4700S prime: shader98 MQD se0=%#x se1=%#x\n",
++		dev_info(adev->dev, "4700S prime: shader99 MQD se0=%#x se1=%#x\n",
+ 			 se0, se1);
+ 		if (se0 != pair || se1 != pair) {
+ 			r = -EIO;

@@ -1,0 +1,73 @@
+from pathlib import Path
+import ast,re,subprocess,tempfile
+b=Path(__file__).resolve().parent
+amd=Path((b/'round97-build-dir.txt').read_text().strip())/'amd'
+src=(amd/'amdgpu/gfx_v10_0.c').read_text()
+fn=(b/'round97-shader.c').read_text()
+assert fn in src
+code=ast.literal_eval((b/'round95-asm.txt').read_text().splitlines()[0])
+assert [int(i,16) for i in code[:14]]==[int(i,16) for i in re.findall('0x[0-9a-f]+',fn.split('static const u32 code[] = {')[1].split('};')[0])]
+fn=fn[fn.index('struct gfx10_shader94 {'):]
+inc=amd/'include/asic_reg/gc'
+c=r'''
+#include <stdint.h>
+#include <stdbool.h>
+#include <errno.h>
+#include <assert.h>
+#include "gc_10_1_0_offset.h"
+#include "gc_10_1_0_sh_mask.h"
+typedef uint32_t u32;
+typedef uint64_t u64;
+struct amdgpu_device {struct {u64 gart_start,gart_end;} gmc;struct {u32 wb[1];}wb;unsigned usec_timeout;};
+struct amdgpu_ring {struct amdgpu_device *adev;};
+static u32 ram[34816],pkts[48],count,mode;
+#define BIT(x) (1U<<(x))
+#define REG_GET_FIELD(v,r,f) (((v)&r##__##f##_MASK)>>r##__##f##__SHIFT)
+#define PAGE_SIZE 4096
+#define U32_MAX UINT32_MAX
+#define ARRAY_SIZE(x) (sizeof(x)/sizeof(*x))
+#define amdgpu_bo_create_kernel(a,b,c,d,e,g,p) (*(p)=ram,*(g)=0x400000,0)
+#define IS_ALIGNED(x,y) (!((x)%(y)))
+#define dma_wmb() ((void)0)
+#define dma_rmb() ((void)0)
+#define amdgpu_device_flush_hdp(a,b) ((void)0)
+#define amdgpu_gmc_flush_gpu_tlb(a,b,c,d) ((void)0)
+#define RREG32_SOC15(g,b,r) ((r)==mmCP_ME_CNTL?0x15000000:0)
+#define dev_info(...) ((void)inconsistent,(void)missing)
+#define amdgpu_ring_alloc(q,n) 0
+#define amdgpu_ring_write(q,x) pkts[count++]=(x)
+#define PACKET3_COMPUTE(op,n) (0xc0000002u|((op)<<8)|((n)<<16))
+#define PACKET3_SET_SH_REG 0x76
+#define PACKET3_SET_SH_REG_START 0x2c00
+#define PACKET3_DISPATCH_DIRECT 0x15
+#define SOC15_REG_OFFSET(g,b,r) (0x1260+(r)+0*r##_BASE_IDX)
+#define lower_32_bits(v) ((u32)(v))
+#define upper_32_bits(v) ((u32)((v)>>32))
+#define amdgpu_ring_emit_fence(q,a,c,f) do{if(mode!=1)adev->wb.wb[0]=(c);}while(0)
+#define amdgpu_ring_commit(q) do{for(int j=0;j<128;j++){int g=j/32;ram[1024+j]=(0x47009500+j)^(((g%20)<<8)|(((g/20)%2)<<16)|(((g/40)%2)<<18));}if(mode==5)for(int j=0;j<32;j++)ram[1024+j]^=0x400;if(mode==6)ram[1056]=0xcafedead;if(mode==2)ram[1024]=0;if(mode==3)ram[1152]=0;}while(0)
+#define udelay(x) ((void)0)
+#define READ_ONCE(v) (v)
+#define WRITE_ONCE(v,x) ((v)=(x))
+#define le32_to_cpu(x) (x)
+#define cpu_to_le32(x) (x)
+#define gfx10_kcq93_state(q,p,m) (mode==4?-EIO:0)
+'''+fn+r'''
+int main(void){
+ struct amdgpu_device a={.usec_timeout=4,.gmc.gart_end=0x1fffffff};
+ struct amdgpu_ring q={&a};struct gfx10_shader94 s={};
+ for(mode=0;mode<7;mode++){
+ count=0;
+ int r=gfx10_shader94_run(&q,&s,0,0x500000);
+ assert(r==(mode==0?0:mode==1?-ETIMEDOUT:-EIO));
+ assert(count==31 && count+8<=48);
+ assert(pkts[1]==0x204 && pkts[5]==32 && pkts[9]==0x20c && pkts[10]==0x4000);
+ assert(pkts[23]==0x240 && pkts[24]==0x401000 && pkts[25]==0);
+ assert(pkts[26]==0xc0031502 && pkts[27]==4 && pkts[30]==0x8005 && pkts[15]==0x84);
+ }
+}
+'''
+with tempfile.TemporaryDirectory() as d:
+ exe=d+'/test'
+ subprocess.run(['cc','-I',str(inc),'-Wall','-Werror','-x','c','-','-o',exe],input=c,text=True,check=True)
+ subprocess.run([exe],check=True)
+ print('PASS LLVM shader bytes, packet length and addresses, dispatch dimensions, mock success, missing fence, bad lane, out-of-bounds output, queue error, out-of-mask WGP, missing lane')

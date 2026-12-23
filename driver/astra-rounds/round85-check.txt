@@ -1,0 +1,11 @@
+[  167.716713] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: op=0x22 primed=1 waited=19
+[  167.736813] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: jt85 PFP writes=128 version=0x94 me_cntl=0x15000000
+[  167.739900] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring84 initial=0x1 cleared=0x0/0x0 polls=0
+[  167.740106] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring84 reactivated=0x1/0x1
+[  167.741340] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: aux78 CE after=0x22 polls=18 fault=0x0
+[  167.741759] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: aux78 ME after=0x22 polls=18 fault=0x0
+[  167.895990] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: ring80 ctl=1081101,1081101,1081101,1081101 idle=0,0,0,1079897 csf_ring=0 miu_wait=0 pfp_roq=0 cycles=107795260
+[  167.907439] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring77 after-first rc=-110 scratch=0xcafedead sw=0x100 hw=0x100/0x0 cp=0x84008000 cpf=0x94000003 pc=0x2/0x2/0x2 ic=0x22/0x22/0x22 fault=0x0
+[  168.157902] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring76 halt unconfirmed, leaving TCC unchanged
+[  168.158908] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: atom74 failed probe, skip APU reset
+[  168.159131] 4700s kernel: amdgpu 0000:01:00.0: probe with driver amdgpu failed with error -5

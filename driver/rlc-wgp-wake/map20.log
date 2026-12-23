@@ -1,0 +1,48 @@
+=== TARGET 902 ===
+[  394.889021] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900 target=902 phase=after cntl=0x1 gpm=0xb40016 smu_safe=0x0 pg=0x800008 dyn_stat=0xffffffff dyn_req=0xffffffff wgp_stat=0x0 lb_cntl=0x0 lb_init=0xffffffff lb_aon=0x1f pg_aon=0x1f max_pg=0x14 auto_pg=0x0 lb_wgp_stat=0x0
+[  394.889807] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900sa target=902 phase=after se=0 sa=0 cc=0xffe00000 user=0x0 spi_static=0x1f pg_aon=0x1f
+[  394.890521] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900sa target=902 phase=after se=0 sa=1 cc=0xffe00000 user=0x0 spi_static=0x1f pg_aon=0x1f
+[  394.891118] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900sa target=902 phase=after se=1 sa=0 cc=0xffe00000 user=0x0 spi_static=0x1f pg_aon=0x1f
+[  394.891718] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: rlc900sa target=902 phase=after se=1 sa=1 cc=0xffe00000 user=0x0 spi_static=0x1f pg_aon=0x1f
+=== LIVE 20-WGP SINGLE-WAVE MAP ===
+TRYING T=122
+RESULT T=122 wrc=0 | [  396.246404] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=122 variant=2 bit_index=0 entry=0x40000600 pairs=1 value=0x12600011 id=0x300 se=0 sa=0 wgp=0 simd=3 wrong=0 outside=0 guard_changes=0 completed=11 rc=0
+TRYING T=124
+RESULT T=124 wrc=0 | [  397.463315] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=124 variant=2 bit_index=2 entry=0x40000600 pairs=1 value=0x12600011 id=0x500 se=0 sa=0 wgp=1 simd=1 wrong=0 outside=0 guard_changes=0 completed=13 rc=0
+TRYING T=126
+RESULT T=126 wrc=0 | [  398.624423] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=126 variant=2 bit_index=4 entry=0x40000600 pairs=1 value=0x12600011 id=0xb00 se=0 sa=0 wgp=2 simd=3 wrong=0 outside=0 guard_changes=0 completed=15 rc=0
+TRYING T=132
+RESULT T=132 wrc=0 | [  399.767473] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=132 variant=2 bit_index=10 entry=0x40000600 pairs=1 value=0x12600011 id=0x12100 se=0 sa=1 wgp=8 simd=1 wrong=0 outside=0 guard_changes=0 completed=17 rc=0
+TRYING T=134
+RESULT T=134 wrc=0 | [  401.078387] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=134 variant=2 bit_index=12 entry=0x40000600 pairs=1 value=0x12600011 id=0x12700 se=0 sa=1 wgp=9 simd=3 wrong=0 outside=0 guard_changes=0 completed=19 rc=0
+TRYING T=142
+RESULT T=142 wrc=0 | [  402.346317] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=142 variant=2 bit_index=20 entry=0x40000600 pairs=1 value=0x12600011 id=0x40300 se=1 sa=0 wgp=0 simd=3 wrong=0 outside=0 guard_changes=0 completed=21 rc=0
+TRYING T=144
+RESULT T=144 wrc=0 | [  403.917327] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=144 variant=2 bit_index=22 entry=0x40000600 pairs=1 value=0x12600011 id=0x40500 se=1 sa=0 wgp=1 simd=1 wrong=0 outside=0 guard_changes=0 completed=23 rc=0
+TRYING T=146
+RESULT T=146 wrc=0 | [  405.232321] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=146 variant=2 bit_index=24 entry=0x40000600 pairs=1 value=0x12600011 id=0x40b00 se=1 sa=0 wgp=2 simd=3 wrong=0 outside=0 guard_changes=0 completed=25 rc=0
+TRYING T=152
+RESULT T=152 wrc=0 | [  406.617360] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=152 variant=2 bit_index=30 entry=0x40000600 pairs=1 value=0x12600011 id=0x52100 se=1 sa=1 wgp=8 simd=1 wrong=0 outside=0 guard_changes=0 completed=27 rc=0
+TRYING T=154
+RESULT T=154 wrc=0 | [  407.985355] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=154 variant=2 bit_index=32 entry=0x40000600 pairs=1 value=0x12600011 id=0x52700 se=1 sa=1 wgp=9 simd=3 wrong=0 outside=0 guard_changes=0 completed=29 rc=0
+TRYING T=136
+RESULT T=136 wrc=0 | [  409.374392] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=136 variant=2 bit_index=14 entry=0x40000600 pairs=1 value=0x12600011 id=0x200 se=0 sa=0 wgp=0 simd=2 wrong=0 outside=1 guard_changes=0 completed=31 rc=0
+TRYING T=156
+RESULT T=156 wrc=0 | [  410.714357] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=156 variant=2 bit_index=34 entry=0x40000600 pairs=1 value=0x12600011 id=0x40200 se=1 sa=0 wgp=0 simd=2 wrong=0 outside=1 guard_changes=0 completed=33 rc=0
+TRYING T=128
+RESULT T=128 wrc=0 | [  412.007412] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=128 variant=2 bit_index=6 entry=0x40000600 pairs=1 value=0x12600011 id=0x2000 se=0 sa=0 wgp=8 simd=0 wrong=0 outside=1 guard_changes=0 completed=35 rc=0
+TRYING T=148
+RESULT T=148 wrc=0 | [  413.319352] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=148 variant=2 bit_index=26 entry=0x40000600 pairs=1 value=0x12600011 id=0x42000 se=1 sa=0 wgp=8 simd=0 wrong=0 outside=1 guard_changes=0 completed=37 rc=0
+TRYING T=138
+RESULT T=138 wrc=0 | [  414.844355] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=138 variant=2 bit_index=16 entry=0x40000600 pairs=1 value=0x12600011 id=0x2600 se=0 sa=0 wgp=9 simd=2 wrong=0 outside=1 guard_changes=0 completed=39 rc=0
+TRYING T=158
+RESULT T=158 wrc=0 | [  416.453505] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=158 variant=2 bit_index=36 entry=0x40000600 pairs=1 value=0x12600011 id=0x42600 se=1 sa=0 wgp=9 simd=2 wrong=0 outside=1 guard_changes=0 completed=41 rc=0
+TRYING T=130
+RESULT T=130 wrc=0 | [  418.287367] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=130 variant=2 bit_index=8 entry=0x40000600 pairs=1 value=0x12600011 id=0x2500 se=0 sa=0 wgp=9 simd=1 wrong=0 outside=1 guard_changes=0 completed=43 rc=0
+TRYING T=150
+RESULT T=150 wrc=0 | [  419.908331] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=150 variant=2 bit_index=28 entry=0x40000600 pairs=1 value=0x12600011 id=0x42500 se=1 sa=0 wgp=9 simd=1 wrong=0 outside=1 guard_changes=0 completed=45 rc=0
+TRYING T=140
+RESULT T=140 wrc=0 | [  421.753409] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=140 variant=2 bit_index=18 entry=0x40000600 pairs=1 value=0x12600011 id=0x10300 se=0 sa=1 wgp=0 simd=3 wrong=0 outside=1 guard_changes=0 completed=47 rc=0
+TRYING T=160
+RESULT T=160 wrc=0 | [  423.164431] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: wave126 target=160 variant=2 bit_index=38 entry=0x40000600 pairs=1 value=0x12600011 id=0x50300 se=1 sa=1 wgp=0 simd=3 wrong=0 outside=1 guard_changes=0 completed=49 rc=0
+ALL_20_DONE

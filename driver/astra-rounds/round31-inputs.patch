@@ -1,0 +1,65 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -6313,6 +6313,44 @@
+ 	{ mmGL2_PIPE_STEER_1, 0x77707770, 0x21302130 },
+ };
+ 
++/* Fixed byte-address equivalents from the 16-entry firmware copy list.
++ * Read only while the driver owns the powered BAR. No indirect accesses.
++ */
++static void gfx10_decoder_inputs(struct amdgpu_device *adev)
++{
++	static const u32 inputs[][3] = {
++		{ 0x14000, 0x2a67, 0x1a167 },
++		{ 0x14004, 0x2a6b, 0x1a16b },
++		{ 0x14008, 0x2a6f, 0x1a16f },
++		{ 0x1400a, 0x2a71, 0x1a171 },
++		{ 0x1400c, 0x2a73, 0x1a173 },
++		{ 0x14010, 0x2a75, 0x1a175 },
++		{ 0x14014, 0x2a79, 0x1a179 },
++		{ 0x14015, 0x2a7b, 0x1a17b },
++		{ 0x1401c, 0x2a7d, 0x1a17d },
++		{ 0x1401e, 0x2a7f, 0x1a17f },
++		{ 0x14032, 0x2a49, 0x1a149 },
++		{ 0x14033, 0x2a4a, 0x1a14a },
++		{ 0x14034, 0x2a4b, 0x1a14b },
++		{ 0x14035, 0x2a4c, 0x1a14c },
++		{ 0x14036, 0x2a4d, 0x1a14d },
++		{ 0x1403a, 0x2a51, 0x1a151 },
++	};
++	unsigned int j;
++
++	if (adev->rmmio_size < 0x68600 || !gfx10_4700s_tcc_profile(adev))
++		return;
++	for (j = 0; j < ARRAY_SIZE(inputs); j++) {
++		const u32 *r = inputs[j];
++		u32 src = RREG32(r[0]);
++		u32 gc = RREG32(r[1]);
++		u32 mm = RREG32(r[2]);
++
++		dev_info(adev->dev, "4700S prime: inputs row=%u src=%05x/%08x gc=%05x/%08x mm=%05x/%08x\n",
++			 j, r[0] * 4, src, r[1] * 4, gc, r[2] * 4, mm);
++	}
++}
++
+ /* Read the two GC10.1 decoder blocks and bank hash words in each view.
+  * Keep raw offsets so the firmware transfer table can be compared directly.
+  */
+@@ -6361,6 +6399,8 @@
+ 					 RREG32_SOC15(GC, 0, mmGCEA_ADDRNORMDRAM_HOLE_CNTL),
+ 					 RREG32_SOC15(GC, 0, mmGCEA_ADDRDEC_SELECT),
+ 					 RREG32_SOC15(GC, 0, mmCGTS_STATUS_REG));
++			if (mode == 1 && !i)
++				gfx10_decoder_inputs(adev);
+ 			if (mode == 1)
+ 				gfx10_decoder_snapshot(adev, i);
+ 			if (pass == 1) {
+@@ -6824,7 +6864,7 @@
+ 		     gfx10_4700s_tcc_profile(adev) && !amdgpu_sriov_vf(adev) &&
+ 		     !prime_tcc_trial && mode <= 1 && !adev->gfx.kiq[0].ring.sched.ready;
+ 
+-	dev_info(adev->dev, "4700S prime: round=30 probe=%u pair=%u\n", probe, prime_utcl1_pair);
++	dev_info(adev->dev, "4700S prime: round=31 probe=%u pair=%u\n", probe, prime_utcl1_pair);
+ 	if (prime_vm_mode && !probe)
+ 		dev_info(adev->dev, "4700S prime: VM probe skipped (mode, selector, profile, KIQ or conflicting trial)\n");
+ 	if (mode > 3 || !gfx10_4700s_tcc_profile(adev) || nc != 16 ||

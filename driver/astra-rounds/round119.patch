@@ -1,0 +1,344 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -10147,7 +10147,10 @@
+ struct gfx10_shader94 {
+ 	struct amdgpu_bo *bo;
+ 	void *cpu;
+-	u64 gpu;
++	u64 gpu, pd;
++	struct amdgpu_vm *vm;
++	struct amdgpu_bo_va *va;
++	struct amdgpu_ring *owner;
+ };
+ 
+ #define GFX102_TRIALS 4
+@@ -10157,6 +10160,105 @@
+ #define GFX112_IB_START (PAGE_SIZE + GFX102_TRIALS * GFX102_STRIDE)
+ #define GFX102_BYTES (GFX112_IB_START + GFX102_TRIALS * PAGE_SIZE)
+ 
++
++#define GFX119_VA 0x40000000ULL
++
++/* Private objects during probe. No user handles or other submitters. */
++static int gfx10_vm119_map(struct amdgpu_ring *q, struct gfx10_shader94 *s)
++{
++	struct amdgpu_device *adev = q->adev;
++	struct amdgpu_vm_manager *m = &adev->vm_manager;
++	struct amdgpu_vm *vm;
++	int r;
++
++	if (!(m->vm_update_mode & AMDGPU_VM_USE_CPU_FOR_GFX) ||
++	    !amdgpu_gmc_vram_full_visible(&adev->gmc) ||
++	    GFX119_VA <= adev->gmc.gart_end || m->vm_pte_num_scheds ||
++	    m->vm_pte_scheds[0])
++		return -EINVAL;
++	vm = kzalloc(sizeof(*vm), GFP_KERNEL);
++	if (!vm)
++		return -ENOMEM;
++	/* CPU PT updates, no SDMA. Supply a live scheduler for VM entity
++	 * lifetime only. No SDMA packets are emitted on the compute queue.
++	 */
++	m->vm_pte_scheds[0] = &q->sched;
++	m->vm_pte_num_scheds = 1;
++	r = amdgpu_vm_init(adev, vm, -1, 0);
++	m->vm_pte_num_scheds = 0;
++	m->vm_pte_scheds[0] = NULL;
++	if (r) {
++		kfree(vm);
++		return r;
++	}
++	s->vm = vm;
++	r = amdgpu_bo_reserve(vm->root.bo, false);
++	if (r)
++		return r;
++	r = amdgpu_bo_reserve(s->bo, false);
++	if (r)
++		goto root;
++	r = dma_resv_reserve_fences(vm->root.bo->tbo.base.resv, 4);
++	if (r)
++		goto out;
++	s->va = amdgpu_vm_bo_add(adev, vm, s->bo);
++	if (!s->va) {
++		r = -ENOMEM;
++		goto out;
++	}
++	r = amdgpu_vm_bo_map(adev, s->va, GFX119_VA, 0, PAGE_SIZE,
++			     AMDGPU_VM_PAGE_READABLE | AMDGPU_VM_PAGE_EXECUTABLE);
++	if (!r)
++		r = amdgpu_vm_bo_map(adev, s->va, GFX119_VA + PAGE_SIZE, PAGE_SIZE,
++				     GFX112_IB_START - PAGE_SIZE,
++				     AMDGPU_VM_PAGE_READABLE | AMDGPU_VM_PAGE_WRITEABLE);
++	if (!r)
++		r = amdgpu_vm_bo_map(adev, s->va, GFX119_VA + GFX112_IB_START,
++				     GFX112_IB_START, GFX102_BYTES - GFX112_IB_START,
++				     AMDGPU_VM_PAGE_READABLE);
++	if (!r)
++		r = amdgpu_vm_bo_update(adev, s->va, false);
++	if (!r)
++		r = amdgpu_vm_update_pdes(adev, vm, false);
++	if (!r) {
++		s->pd = amdgpu_gmc_pd_addr(vm->root.bo);
++		if (!s->pd || s->pd == AMDGPU_BO_INVALID_OFFSET ||
++		    dma_fence_get_status(vm->last_update) <= 0 ||
++		    dma_fence_get_status(s->va->last_pt_update) <= 0)
++			r = -EIO;
++	}
++out:
++	amdgpu_bo_unreserve(s->bo);
++root:
++	amdgpu_bo_unreserve(vm->root.bo);
++	dev_info(adev->dev, "4700S prime: vm119 gart=%#llx va=%#llx pd=%#llx cpu=%u rc=%d\n",
++		 s->gpu, GFX119_VA, s->pd, vm->use_cpu_for_update, r);
++	return r;
++}
++
++static void gfx10_vm119_fini(struct amdgpu_device *adev, struct gfx10_shader94 *s)
++{
++	if (s->vm) {
++		if (s->va) {
++			dma_resv_lock(s->vm->root.bo->tbo.base.resv, NULL);
++			dma_resv_lock(s->bo->tbo.base.resv, NULL);
++			amdgpu_vm_bo_del(adev, s->va);
++			dma_resv_unlock(s->bo->tbo.base.resv);
++			dma_resv_unlock(s->vm->root.bo->tbo.base.resv);
++			s->va = NULL;
++		}
++		amdgpu_vm_fini(adev, s->vm);
++		kfree(s->vm);
++		s->vm = NULL;
++		dev_info(adev->dev, "4700S prime: vm119 released\n");
++	}
++	if (s->owner) {
++		drm_sched_fini(&s->owner->sched);
++		s->owner->sched.ops = NULL;
++		s->owner = NULL;
++	}
++}
++
+ static int gfx10_shader98_once(struct amdgpu_ring *q, struct gfx10_shader94 *s,
+ 			      u32 trial, struct drm_sched_entity *entity)
+ {
+@@ -10175,7 +10277,7 @@
+ 	struct amdgpu_device *adev = q->adev;
+ 	struct dma_fence *done;
+ 	struct amdgpu_job *job;
+-	u32 start = q->fence_drv.sync_seq, completed, mapping = 0;
++	u32 start = q->fence_drv.sync_seq, completed, mapping = 0, vmid = 0;
+ 	bool mapped = false;
+ 	long waited;
+ 	u32 *mem, *out, *in, i, t, good = 0, guards = 0;
+@@ -10191,8 +10293,8 @@
+ 		return -ERANGE;
+ 	lanes = groups[trial - 1] * 32;
+ 	mem = s->cpu;
+-	dst = s->gpu + PAGE_SIZE + (trial - 1) * GFX102_STRIDE;
+-	out = mem + (dst - s->gpu) / sizeof(*mem);
++	dst = GFX119_VA + PAGE_SIZE + (trial - 1) * GFX102_STRIDE;
++	out = mem + (dst - GFX119_VA) / sizeof(*mem);
+ 	in = out + GFX113_HALF / sizeof(*out);
+ 	if (trial == 1) {
+ 		for (i = 0; i < PAGE_SIZE / sizeof(*mem); i++)
+@@ -10221,12 +10323,12 @@
+ 	    RREG32_SOC15(GC, 0, mmCP_MEC_CNTL) ||
+ 	    RREG32_SOC15(GC, 0, mmCP_ME_CNTL) != 0x15000000)
+ 		return -EIO;
+-	dev_info(adev->dev, "4700S prime: shader118 code=%#llx output=%#llx lanes=%u\n",
+-		 s->gpu, dst, lanes);
++	dev_info(adev->dev, "4700S prime: shader119 code=%#llx output=%#llx lanes=%u\n",
++		 GFX119_VA, dst, lanes);
+ 	if (!q->funcs || !q->funcs->emit_ib)
+ 		return -EINVAL;
+ 	ib_offset = GFX112_IB_START + (trial - 1) * PAGE_SIZE;
+-	ib.gpu_addr = s->gpu + ib_offset;
++	ib.gpu_addr = GFX119_VA + ib_offset;
+ 	ib.ptr = mem + ib_offset / sizeof(*mem);
+ #define IB112(x) do { \
+ 	if (ib.length_dw >= PAGE_SIZE / sizeof(*mem)) \
+@@ -10245,8 +10347,8 @@
+ 	IB112(1);
+ 	IB112(1);
+ 	SH94(COMPUTE_PGM_LO, 2);
+-	IB112(lower_32_bits(s->gpu >> 8));
+-	IB112(upper_32_bits(s->gpu >> 8));
++	IB112(lower_32_bits(GFX119_VA >> 8));
++	IB112(upper_32_bits(GFX119_VA >> 8));
+ 	SH94(COMPUTE_PGM_RSRC1, 2);
+ 	IB112(0x000c0000);
+ 	IB112((2 << COMPUTE_PGM_RSRC2__USER_SGPR__SHIFT) |
+@@ -10279,13 +10381,14 @@
+ #undef IB112
+ 	dma_wmb();
+ 	amdgpu_device_flush_hdp(adev, NULL);
+-	dev_info(adev->dev, "4700S prime: shader118 ib=%#llx dw=%u trial=%u\n",
++	dev_info(adev->dev, "4700S prime: shader119 ib=%#llx dw=%u trial=%u\n",
+ 		 ib.gpu_addr, ib.length_dw, trial);
+ 	/* The pinned diagnostic BO owns the IB through queue shutdown. */
+-	r = amdgpu_job_alloc(adev, NULL, entity, AMDGPU_FENCE_OWNER_UNDEFINED,
++	r = amdgpu_job_alloc(adev, s->vm, entity, AMDGPU_FENCE_OWNER_UNDEFINED,
+ 			     1, &job, 0);
+ 	if (r)
+ 		return r;
++	job->vm_pd_addr = s->pd;
+ 	job->num_ibs = 1;
+ 	job->ibs[0] = ib;
+ 	done = amdgpu_job_submit(job);
+@@ -10294,26 +10397,32 @@
+ 		(waited < 0 ? (int)waited : -ETIMEDOUT);
+ 	dma_fence_put(done);
+ 	completed = atomic_read(&q->fence_drv.last_seq);
+-	/* amdgpu_vm_flush may emit a VMID0 PASID mapping fence before
+-	 * the job fence. Account for it only on this ring and sequence.
+-	 */
+-	if (r > 0 && completed == start + 2) {
++	if (r > 0) {
+ 		struct amdgpu_vmid_mgr *mgr = &adev->vm_manager.id_mgr[q->vm_hub];
+-		struct dma_fence *f;
++		unsigned int n;
+ 
+ 		mutex_lock(&mgr->lock);
+-		f = mgr->ids[0].pasid_mapping;
+-		if (f && f->context == adev->fence_context + q->idx &&
+-		    dma_fence_get_status(f) > 0) {
++		for (n = 1; n < mgr->num_ids; n++) {
++			struct amdgpu_vmid *id = &mgr->ids[n];
++			struct dma_fence *f = id->last_flush;
++
++			if (id->owner != s->vm->immediate.fence_context ||
++			    id->pd_gpu_addr != s->pd || !f ||
++			    f->context != adev->fence_context + q->idx ||
++			    dma_fence_get_status(f) <= 0)
++				continue;
++			vmid = n;
+ 			mapping = (u32)f->seqno;
+ 			mapped = mapping == start + 1;
++			if (mapped)
++				break;
+ 		}
+ 		mutex_unlock(&mgr->lock);
+ 	}
+-	dev_info(adev->dev, "4700S prime: sched118 trial=%u start=%u emitted=%u completed=%u status=%d mapping=%u verified=%u\n",
+-		 trial, start, q->fence_drv.sync_seq, completed, r, mapping, mapped);
+-	if (r <= 0 || q->fence_drv.sync_seq != completed ||
+-	    completed != start + 1 + mapped)
++	dev_info(adev->dev, "4700S prime: sched119 trial=%u start=%u emitted=%u completed=%u status=%d mapping=%u verified=%u vmid=%u\n",
++		 trial, start, q->fence_drv.sync_seq, completed, r, mapping, mapped, vmid);
++	if (r <= 0 || !vmid || (!mapped && trial == 1) ||
++	    q->fence_drv.sync_seq != completed || completed != start + 1 + mapped)
+ 		return r < 0 ? r : -EIO;
+ 	dma_rmb();
+ 	for (i = 0; i < lanes; i++) {
+@@ -10358,7 +10467,7 @@
+ 		guards += READ_ONCE(in[i]) != 0xcafedead;
+ 	}
+ 	r = gfx10_kcq93_state(q, "after-dispatch", true);
+-	dev_info(adev->dev, "4700S prime: shader118 trial=%u valid=%u/%u missing=%u inconsistent=%u guard_changes=%u outside=%u masks=%#x/%#x/%#x/%#x first=%#x last=%#x seq=%u check=%d wrong=%u\n",
++	dev_info(adev->dev, "4700S prime: shader119 trial=%u valid=%u/%u missing=%u inconsistent=%u guard_changes=%u outside=%u masks=%#x/%#x/%#x/%#x first=%#x last=%#x seq=%u check=%d wrong=%u\n",
+ 		 trial, good, lanes, missing, inconsistent, guards, outside, masks[0][0], masks[0][1], masks[1][0],
+ 		 masks[1][1], READ_ONCE(out[0]), READ_ONCE(out[2 * (lanes - 1)]), completed, r, wrong);
+ 	return r || good != lanes || guards ? -EIO : 0;
+@@ -10386,7 +10495,7 @@
+ 	}
+ 	dma_rmb();
+ 	r = gfx10_kcq93_state(q, "midpoint", true);
+-	dev_info(adev->dev, "4700S prime: shader118 midpoint=%#x expected=%#x polls=%u check=%d\n",
++	dev_info(adev->dev, "4700S prime: shader119 midpoint=%#x expected=%#x polls=%u check=%d\n",
+ 		 value, tag, polls, r);
+ 	return value == tag ? r : -ETIMEDOUT;
+ }
+@@ -10407,7 +10516,7 @@
+ 		WREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX, saved);
+ 	}
+ 	mutex_unlock(&adev->grbm_idx_mutex);
+-	dev_info(adev->dev, "4700S prime: shader118 gates trial=%u pg=%#x mgcg=%#x index=%#x spi_static=%#x/%#x/%#x/%#x\n",
++	dev_info(adev->dev, "4700S prime: shader119 gates trial=%u pg=%#x mgcg=%#x index=%#x spi_static=%#x/%#x/%#x/%#x\n",
+ 		 trial, pg, mgcg, saved, spi[0], spi[1], spi[2], spi[3]);
+ }
+ 
+@@ -10423,6 +10532,9 @@
+ 				    AMDGPU_GEM_DOMAIN_GTT, &s->bo, &s->gpu, &s->cpu);
+ 	if (r)
+ 		return r;
++	r = gfx10_vm119_map(q, s);
++	if (r)
++		return r;
+ 	/* Each job has its own output region and guard page. */
+ 	gfx10_gates104(adev, 0);
+ 	for (trial = 1; trial <= GFX102_TRIALS; trial++) {
+@@ -10433,7 +10545,7 @@
+ 		}
+ 		r = gfx10_shader98_once(q, s, trial, entity);
+ 		gfx10_gates104(adev, trial);
+-		dev_info(adev->dev, "4700S prime: shader118 status trial=%u rc=%d cpc=%#x grbm=%#x se0=%#x se1=%#x spi_wf=%#x\n",
++		dev_info(adev->dev, "4700S prime: shader119 status trial=%u rc=%d cpc=%#x grbm=%#x se0=%#x se1=%#x spi_wf=%#x\n",
+ 			 trial, r, RREG32_SOC15(GC, 0, mmCP_CPC_STATUS),
+ 			 RREG32_SOC15(GC, 0, mmGRBM_STATUS),
+ 			 RREG32_SOC15(GC, 0, mmGRBM_STATUS_SE0),
+@@ -10449,7 +10561,7 @@
+ /* Normal scheduler initialization follows IP bring-up. This diagnostic
+  * ends inside GFX hw_init, so own just the one mapped KCQ temporarily.
+  */
+-static int gfx10_sched118(struct amdgpu_ring *q, struct gfx10_shader94 *shader,
++static int gfx10_sched119(struct amdgpu_ring *q, struct gfx10_shader94 *shader,
+ 			  u32 slot, u64 addr)
+ {
+ 	struct drm_gpu_scheduler *sched = &q->sched;
+@@ -10473,6 +10585,7 @@
+ 		sched->ops = NULL;
+ 		return r;
+ 	}
++	shader->owner = q;
+ 	r = drm_sched_entity_init(&entity, DRM_SCHED_PRIORITY_KERNEL,
+ 				  &sched, 1, NULL);
+ 	if (!r) {
+@@ -10488,11 +10601,8 @@
+ 		if (!r && atomic_read(&sched->credit_count))
+ 			r = -EIO;
+ 	}
+-	dev_info(q->adev->dev, "4700S prime: sched118 job_id_count=%lld credits=%d rc=%d\n",
++	dev_info(q->adev->dev, "4700S prime: sched119 job_id_count=%lld credits=%d rc=%d\n",
+ 		 atomic64_read(&sched->job_id_count), atomic_read(&sched->credit_count), r);
+-	drm_sched_fini(sched);
+-	/* amdgpu_fence_driver_sw_fini tests ops to decide ownership. */
+-	sched->ops = NULL;
+ 	return r;
+ }
+ 
+@@ -10582,7 +10692,7 @@
+ 		dev_info(adev->dev, "4700S prime: native115 start=%u emitted=%u completed=%u check=%d rc=%d\n",
+ 			 start, emitted, completed, check, r);
+ 		if (!r)
+-			r = gfx10_sched118(q, shader, slot, addr);
++			r = gfx10_sched119(q, shader, slot, addr);
+ 		q->sched.ready = false;
+ 	}
+ release:
+@@ -10616,10 +10726,11 @@
+ 		if (d->adev != adev)
+ 			continue;
+ 		list_del(&d->node);
++		gfx10_vm119_fini(adev, &d->shader);
+ 		amdgpu_bo_free_kernel(&d->shader.bo, &d->shader.gpu, &d->shader.cpu);
+ 		amdgpu_device_wb_free(adev, d->slot);
+ 		kfree(d);
+-		dev_info(adev->dev, "4700S prime: shader118 deferred cleanup complete\n");
++		dev_info(adev->dev, "4700S prime: shader119 deferred cleanup complete\n");
+ 	}
+ 	mutex_unlock(&gfx10_pending96_lock);
+ }
+@@ -10683,7 +10794,7 @@
+ 		dma_wmb();
+ 		se0 = READ_ONCE(mqd->compute_static_thread_mgmt_se0);
+ 		se1 = READ_ONCE(mqd->compute_static_thread_mgmt_se1);
+-		dev_info(adev->dev, "4700S prime: shader118 MQD se0=%#x se1=%#x\n",
++		dev_info(adev->dev, "4700S prime: shader119 MQD se0=%#x se1=%#x\n",
+ 			 se0, se1);
+ 		if (se0 != mask0 || se1 != mask1) {
+ 			r = -EIO;
+@@ -10742,6 +10853,7 @@
+ 		goto defer;
+ 	}
+ 	*clean = true;
++	gfx10_vm119_fini(adev, &d->shader);
+ 	amdgpu_bo_free_kernel(&d->shader.bo, &d->shader.gpu, &d->shader.cpu);
+ free_slot:
+ 	amdgpu_device_wb_free(adev, slot);

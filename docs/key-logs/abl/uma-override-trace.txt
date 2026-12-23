@@ -1,0 +1,204 @@
+4700s-c0a 770b4f122e261f4c9e9d25ff1987f882b3928713ce4c16cfe02a13995d93f9f7
+005b2c add r0, sp, #0xd8 
+005b2e bl #0x50f8 
+005b32 ldrh.w r1, [sp, #0xfa] 
+005b36 mov r0, r4 
+005b38 bl #0x55a0 
+005c04 ldrb.w r0, [sp, #0xe6] 
+005c08 cmp r0, #1 
+005c0a beq #0x5c34 
+005c0c movs r1, #0 
+005c0e mov r2, r1 
+005c10 cmp r0, #2 
+005c12 strd r1, r2, [sp] 
+005c16 beq #0x5c44 
+005c18 cbz r0, #0x5c48 
+005c1a adr r3, #0x37c b'specified'
+005c1c mov r0, r5 
+005c1e movs r1, #0 
+005c20 adr r2, #0x380 b'    UMA size is %s (requested 0x%x)\n'
+005c22 bl #0x1be4 
+005c26 ldr r0, [sp, #0xe8] 
+005c28 mvn r1, #0xff000000 
+005c2c cmp r0, r1 
+005c2e bne #0x5c4c 
+005c30 adr r3, #0x398 b'not'
+005c32 b #0x5c76 
+005c34 ldrd r1, r2, [sp, #0xf0] 
+005c38 lsls r2, r2, #0x14 
+005c3a orr.w r2, r2, r1, lsr #12 
+005c3e lsls r1, r1, #0x14 
+005c40 b #0x5c10 
+00d524 ldrb r0, [r7, #0xf] 
+00d526 cbz r0, #0xd55e 
+00d528 adr r2, #0x1a4 b'UMA above 4G calc.\n'
+00d52a mov r5, r8 
+00d52c mov r0, r8 
+00d52e b #0xd542 
+00d530 lsrs r0, r0, #1 
+00d532 rrx r1, r1 
+00d536 adr r2, #0x178 b'Current FrameBufferSize: 0x%lx\n'
+00d538 strd r1, r0, [r4] 
+00d53c strd r1, r0, [sp] 
+00d540 mov r0, r5 
+00d542 mov.w r1, #0 
+00d546 bl #0x1be4 
+00d54a ldrd r1, r0, [r4] 
+00d54e subs.w r3, sl, r1 
+00d552 sbcs.w r2, fp, r0 
+00d556 blo #0xd530 
+00d558 b #0xd588 
+00d55a b #0xd5c0 
+00d55c b #0xd5fe 
+00d55e adr r2, #0x184 b'UMA below 4G calc.\n'
+00d560 b #0xd572 
+00d562 lsrs r0, r0, #1 
+00d564 rrx r1, r1 
+00d568 adr r2, #0x144 b'Current FrameBufferSize: 0x%lx\n'
+00d56a strd r1, r0, [r4] 
+00d56e strd r1, r0, [sp] 
+00d572 mov r0, r8 
+00d574 mov.w r1, #0 
+00d578 bl #0x1be4 
+00d57c ldrd r1, r0, [r4] 
+00d580 subs r2, r1, r5 
+00d582 sbcs.w r2, r0, r6 
+00d586 bhs #0xd562 
+00d588 ldrd r2, r3, [r7, #0x18] 
+00d58c mov r0, r1 
+00d58e ldr r1, [r4, #4] 
+00d590 lsls r3, r3, #0x14 
+00d592 orr.w r3, r3, r2, lsr #12 
+00d596 eors r3, r1 
+00d598 eor.w r2, r0, r2, lsl #20 
+00d59c orrs r2, r3 
+00d59e beq.w #0xd490 
+00d5a2 strd r0, r1, [sp] 
+00d5a6 ldrb r0, [r7, #0xf] 
+00d5a8 cmp r0, #1 
+00d5aa beq #0xd5bc 
+bc250-p5 3f5890b3a830725a11e169861fcfa208fa3f5fab37a38fc7f994a221a1f213be
+00614c add.w r0, sp, #0x4c0 
+006150 bl #0x5704 
+006154 ldrb.w r0, [r5, #0x331] 
+006158 cbz r0, #0x6186 
+00615a movs r1, #0xaa 
+00615c movs r0, #0x72 
+00615e bl #0xd658 
+006162 sub.w r1, r0, #0x100 
+006166 cmp.w r1, #0x3700 
+00616a bhs #0x6186 
+00616c bic r0, r0, #0xf 
+006170 add.w r2, sp, #0x4d8 
+006174 asrs r1, r0, #0x1f 
+006176 stm r2!, {r0, r1} 
+006178 strd r0, r1, [sp] 
+00617c movs r0, #4 
+00617e movs r1, #0 
+006180 adr r2, #0x2fc b'\t[MEM_CONF] Override Apcb.UmaSize :  0x%lx\n'
+006182 bl #0x1be4 
+006186 ldr.w r0, [sp, #0x4d8] 
+00618a movs r1, #0xaa 
+00618c addw r6, r5, #0x52a 
+006190 uxth r2, r0 
+006192 strh.w r2, [r5, #0x52a] 
+006196 movs r0, #0x72 
+006198 bl #0xe5c8 
+00619c ldrh r3, [r6] 
+00619e movs r0, #4 
+0061a0 movs r1, #0 
+0061a2 adr r2, #0x308 b'\t[MEM_CONF] Save Memory Timing UMA_SIZE  :  0x%02x\n'
+0061a4 bl #0x1be4 
+0061a8 movs r1, #0x90 
+0061aa movs r0, #0x72 
+0061ac bl #0xd67c 
+0061b0 subs r6, #0x1a 
+00630e ldrb.w r2, [sp, #0x4ce] 
+006312 cmp r2, #1 
+006314 beq #0x6340 
+006316 movs r0, #0 
+006318 mov r1, r0 
+00631a cmp r2, #2 
+00631c strd r0, r1, [sp] 
+006320 beq #0x6352 
+006322 cbz r2, #0x6356 
+006324 adr r3, #0x3a8 b'specified'
+006326 mov r0, r5 
+006328 movs r1, #0 
+00632a adr r2, #0x3b0 b'    UMA size is %s (requested 0x%lx)\n'
+00632c bl #0x1be4 
+006330 ldr.w r0, [sp, #0x4d0] 
+006334 mvn r1, #0xff000000 
+006338 cmp r0, r1 
+00633a bne #0x635a 
+00633c adr r3, #0x3c4 b'not'
+00633e b #0x6384 
+006340 add.w r3, sp, #0x4d8 
+006344 ldm r3!, {r0, r1} 
+006346 lsls r1, r1, #0x14 
+006348 orr.w r1, r1, r0, lsr #12 
+00634c lsls r0, r0, #0x14 
+00634e b #0x631a 
+00d658 push {r4, r5, r6, lr} 
+00d65a mov r6, r0 
+00d65c mov r4, r1 
+00d65e adds r0, r1, #1 
+00d660 uxtb r1, r0 
+00d662 mov r0, r6 
+00d664 movs r5, #0 
+00d666 bl #0xd6b6 
+00d66a add.w r5, r5, r0, lsl #8 
+00d66e mov r1, r4 
+00d670 mov r0, r6 
+00d672 bl #0xd6b6 
+00d676 add r0, r5 
+00d678 uxth r0, r0 
+00d67a pop {r4, r5, r6, pc} 
+00e27c ldrb r0, [r7, #0xf] 
+00e27e cbz r0, #0xe2b6 
+00e280 adr r2, #0x1a4 b'UMA above 4G calc.\n'
+00e282 mov r5, r8 
+00e284 mov r0, r8 
+00e286 b #0xe29a 
+00e288 lsrs r0, r0, #1 
+00e28a rrx r1, r1 
+00e28e adr r2, #0x178 b'Current FrameBufferSize: 0x%lx\n'
+00e290 strd r1, r0, [r4] 
+00e294 strd r1, r0, [sp] 
+00e298 mov r0, r5 
+00e29a mov.w r1, #0 
+00e29e bl #0x1be4 
+00e2a2 ldrd r1, r0, [r4] 
+00e2a6 subs.w r3, sl, r1 
+00e2aa sbcs.w r2, fp, r0 
+00e2ae blo #0xe288 
+00e2b0 b #0xe2e0 
+00e2b2 b #0xe318 
+00e2b4 b #0xe356 
+00e2b6 adr r2, #0x184 b'UMA below 4G calc.\n'
+00e2b8 b #0xe2ca 
+00e2ba lsrs r0, r0, #1 
+00e2bc rrx r1, r1 
+00e2c0 adr r2, #0x144 b'Current FrameBufferSize: 0x%lx\n'
+00e2c2 strd r1, r0, [r4] 
+00e2c6 strd r1, r0, [sp] 
+00e2ca mov r0, r8 
+00e2cc mov.w r1, #0 
+00e2d0 bl #0x1be4 
+00e2d4 ldrd r1, r0, [r4] 
+00e2d8 subs r2, r1, r5 
+00e2da sbcs.w r2, r0, r6 
+00e2de bhs #0xe2ba 
+00e2e0 ldrd r2, r3, [r7, #0x18] 
+00e2e4 mov r0, r1 
+00e2e6 ldr r1, [r4, #4] 
+00e2e8 lsls r3, r3, #0x14 
+00e2ea orr.w r3, r3, r2, lsr #12 
+00e2ee eors r3, r1 
+00e2f0 eor.w r2, r0, r2, lsl #20 
+00e2f4 orrs r2, r3 
+00e2f6 beq.w #0xe1e8 
+00e2fa strd r0, r1, [sp] 
+00e2fe ldrb r0, [r7, #0xf] 
+00e300 cmp r0, #1 
+00e302 beq #0xe314 

@@ -1,0 +1,33 @@
+4700S prime: ctx0=0x7ffe01 depth=0 pfp=0 gart=0..0 in_gart=1
+4700S prime: vm_mode=1 hdp_skip_condition=1 eng17 range=0:00000000 req=0->0 ack=0->0 vmid0_ack=0
+4700S perf: control gcvm0_rb=0,0 grbm_rb=0,0 gcvm_zero=1000,1000 grbm_count=1000,1000 cpg_always=1000 gcr_run_rb=0x59,0x5a grbm_run_rb=0,0x22
+4700S prime: vc5=0 chcg=0
+4700S prime: phase=pre status2=0 busy=0 rq_pending=0 vm_l2=0 domains=0 chc=0 pending=0 cpg_l1=0 tci=0 fault=0
+4700S prime: phase=prepare status2=0 busy=0 rq_pending=0 vm_l2=0 domains=0 chc=0 pending=0 cpg_l1=0 tci=0 fault=0
+4700S prime: phase=idle status2=0 busy=0 rq_pending=0 vm_l2=0 domains=0 chc=0 pending=0 cpg_l1=0 tci=0 fault=0
+4700S prime: phase=prime status2=0x48000 busy=1 rq_pending=1 vm_l2=0 domains=0 chc=0x800 pending=2 cpg_l1=0 tci=0 fault=0
+4700S perf: window=prepare gcvm_ids=90,0 select_rb=0x5a,0 gcvm=0,0 gcr_utcl2_req=0 gcr_utcl2_ret=0 grbm_count=0 grbm_utcl2_busy=0
+4700S perf: window=idle gcvm_ids=90,0 select_rb=0x5a,0 gcvm=0,50000 gcr_utcl2_req=0 gcr_utcl2_ret=0 grbm_count=50000 grbm_utcl2_busy=0
+4700S perf: window=prime gcvm_ids=90,0 select_rb=0x5a,0 gcvm=0,8589934599 gcr_utcl2_req=0 gcr_utcl2_ret=0 grbm_count=0 grbm_utcl2_busy=0
+4700S prime: ctx0=0x7ffe01 depth=0 pfp=0 gart=0..0 in_gart=1
+4700S prime: vm_mode=2 hdp_skip_condition=1 eng17 range=0:00000000 req=0->0 ack=0->0 vmid0_ack=0
+4700S perf: control gcvm0_rb=0,0 grbm_rb=0,0 gcvm_zero=1000,1000 grbm_count=1000,1000 cpg_always=1000 gcr_run_rb=0x59,0x5a grbm_run_rb=0,0x22
+4700S prime: vc5=0 chcg=0
+4700S prime: phase=pre status2=0x48000 busy=1 rq_pending=1 vm_l2=0 domains=0 chc=0 pending=0 cpg_l1=0 tci=0 fault=0
+4700S prime: phase=prepare status2=0x48000 busy=1 rq_pending=1 vm_l2=0 domains=0 chc=0 pending=0 cpg_l1=0 tci=0 fault=0
+4700S prime: phase=idle status2=0x48000 busy=1 rq_pending=1 vm_l2=0 domains=0 chc=0 pending=0 cpg_l1=0 tci=0 fault=0
+4700S prime: phase=prime status2=0x48000 busy=1 rq_pending=1 vm_l2=0 domains=0 chc=0x800 pending=2 cpg_l1=0 tci=0 fault=0
+4700S perf: window=prepare gcvm_ids=90,0 select_rb=0x5a,0 gcvm=0,0 gcr_utcl2_req=0 gcr_utcl2_ret=0 grbm_count=0 grbm_utcl2_busy=0
+4700S perf: window=idle gcvm_ids=90,0 select_rb=0x5a,0 gcvm=0,50000 gcr_utcl2_req=0 gcr_utcl2_ret=0 grbm_count=50000 grbm_utcl2_busy=0
+4700S perf: window=prime gcvm_ids=90,0 select_rb=0x5a,0 gcvm=0,8589934599 gcr_utcl2_req=0 gcr_utcl2_ret=0 grbm_count=0 grbm_utcl2_busy=0
+4700S prime: ctx0=0x7ffe01 depth=0 pfp=0 gart=0..0 in_gart=1
+4700S prime: vm_mode=3 hdp_skip_condition=1 eng17 range=0:00000000 req=0->0 ack=0->0x10001 vmid0_ack=1
+4700S perf: control gcvm0_rb=0,0 grbm_rb=0,0 gcvm_zero=1000,1000 grbm_count=1000,1000 cpg_always=1000 gcr_run_rb=0x59,0x5a grbm_run_rb=0,0x22
+4700S prime: vc5=0 chcg=0
+4700S prime: phase=pre status2=0x48000 busy=1 rq_pending=1 vm_l2=0 domains=0 chc=0 pending=0 cpg_l1=0 tci=0 fault=0
+4700S prime: phase=prepare status2=0x48000 busy=1 rq_pending=1 vm_l2=0 domains=0 chc=0 pending=0 cpg_l1=0 tci=0 fault=0
+4700S prime: phase=idle status2=0x48000 busy=1 rq_pending=1 vm_l2=0 domains=0 chc=0 pending=0 cpg_l1=0 tci=0 fault=0
+4700S prime: phase=prime status2=0x48000 busy=1 rq_pending=1 vm_l2=0 domains=0 chc=0x800 pending=2 cpg_l1=0 tci=0 fault=0
+4700S perf: window=prepare gcvm_ids=90,0 select_rb=0x5a,0 gcvm=1,0 gcr_utcl2_req=0 gcr_utcl2_ret=0 grbm_count=0 grbm_utcl2_busy=0
+4700S perf: window=idle gcvm_ids=90,0 select_rb=0x5a,0 gcvm=0,50000 gcr_utcl2_req=0 gcr_utcl2_ret=0 grbm_count=50000 grbm_utcl2_busy=0
+4700S perf: window=prime gcvm_ids=90,0 select_rb=0x5a,0 gcvm=0,8589934599 gcr_utcl2_req=0 gcr_utcl2_ret=0 grbm_count=0 grbm_utcl2_busy=0

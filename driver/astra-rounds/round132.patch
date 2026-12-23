@@ -1,0 +1,282 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -10166,7 +10166,7 @@
+ 	struct amdgpu_bo *bo;
+ 	void *cpu;
+ 	u64 gpu, pd;
+-	u32 last_ib_vmid, target, salt131;
++	u32 last_ib_vmid, target, salt131, wake132, ramp132;
+ 	struct amdgpu_vm *vm;
+ 	struct amdgpu_bo_va *va;
+ 	struct amdgpu_ring *owner;
+@@ -10301,6 +10301,16 @@
+ 		 phase, target, ctl, automatic, dyn, req, stat, changes, wgp, pending, aon, lb);
+ }
+ 
++/* Observed raw (SA << 4 | WGP_ID) codes from map20.log. Some requests
++ * alias. Never use this table to infer a physical CU count.
++ */
++static const u8 raw132[10] = { 0, 1, 2, 8, 9, 24, 25, 0, 9, 16 };
++
++static bool gfx10_ramp132(u32 target)
++{
++	return target >= 304 && target <= 320 && !(target % 4);
++}
++
+ static int gfx10_shader98_once(struct amdgpu_ring *q, struct gfx10_shader94 *s,
+ 			      u32 trial, struct drm_sched_entity *entity)
+ {
+@@ -10332,12 +10342,14 @@
+ 	};
+ 	static const u32 groups[GFX102_TRIALS] = { 16, 64, 256, 1024 };
+ 	u32 lanes;
+-	bool survey = s->target == 41;
++	bool survey = gfx10_ramp132(s->target);
++	u32 width = survey ? (s->target - 300) / 4 : 0;
++	u32 raw_seen[2] = {}, allowed = 0;
+ 	/* Each additional shader occupies a separate 256-byte entry.
+ 	 * 42..81 end only, 82..121 ALU, 122..161 scalar report,
+ 	 * 162..201 vector load, 202..241 vector store.
+ 	 */
+-	bool single = s->target >= 42;
++	bool single = s->target >= 42 && !survey;
+ 	u32 variant = single ? (s->target - 42) / 40 : 0;
+ 	u32 position = single ? (s->target - 42) % 40 : 0;
+ 	u64 entry = GFX119_VA + (single ? 1024 + variant * 256 : 0);
+@@ -10360,7 +10372,10 @@
+ 	    s->gpu < adev->gmc.gart_start || s->gpu > adev->gmc.gart_end ||
+ 	    adev->gmc.gart_end - s->gpu < bytes - 1 || s->gpu > U32_MAX - bytes)
+ 		return -ERANGE;
+-	lanes = single ? 32 : (survey ? 1024 : groups[trial - 1]) * 32;
++	lanes = single ? 32 : (survey ? (4U << (trial - 1)) : groups[trial - 1]) * 32;
++	if (survey)
++		for (i = 0; i < width; i++)
++			allowed |= BIT(raw132[i]) | BIT(raw132[5 + i]);
+ 	mem = s->cpu;
+ 	dst = GFX119_VA + PAGE_SIZE + (trial - 1) * GFX102_STRIDE;
+ 	out = mem + (dst - GFX119_VA) / sizeof(*mem);
+@@ -10383,7 +10398,7 @@
+ 		for (t = 0; t < GFX102_TRIALS; t++) {
+ 			u32 *v = in + t * (GFX102_STRIDE / sizeof(*in));
+ 
+-			for (i = 0; i < (survey ? 1024 : groups[t]) * 32; i++) {
++			for (i = 0; i < (survey ? (4U << t) : groups[t]) * 32; i++) {
+ 				v[2 * i] = (0x9e3779b9U * (i + 1) ^ (t + 1)) + s->salt131;
+ 				v[2 * i + 1] = 0x7f4a7c15U * (i ^ 0x1357U) + t;
+ 			}
+@@ -10442,9 +10457,13 @@
+ 	/* Target 0 is the probed mask. 1..40 request one thread-management bit. */
+ 	SH94(COMPUTE_STATIC_THREAD_MGMT_SE0, 2);
+ 	if (survey) {
+-		/* Even CU selection bits across all 20 WGP positions. */
+-		IB112(0x01550155);
+-		IB112(0x01550155);
++		u32 bits = 0x155 & (BIT(2 * width) - 1);
++
++		bits |= bits << 16;
++		dev_info(adev->dev, "4700S prime: ramp132 target=%u groups=%u per_se=%#x allowed=%#x\n",
++			 s->target, lanes / 32, bits, allowed);
++		IB112(bits);
++		IB112(bits);
+ 	} else if (s->target) {
+ 		u32 idx = single ? position : s->target - 1;
+ 		u32 bit = BIT(idx % 10 + ((idx / 10) % 2) * 16);
+@@ -10542,7 +10561,7 @@
+ 				wrong++;
+ 		}
+ 		if (pairs && (hwid == 0xcafedead || se != position / 20 ||
+-		    sa != (position / 10) % 2 || wgp != (position % 10) / 2 ||
++		    ((sa << 4) | wgp) != raw132[position / 2 % 10] ||
+ 		    (hwid & ~(SQ_WAVE_HW_ID1__SE_ID_MASK | SQ_WAVE_HW_ID1__SA_ID_MASK |
+ 			      SQ_WAVE_HW_ID1__WGP_ID_MASK | SQ_WAVE_HW_ID1__SIMD_ID_MASK |
+ 			      SQ_WAVE_HW_ID1__WAVE_ID_MASK))))
+@@ -10585,9 +10604,15 @@
+ 			inconsistent++;
+ 			continue;
+ 		}
+-		if (se >= 2 || sa >= 2 || wgp >= 5 ||
+-		    (!survey && (s->target ? (se * 10 + sa * 5 + wgp != (s->target - 1) / 2) :
+-		     (!(prime_shader_se & BIT(se)) || !(prime_shader_sa & BIT(sa)) || wgp)))) {
++		if (se >= 2 || sa >= 2) {
++			outside++;
++			continue;
++		}
++		raw_seen[se] |= BIT(sa * 16 + wgp);
++		if (survey ? !(allowed & BIT(sa * 16 + wgp)) :
++		    s->target ? (se != (s->target - 1) / 20 ||
++				 sa * 16 + wgp != raw132[(s->target - 1) / 2 % 10]) :
++		    (!(prime_shader_se & BIT(se)) || !(prime_shader_sa & BIT(sa)) || wgp)) {
+ 			outside++;
+ 			continue;
+ 		}
+@@ -10595,9 +10620,11 @@
+ 			    SQ_WAVE_HW_ID1__WGP_ID_MASK | SQ_WAVE_HW_ID1__SIMD_ID_MASK |
+ 			    SQ_WAVE_HW_ID1__WAVE_ID_MASK)))
+ 			continue;
+-		masks[se][sa] |= BIT(wgp * 4 + simd);
++		masks[se][sa] |= BIT((wgp & 7) * 4 + simd);
+ 		good++;
+ 	}
++	dev_info(adev->dev, "4700S prime: raw132 target=%u trial=%u se0=%#x se1=%#x\n",
++		 s->target, trial, raw_seen[0], raw_seen[1]);
+ 	for (i = 2 * lanes; i < GFX113_HALF / sizeof(*out); i++) {
+ 		guards += READ_ONCE(out[i]) != 0xcafedead;
+ 		guards += READ_ONCE(in[i]) != 0xcafedead;
+@@ -10754,7 +10781,7 @@
+ 	if (s->target >= 42)
+ 		gfx10_tcp127(adev, s->target, "pre");
+ 	gfx10_gates104(adev, 0);
+-	for (trial = 1; trial <= (s->target >= 42 ? 1 : GFX102_TRIALS); trial++) {
++	for (trial = 1; trial <= (s->target >= 42 && !gfx10_ramp132(s->target) ? 1 : GFX102_TRIALS); trial++) {
+ 		if (trial == 3) {
+ 			r = gfx10_midpoint100(q, slot, fence, s->last_ib_vmid);
+ 			if (r)
+@@ -10977,6 +11004,98 @@
+ 	return READ_ONCE(compute122_dev) == adev;
+ }
+ 
++/* One policy per binding. Modes 910..913 share CC, AON, LB and MAX.
++ * Bit 0 adds static PG, bit 1 adds the SPI mask. Compare fresh boots.
++ */
++static int gfx10_wake132(struct amdgpu_device *adev, u32 mode)
++{
++	u32 saved, pg, i, cc, spi, aon, old_spi[4], rb, lb, maxpg;
++	int r = 0;
++
++	if (adev->pdev->device != 0x13fd || !prime_compute_bind || !prime_wide_mqd ||
++	    adev->gfx.config.max_shader_engines != 2 ||
++	    adev->gfx.config.max_sh_per_se != 2 ||
++	    adev->gfx.config.max_cu_per_sh != 10 ||
++	    adev->gfx.rlc.in_safe_mode[0] || !adev->gfx.rlc.funcs->is_rlc_enabled(adev))
++		return -EINVAL;
++	gfx10_power131(adev, "before_wake", mode);
++	amdgpu_gfx_rlc_enter_safe_mode(adev, 0);
++	rb = RREG32_SOC15(GC, 0, mmRLC_SAFE_MODE);
++	pg = RREG32_SOC15(GC, 0, mmRLC_PG_CNTL);
++	dev_info(adev->dev, "4700S prime: wake132 mode=%u safe=%u cmd=%#x pg=%#x\n",
++		 mode, adev->gfx.rlc.in_safe_mode[0], rb, pg);
++	if ((rb & RLC_SAFE_MODE__CMD_MASK) || pg != 0x800000) {
++		r = -EIO;
++		goto leave;
++	}
++	mutex_lock(&adev->grbm_idx_mutex);
++	saved = RREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX);
++	if (saved == U32_MAX) {
++		r = -EIO;
++		goto unlock;
++	}
++	for (i = 0; i < 4; i++) {
++		gfx_v10_0_select_se_sh(adev, i / 2, i % 2, U32_MAX, 0);
++		old_spi[i] = RREG32_SOC15(GC, 0, mmSPI_PG_ENABLE_STATIC_WGP_MASK);
++		if (old_spi[i] != 0xffff ||
++		    RREG32_SOC15(GC, 0, mmCC_GC_SHADER_ARRAY_CONFIG) != 0xffe00000 ||
++		    RREG32_SOC15(GC, 0, mmGC_USER_SHADER_ARRAY_CONFIG)) {
++			r = -EIO;
++			goto restore;
++		}
++	}
++	WREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX, saved);
++	if (mode & 1) {
++		pg |= RLC_PG_CNTL__STATIC_PER_WGP_PG_ENABLE_MASK;
++		WREG32_SOC15(GC, 0, mmRLC_PG_CNTL, pg);
++	}
++	for (i = 0; i < 4; i++) {
++		gfx_v10_0_select_se_sh(adev, i / 2, i % 2, U32_MAX, 0);
++		WREG32_SOC15(GC, 0, mmCC_GC_SHADER_ARRAY_CONFIG, 0);
++		if ((mode - 910) & 2)
++			WREG32_SOC15(GC, 0, mmSPI_PG_ENABLE_STATIC_WGP_MASK, 0x1f);
++		WREG32_SOC15(GC, 0, mmRLC_PG_ALWAYS_ON_WGP_MASK, 0x1f);
++	}
++restore:
++	WREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX, saved);
++unlock:
++	mutex_unlock(&adev->grbm_idx_mutex);
++	if (!r) {
++		WREG32_SOC15(GC, 0, mmRLC_LB_ALWAYS_ACTIVE_WGP_MASK, 0x1f);
++		WREG32_SOC15(GC, 0, mmRLC_MAX_PG_WGP, 0x14);
++	}
++leave:
++	amdgpu_gfx_rlc_exit_safe_mode(adev, 0);
++	if (r)
++		return r;
++	msleep(50);
++	gfx10_power131(adev, "after_wake", mode);
++	rb = RREG32_SOC15(GC, 0, mmRLC_PG_CNTL);
++	lb = RREG32_SOC15(GC, 0, mmRLC_LB_ALWAYS_ACTIVE_WGP_MASK);
++	maxpg = RREG32_SOC15(GC, 0, mmRLC_MAX_PG_WGP);
++	if (rb != pg || lb != 0x1f || maxpg != 0x14)
++		r = -EIO;
++	mutex_lock(&adev->grbm_idx_mutex);
++	saved = RREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX);
++	if (saved == U32_MAX)
++		r = -EIO;
++	else {
++		for (i = 0; i < 4; i++) {
++			gfx_v10_0_select_se_sh(adev, i / 2, i % 2, U32_MAX, 0);
++			cc = RREG32_SOC15(GC, 0, mmCC_GC_SHADER_ARRAY_CONFIG);
++			spi = RREG32_SOC15(GC, 0, mmSPI_PG_ENABLE_STATIC_WGP_MASK);
++			aon = RREG32_SOC15(GC, 0, mmRLC_PG_ALWAYS_ON_WGP_MASK);
++			if (cc != 0xffe00000 || spi != (((mode - 910) & 2) ? 0x1f : old_spi[i]) || aon != 0x1f)
++				r = -EIO;
++			dev_info(adev->dev, "4700S prime: wake132 bank=%u cc=%#x spi=%#x aon=%#x\n", i, cc, spi, aon);
++		}
++		WREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX, saved);
++	}
++	mutex_unlock(&adev->grbm_idx_mutex);
++	dev_info(adev->dev, "4700S prime: wake132 mode=%u pg=%#x lb=%#x max=%#x rc=%d\n", mode, rb, lb, maxpg, r);
++	return r;
++}
++
+ static ssize_t compute_test_store(struct device *dev, struct device_attribute *attr,
+ 				  const char *buf, size_t count)
+ {
+@@ -10988,7 +11107,8 @@
+ 
+ 	if (!capable(CAP_SYS_ADMIN))
+ 		return -EPERM;
+-	if (kstrtouint(buf, 10, &target) || target > 241)
++	if (kstrtouint(buf, 10, &target) || target == 41 ||
++	    (target > 241 && !gfx10_ramp132(target) && (target < 910 || target > 913)))
+ 		return -EINVAL;
+ 	if (target >= 41 && !prime_wide_mqd)
+ 		return -ERANGE;
+@@ -11008,6 +11128,21 @@
+ 	r = gfx10_hqd121(q, "bound", true, d->shader.last_ib_vmid);
+ 	if (r)
+ 		goto finish;
++	if (target >= 910) {
++		if (d->shader.wake132) {
++			r = -EALREADY;
++			goto out;
++		}
++		r = gfx10_wake132(adev, target);
++		if (!r)
++			d->shader.wake132 = target;
++		goto finish;
++	}
++	if (gfx10_ramp132(target) &&
++	    (d->shader.wake132 != 913 || target != 304 + d->shader.ramp132)) {
++		r = -EINVAL;
++		goto out;
++	}
+ 	r = amdgpu_irq_get(adev, q->fence_drv.irq_src, q->fence_drv.irq_type);
+ 	if (r)
+ 		goto finish;
+@@ -11019,6 +11154,8 @@
+ 	if (!r)
+ 		r = put;
+ finish:
++	if (!r && gfx10_ramp132(target))
++		d->shader.ramp132 += 4;
+ 	compute122_failed = !!r;
+ 	dev_info(dev, "4700S prime: bound122 end target=%u seq=%u rc=%d\n",
+ 		 target, q->fence_drv.sync_seq, r);
+@@ -11193,6 +11330,8 @@
+ 	    d->shader.last_ib_vmid && !amdgpu_runtime_pm) {
+ 		mutex_lock(&compute122_lock);
+ 		if (!compute122_ctx) {
++			d->shader.wake132 = 0;
++			d->shader.ramp132 = 0;
+ 			compute122_failed = false;
+ 			compute122_ctx = d;
+ 			WRITE_ONCE(compute122_dev, adev);

@@ -1,0 +1,130 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -10288,6 +10288,8 @@
+ 	static const u32 groups[GFX102_TRIALS] = { 16, 64, 256, 1024 };
+ 	u32 lanes;
+ 	bool survey = s->target == 41;
++	bool end_only = s->target >= 42;
++	u64 entry = GFX119_VA + (end_only ? 1024 : 0);
+ 	const u32 bytes = GFX102_BYTES;
+ 	u32 masks[2][2] = {}, group_id = 0, inconsistent = 0, missing = 0, outside = 0;
+ 	struct amdgpu_device *adev = q->adev;
+@@ -10307,7 +10309,7 @@
+ 	    s->gpu < adev->gmc.gart_start || s->gpu > adev->gmc.gart_end ||
+ 	    adev->gmc.gart_end - s->gpu < bytes - 1 || s->gpu > U32_MAX - bytes)
+ 		return -ERANGE;
+-	lanes = (survey ? 1024 : groups[trial - 1]) * 32;
++	lanes = end_only ? 32 : (survey ? 1024 : groups[trial - 1]) * 32;
+ 	mem = s->cpu;
+ 	dst = GFX119_VA + PAGE_SIZE + (trial - 1) * GFX102_STRIDE;
+ 	out = mem + (dst - GFX119_VA) / sizeof(*mem);
+@@ -10315,6 +10317,8 @@
+ 	if (trial == 1) {
+ 		for (i = 0; i < PAGE_SIZE / sizeof(*mem); i++)
+ 			mem[i] = i < ARRAY_SIZE(code) ? code[i] : 0xbf9f0000;
++		/* Stable second entry point, one s_endpgm and no data accesses. */
++		mem[1024 / sizeof(*mem)] = 0xbf810000;
+ 		for (; i < bytes / sizeof(*mem); i++)
+ 			mem[i] = 0xcafedead;
+ 		for (t = 0; t < GFX102_TRIALS; t++) {
+@@ -10340,7 +10344,7 @@
+ 	    RREG32_SOC15(GC, 0, mmCP_ME_CNTL) != 0x15000000)
+ 		return -EIO;
+ 	dev_info(adev->dev, "4700S prime: shader119 code=%#llx output=%#llx lanes=%u\n",
+-		 GFX119_VA, dst, lanes);
++		 entry, dst, lanes);
+ 	if (!q->funcs || !q->funcs->emit_ib)
+ 		return -EINVAL;
+ 	ib_offset = GFX112_IB_START + (trial - 1) * PAGE_SIZE;
+@@ -10363,8 +10367,8 @@
+ 	IB112(1);
+ 	IB112(1);
+ 	SH94(COMPUTE_PGM_LO, 2);
+-	IB112(lower_32_bits(GFX119_VA >> 8));
+-	IB112(upper_32_bits(GFX119_VA >> 8));
++	IB112(lower_32_bits(entry >> 8));
++	IB112(upper_32_bits(entry >> 8));
+ 	SH94(COMPUTE_PGM_RSRC1, 2);
+ 	IB112(0x000c0000);
+ 	IB112((2 << COMPUTE_PGM_RSRC2__USER_SGPR__SHIFT) |
+@@ -10383,7 +10387,7 @@
+ 		IB112(0x01550155);
+ 		IB112(0x01550155);
+ 	} else if (s->target) {
+-		u32 idx = s->target - 1;
++		u32 idx = s->target - (end_only ? 42 : 1);
+ 		u32 bit = BIT(idx % 10 + ((idx / 10) % 2) * 16);
+ 
+ 		IB112(idx < 20 ? bit : 0);
+@@ -10458,6 +10462,17 @@
+ 	 * writes can make this incomplete. Never certify a timed-out job.
+ 	 */
+ 	dma_rmb();
++	if (end_only) {
++		for (i = 0; i < GFX113_HALF / sizeof(*out); i++)
++			guards += READ_ONCE(out[i]) != 0xcafedead;
++		if (r > 0) {
++			s->last_ib_vmid = vmid;
++			r = gfx10_hqd121(q, "after-end", true, vmid);
++		}
++		dev_info(adev->dev, "4700S prime: end125 target=%u bit_index=%u entry=%#llx changed=%u completed=%u rc=%d\n",
++			 s->target, s->target - 42, entry, guards, completed, r);
++		return r ? r : (guards ? -EIO : 0);
++	}
+ 	for (i = 0; i < lanes; i++) {
+ 		u32 sum = READ_ONCE(out[2 * i]);
+ 		u32 id = READ_ONCE(out[2 * i + 1]);
+@@ -10545,6 +10560,7 @@
+ {
+ 	u32 saved, i, spi[4] = { U32_MAX, U32_MAX, U32_MAX, U32_MAX };
+ 	u32 lb[4] = { U32_MAX, U32_MAX, U32_MAX, U32_MAX };
++	u32 active[4] = {}, counts[4] = {};
+ 	u32 pg = RREG32_SOC15(GC, 0, mmRLC_PG_CNTL);
+ 	u32 mgcg = RREG32_SOC15(GC, 0, mmRLC_CGTT_MGCG_OVERRIDE);
+ 
+@@ -10555,10 +10571,24 @@
+ 			gfx_v10_0_select_se_sh(adev, i / 2, i % 2, U32_MAX, 0);
+ 			spi[i] = RREG32_SOC15(GC, 0, mmSPI_PG_ENABLE_STATIC_WGP_MASK);
+ 			lb[i] = RREG32_SOC15(GC, 0, mmSPI_LB_WGP_MASK);
++			active[i] = RREG32_SOC15(GC, 0, mmSPI_CSQ_WF_ACTIVE_STATUS);
++			counts[i] = RREG32_SOC15(GC, 0, mmSPI_CSQ_WF_ACTIVE_COUNT_0);
+ 		}
+ 		WREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX, saved);
+ 	}
+ 	mutex_unlock(&adev->grbm_idx_mutex);
++	if (saved != U32_MAX)
++		dev_info(adev->dev, "4700S prime: spi125 trial=%u active=%#x/%#x/%#x/%#x count0=%#x/%#x/%#x/%#x\n",
++			 trial, active[0], active[1], active[2], active[3],
++			 counts[0], counts[1], counts[2], counts[3]);
++	dev_info(adev->dev, "4700S prime: rlc125 trial=%u lb=%#x pending=%#x init=%#x always=%#x aon=%#x max_pg=%#x stat=%#x\n",
++		 trial, RREG32_SOC15(GC, 0, mmRLC_LB_CNTL),
++		 RREG32_SOC15(GC, 0, mmRLC_WGP_STATUS),
++		 RREG32_SOC15(GC, 0, mmRLC_LB_INIT_WGP_MASK),
++		 RREG32_SOC15(GC, 0, mmRLC_LB_ALWAYS_ACTIVE_WGP_MASK),
++		 RREG32_SOC15(GC, 0, mmRLC_PG_ALWAYS_ON_WGP_MASK),
++		 RREG32_SOC15(GC, 0, mmRLC_MAX_PG_WGP),
++		 RREG32_SOC15(GC, 0, mmRLC_LB_WGP_STAT));
+ 	dev_info(adev->dev, "4700S prime: spi124 trial=%u lb_wgp=%#x/%#x/%#x/%#x\n",
+ 		 trial, lb[0], lb[1], lb[2], lb[3]);
+ 	dev_info(adev->dev, "4700S prime: shader119 gates trial=%u pg=%#x mgcg=%#x index=%#x spi_static=%#x/%#x/%#x/%#x\n",
+@@ -10586,7 +10616,7 @@
+ 	}
+ 	/* Each job has its own output region and guard page. */
+ 	gfx10_gates104(adev, 0);
+-	for (trial = 1; trial <= GFX102_TRIALS; trial++) {
++	for (trial = 1; trial <= (s->target >= 42 ? 1 : GFX102_TRIALS); trial++) {
+ 		if (trial == 3) {
+ 			r = gfx10_midpoint100(q, slot, fence, s->last_ib_vmid);
+ 			if (r)
+@@ -10816,9 +10846,9 @@
+ 
+ 	if (!capable(CAP_SYS_ADMIN))
+ 		return -EPERM;
+-	if (kstrtouint(buf, 10, &target) || target > 41)
++	if (kstrtouint(buf, 10, &target) || target > 81)
+ 		return -EINVAL;
+-	if (target == 41 && !prime_wide_mqd)
++	if (target >= 41 && !prime_wide_mqd)
+ 		return -ERANGE;
+ 	if (target && !prime_wide_mqd &&
+ 	    !(gfx10_array110((target - 1) / 20) &

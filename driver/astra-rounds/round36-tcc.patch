@@ -1,0 +1,103 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -6955,7 +6955,7 @@
+ 		     gfx10_4700s_tcc_profile(adev) && !amdgpu_sriov_vf(adev) &&
+ 		     !prime_tcc_trial && mode <= 1 && !adev->gfx.kiq[0].ring.sched.ready;
+ 
+-	dev_info(adev->dev, "4700S prime: round=34 probe=%u pair=%u\n", probe, prime_utcl1_pair);
++	dev_info(adev->dev, "4700S prime: round=36 probe=%u pair=%u\n", probe, prime_utcl1_pair);
+ 	if (prime_vm_mode && !probe)
+ 		dev_info(adev->dev, "4700S prime: VM probe skipped (mode, selector, profile, KIQ or conflicting trial)\n");
+ 	if (mode > 3 || !gfx10_4700s_tcc_profile(adev) || nc != 16 ||
+@@ -7373,14 +7373,19 @@
+ MODULE_PARM_DESC(prime_map_observe, "4700S: observe retained range, stop after PFP PRIME");
+ 
+ static bool prime_gus_observe;
++static bool prime_tcc_window;
++module_param_named(prime_tcc_window, prime_tcc_window, bool, 0444);
++MODULE_PARM_DESC(prime_tcc_window, "4700S: temporary TCC0-15 enable during halted PRIME");
+ static bool prime_tcc_bit_test;
+ module_param_named(prime_tcc_bit_test, prime_tcc_bit_test, bool, 0444);
+ MODULE_PARM_DESC(prime_tcc_bit_test, "4700S: test TCC0 readback and restore, abort before PRIME");
+ 
+ /* Global mask, after RLC resume. Never issue PRIME with a partial mask. */
+-static int gfx10_4700s_tcc_bit_test(struct amdgpu_device *adev)
++static int gfx10_4700s_tcc_bit_test(struct amdgpu_device *adev, unsigned int timeout)
+ {
+ 	u32 hw, user, target, immediate, delayed, restored, final, user_rb;
++	u32 after, user_after;
++	bool run;
+ 
+ 	if (!prime_map_observe || !prime_gus_observe || prime_tcc_trial ||
+ 	    !gfx10_4700s_tcc_profile(adev) || adev->pdev->vendor != 0x1002 ||
+@@ -7395,27 +7400,43 @@
+ 	    RREG32_SOC15(GC, 0, mmCP_ME_CNTL) != 0x15000000)
+ 		return -EBUSY;
+ 
+-	target = hw & ~BIT(CGTS_TCC_DISABLE__TCC_DISABLE__SHIFT);
+-	dev_info(adev->dev, "4700S perf: round=35 tcc0 before=%#x target=%#x user=%#x\n",
+-		 hw, target, user);
++	target = prime_tcc_window ? hw & ~CGTS_TCC_DISABLE__TCC_DISABLE_MASK :
++		 hw & ~BIT(CGTS_TCC_DISABLE__TCC_DISABLE__SHIFT);
++	dev_info(adev->dev, "4700S perf: round=%u tcc before=%#x target=%#x user=%#x\n",
++		 prime_tcc_window ? 36 : 35, hw, target, user);
+ 	WREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE, target);
+ 	immediate = RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE);
+ 	udelay(10);
+ 	delayed = RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE);
++	run = prime_tcc_window && immediate == target && delayed == target &&
++	      !RREG32_SOC15(GC, 0, mmCGTS_USER_TCC_DISABLE) &&
++	      !RREG32_SOC15(GC, 0, mmCP_STAT) &&
++	      RREG32_SOC15(GC, 0, mmCP_ME_CNTL) == 0x15000000;
++	if (run)
++		gfx_v10_0_prime_4700s(adev, timeout);
++	after = RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE);
++	user_after = RREG32_SOC15(GC, 0, mmCGTS_USER_TCC_DISABLE);
+ 	WREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE, hw);
+ 	restored = RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE);
+ 	usleep_range(1000, 1200);
+ 	final = RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE);
+ 	user_rb = RREG32_SOC15(GC, 0, mmCGTS_USER_TCC_DISABLE);
+-	dev_info(adev->dev, "4700S perf: tcc0 immediate=%#x delayed=%#x restored=%#x final=%#x user=%#x\n",
++	if (prime_tcc_window) {
++		adev->gfx.config.tcc_disabled_mask = gfx10_4700s_tcc_read(adev, false);
++		dev_info(adev->dev, "4700S perf: tcc window ran=%u after=%#x user_after=%#x\n",
++			 run, after, user_after);
++	}
++	dev_info(adev->dev, "4700S perf: tcc immediate=%#x delayed=%#x restored=%#x final=%#x user=%#x\n",
+ 		 immediate, delayed, restored, final, user_rb);
+ 	if (restored != hw || final != hw || user_rb != user ||
++	    (prime_tcc_window && (!run || after != target || user_after ||
++				  adev->gfx.config.tcc_disabled_mask != 0xffffff)) ||
+ 	    (immediate != hw && immediate != target) ||
+ 	    (delayed != hw && delayed != target)) {
+ 		dev_err(adev->dev, "4700S prime: unexpected TCC readback, stop testing\n");
+ 		return -EIO;
+ 	}
+-	dev_info(adev->dev, "4700S prime: TCC diagnostic stop before PRIME\n");
++	dev_info(adev->dev, "4700S prime: TCC diagnostic stop before CP unhalt\n");
+ 	return -ECANCELED;
+ }
+ 
+@@ -7516,8 +7537,8 @@
+ 		if (offset)
+ 			dev_info(adev->dev, "4700S prime: placement bo=%#llx offset=%#x ic=%#llx\n",
+ 				 adev->gfx.pfp.pfp_fw_gpu_addr, offset, ic_addr);
+-		if (prime_tcc_bit_test)
+-			return offset ? -EINVAL : gfx10_4700s_tcc_bit_test(adev);
++		if (prime_tcc_bit_test || prime_tcc_window)
++			return offset ? -EINVAL : gfx10_4700s_tcc_bit_test(adev, usec_timeout);
+ 		gfx_v10_0_prime_4700s(adev, usec_timeout);
+ 		if (prime_map_observe) {
+ 			dev_info(adev->dev, "4700S prime: map diagnostic stop before CP unhalt\n");
+@@ -9091,7 +9112,9 @@
+ 		WREG32_SOC15(GC, 0, mmGRBM_SOFT_RESET, 0);
+ 		udelay(50);
+ 		gfx10_sdp_state(adev, "after-reset");
+-		if (prime_tcc_bit_test && (!prime_map_observe || prime_tcc_trial))
++		if ((prime_tcc_bit_test && prime_tcc_window) ||
++		    ((prime_tcc_bit_test || prime_tcc_window) &&
++		     (!prime_map_observe || prime_tcc_trial)))
+ 			return -EINVAL;
+ 		if (prime_map_observe && !prime_gus_observe)
+ 			return -EINVAL;

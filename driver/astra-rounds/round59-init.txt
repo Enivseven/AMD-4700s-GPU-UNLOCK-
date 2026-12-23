@@ -1,0 +1,97 @@
+
+0000000000b050f0 T __pfx_amdgpu_pci_mmio_enabled
+0000000000b05100 T amdgpu_pci_mmio_enabled
+0000000000b05130 T __pfx_amdgpu_pci_resume
+0000000000b05140 T amdgpu_pci_resume
+0000000000b05282 t amdgpu_device_cache_pci_state.cold
+0000000000b052b8 t amdgpu_device_init.cold
+
+/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000000b05601 <amdgpu_device_init.cold+0x349>:
+  b05601:	e8 00 00 00 00       	call   b05606 <amdgpu_device_init.cold+0x34e>
+  b05606:	84 c0                	test   %al,%al
+  b05608:	74 3a                	je     b05644 <amdgpu_device_init.cold+0x38c>
+  b0560a:	48 8b 3b             	mov    (%rbx),%rdi
+  b0560d:	48 83 bb a0 08 00 00 	cmpq   $0x0,0x8a0(%rbx)
+  b05614:	00 
+  b05615:	75 13                	jne    b0562a <amdgpu_device_init.cold+0x372>
+  b05617:	48 c7 c6 00 00 00 00 	mov    $0x0,%rsi
+  b0561e:	bd ea ff ff ff       	mov    $0xffffffea,%ebp
+  b05623:	e8 00 00 00 00       	call   b05628 <amdgpu_device_init.cold+0x370>
+  b05628:	eb 74                	jmp    b0569e <amdgpu_device_init.cold+0x3e6>
+  b0562a:	48 c7 c6 00 00 00 00 	mov    $0x0,%rsi
+  b05631:	e8 00 00 00 00       	call   b05636 <amdgpu_device_init.cold+0x37e>
+  b05636:	48 89 df             	mov    %rbx,%rdi
+  b05639:	e8 00 00 00 00       	call   b0563e <amdgpu_device_init.cold+0x386>
+  b0563e:	89 c5                	mov    %eax,%ebp
+  b05640:	85 c0                	test   %eax,%eax
+  b05642:	75 4b                	jne    b0568f <amdgpu_device_init.cold+0x3d7>
+  b05644:	48 83 bb a0 08 00 00 	cmpq   $0x0,0x8a0(%rbx)
+  b0564b:	00 
+  b0564c:	0f 84 4e fe ff ff    	je     b054a0 <amdgpu_device_init.cold+0x1e8>
+  b05652:	48 89 df             	mov    %rbx,%rdi
+  b05655:	80 bb 9b 08 00 00 00 	cmpb   $0x0,0x89b(%rbx)
+  b0565c:	74 4d                	je     b056ab <amdgpu_device_init.cold+0x3f3>
+  b0565e:	e8 00 00 00 00       	call   b05663 <amdgpu_device_init.cold+0x3ab>
+  b05663:	48 c7 c6 00 00 00 00 	mov    $0x0,%rsi
+  b0566a:	89 c5                	mov    %eax,%ebp
+  b0566c:	85 c0                	test   %eax,%eax
+  b0566e:	0f 84 2c fe ff ff    	je     b054a0 <amdgpu_device_init.cold+0x1e8>
+  b05674:	48 8b 3b             	mov    (%rbx),%rdi
+  b05677:	e8 00 00 00 00       	call   b0567c <amdgpu_device_init.cold+0x3c4>
+  b0567c:	31 c9                	xor    %ecx,%ecx
+  b0567e:	31 d2                	xor    %edx,%edx
+00000000000350b0 R_X86_64_PLT32    amdgpu_device_need_post-0x0000000000000004
+0000000000b05602 R_X86_64_PLT32    amdgpu_device_need_post-0x0000000000000004
+0000000000b0561a R_X86_64_32S      .rodata+0x00000000002bfaa0
+0000000000b05624 R_X86_64_PLT32    _dev_err-0x0000000000000004
+0000000000b0562d R_X86_64_32S      .rodata+0x00000000002bfab0
+0000000000b05632 R_X86_64_PLT32    _dev_info-0x0000000000000004
+0000000000b0563a R_X86_64_PC32     .text+0x0000000000001c8c
+0000000000b0565f R_X86_64_PLT32    amdgpu_atomfirmware_get_clock_info-0x0000000000000004
+0000000000b05666 R_X86_64_32S      .rodata+0x0000000000239690
+0000000000b05678 R_X86_64_PLT32    _dev_err-0x0000000000000004
+0000000000b05689 R_X86_64_PLT32    amdgpu_vf_error_put-0x0000000000000004
+0000000000b05695 R_X86_64_32S      .rodata+0x00000000002bfac4
+0000000000b0569a R_X86_64_PLT32    _dev_err-0x0000000000000004
+0000000000b056a2 R_X86_64_PLT32    amdgpu_vf_error_trans_all-0x0000000000000004
+0000000000b056a7 R_X86_64_PC32     .text+0x0000000000006fc1
+0000000000b056ac R_X86_64_PLT32    amdgpu_atombios_get_clock_info-0x0000000000000004
+0000000000b056b9 R_X86_64_32S      .rodata+0x00000000002396c0
+0000000000b056c3 R_X86_64_PLT32    amdgpu_i2c_init-0x0000000000000004
+0000000000b056f2 R_X86_64_PLT32    pci_enable_atomic_ops_to_root-0x0000000000000004
+  [12] .text             PROGBITS        0000000000000000 03ea70 b4de30 00  AX  0   0 64
+  [13] .rela.text        RELA            0000000000000000 1a4ecd0 88dfa0 18   I 85  12  8
+  [17] .rodata           PROGBITS        0000000000000000 dc3190 2f11b4 00   A  0   0 32
+  [18] .rela.rodata      RELA            0000000000000000 26d4f98 0f1530 18   I 85  17  8
+  [23] .init.text        PROGBITS        0000000000000000 10e5670 000089 00  AX  0   0 16
+  [24] .rela.init.text   RELA            0000000000000000 2835eb8 000168 18   I 85  23  8
+  [25] .exit.text        PROGBITS        0000000000000000 10e5700 000043 00  AX  0   0 16
+  [26] .rela.exit.text   RELA            0000000000000000 2836020 0000d8 18   I 85  25  8
+  [50] .static_call.text PROGBITS        0000000000000000 1126c94 0001b8 00  AX  0   0  4
+  [51] .rela.static_call.text RELA            0000000000000000 289ede0 000528 18   I 85  50  8
+    58eb:	be 01 00 00 00       	mov    $0x1,%esi
+    58f0:	48 89 ef             	mov    %rbp,%rdi
+    58f3:	e8 00 00 00 00       	call   58f8 <amdgpu_device_resume+0x268>
+    58f8:	8b 54 24 04          	mov    0x4(%rsp),%edx
+    58fc:	e9 77 ff ff ff       	jmp    5878 <amdgpu_device_resume+0x1e8>
+    5901:	48 89 ef             	mov    %rbp,%rdi
+    5904:	e8 87 c3 ff ff       	call   1c90 <amdgpu_device_asic_init>
+    5909:	85 c0                	test   %eax,%eax
+    590b:	0f 85 00 00 00 00    	jne    5911 <amdgpu_device_resume+0x281>
+    5911:	48 89 ef             	mov    %rbp,%rdi
+--
+    5e0c:	00 
+    5e0d:	4c 89 ef             	mov    %r13,%rdi
+    5e10:	41 c6 85 89 cb 05 00 	movb   $0x0,0x5cb89(%r13)
+    5e17:	00 
+    5e18:	e8 00 00 00 00       	call   5e1d <amdgpu_device_reinit_after_reset+0xcd>
+    5e1d:	4c 89 ef             	mov    %r13,%rdi
+    5e20:	e8 6b be ff ff       	call   1c90 <amdgpu_device_asic_init>
+    5e25:	49 8b 7d 00          	mov    0x0(%r13),%rdi
+    5e29:	85 c0                	test   %eax,%eax
+    5e2b:	0f 84 00 00 00 00    	je     5e31 <amdgpu_device_reinit_after_reset+0xe1>

@@ -1,0 +1,81 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -6325,6 +6325,14 @@
+ 			const char *phase = pass ? "after" : "before";
+ 
+ 			gfx_v10_0_select_se_sh(adev, 0, 0, i, 0);
++			if (mode == 1)
++				dev_info(adev->dev, "4700S prime: cache view=%u hw=%#x user=%#x gb=%#x ea_en=%#x ea_credits=%#x ea_misc=%#x\n",
++					 i, RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE),
++					 RREG32_SOC15(GC, 0, mmCGTS_USER_TCC_DISABLE),
++					 RREG32_SOC15(GC, 0, mmGB_ADDR_CONFIG),
++					 RREG32_SOC15(GC, 0, mmGCEA_SDP_ENABLE),
++					 RREG32_SOC15(GC, 0, mmGCEA_SDP_CREDITS),
++					 RREG32_SOC15(GC, 0, mmGCEA_MISC));
+ 			if (pass == 1) {
+ 				const struct gfx10_gl2_word *table;
+ 				unsigned int k, count;
+@@ -6674,6 +6682,29 @@
+ 		WALKER_REG(GUS_SDP_VCD_RESERVE0), WALKER_REG(GUS_SDP_VCD_RESERVE1),
+ 		WALKER_REG(GUS_SDP_REQ_CNTL), WALKER_REG(GUS_MISC),
+ 		WALKER_REG(GUS_MISC2), WALKER_REG(GUS_ERR_STATUS),
++		WALKER_REG(GCEA_ADDRNORM_BASE_ADDR0),
++		WALKER_REG(GCEA_ADDRNORM_LIMIT_ADDR0),
++		WALKER_REG(GCEA_ADDRNORM_BASE_ADDR1),
++		WALKER_REG(GCEA_ADDRNORM_LIMIT_ADDR1),
++		WALKER_REG(GCEA_ADDRNORM_OFFSET_ADDR1),
++		WALKER_REG(GCEA_ADDRNORMDRAM_HOLE_CNTL),
++		WALKER_REG(GCEA_ADDRNORMDRAM_NP2_CHANNEL_CFG),
++		WALKER_REG(GCEA_ADDRDEC_BANK_CFG),
++		WALKER_REG(GCEA_ADDRDEC_MISC_CFG),
++		WALKER_REG(GCEA_ADDRDECDRAM_ADDR_HASH_BANK0),
++		WALKER_REG(GCEA_ADDRDECDRAM_ADDR_HASH_BANK1),
++		WALKER_REG(GCEA_ADDRDECDRAM_ADDR_HASH_BANK2),
++		WALKER_REG(GCEA_ADDRDECDRAM_ADDR_HASH_BANK3),
++		WALKER_REG(GCEA_ADDRDECDRAM_ADDR_HASH_BANK4),
++		WALKER_REG(GCEA_ADDRDECDRAM_ADDR_HASH_PC),
++		WALKER_REG(GCEA_ADDRDECDRAM_ADDR_HASH_PC2),
++		WALKER_REG(GCEA_ADDRDECDRAM_ADDR_HASH_CS0),
++		WALKER_REG(GCEA_ADDRDECDRAM_ADDR_HASH_CS1),
++		WALKER_REG(GCEA_ADDRDECDRAM_HARVEST_ENABLE),
++		WALKER_REG(GCEA_ADDRDECDRAM_HARVNA_ADDR_START0),
++		WALKER_REG(GCEA_ADDRDECDRAM_HARVNA_ADDR_END0),
++		WALKER_REG(GCEA_ADDRDECDRAM_HARVNA_ADDR_START1),
++		WALKER_REG(GCEA_ADDRDECDRAM_HARVNA_ADDR_END1),
+ 		WALKER_REG(GCEA_MISC), WALKER_REG(GCEA_MISC2),
+ 		WALKER_REG(GCEA_SDP_ENABLE), WALKER_REG(GCEA_SDP_REQ_CNTL),
+ 		WALKER_REG(GCEA_SDP_TAG_RESERVE0), WALKER_REG(GCEA_SDP_TAG_RESERVE1),
+@@ -6759,7 +6790,7 @@
+ 		     gfx10_4700s_tcc_profile(adev) && !amdgpu_sriov_vf(adev) &&
+ 		     !prime_tcc_trial && mode <= 1 && !adev->gfx.kiq[0].ring.sched.ready;
+ 
+-	dev_info(adev->dev, "4700S prime: round=23 probe=%u pair=%u\n", probe, prime_utcl1_pair);
++	dev_info(adev->dev, "4700S prime: round=24 probe=%u pair=%u\n", probe, prime_utcl1_pair);
+ 	if (prime_vm_mode && !probe)
+ 		dev_info(adev->dev, "4700S prime: VM probe skipped (mode, selector, profile, KIQ or conflicting trial)\n");
+ 	if (mode > 3 || !gfx10_4700s_tcc_profile(adev) || nc != 16 ||
+@@ -6961,13 +6992,13 @@
+ 		}
+ 		gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
+ 		gfx10_prime_monitor(adev, CP_PERFMON_STATE_DISABLE_AND_RESET);
+-		/* Measure sustained stalls after timeout without issuing another PRIME.
++		/* Measure sustained return activity after timeout without issuing another PRIME.
+ 		 * These windows cannot observe a transient at issue time. */
+ 		if (probe && !primed && na == 4) {
+ 			unsigned int bank;
+ 
+ 			for (bank = 0; bank < 4; bank++) {
+-				u32 event = GL2A_PERF_SEL_REQ_STALL_GL2C0 + 4 * bank;
++				u32 event = GL2A_PERF_SEL_RTN_CLIENT0 + 4 * bank;
+ 
+ 				for (n = first_arb; n < first_ch; n++) {
+ 					group = &groups[n];
+@@ -7085,7 +7116,7 @@
+ 			for (j = 0; j < 4; j++)
+ 				dev_info(adev->dev,
+ 					 "4700S perf: late gl2a[%u] %s%u rb=%#x,%#x,%#x,%#x counts=%llu,%llu,%llu,%llu chc[%u]=%#x\n",
+-					 group->instance, j < 2 ? "req_stall" : "rtn_stall", (j & 1) * 4,
++					 group->instance, j < 2 ? "return_client" : "collision_client", (j & 1) * 4,
+ 					 group->late_rb[j][0], group->late_rb[j][1], group->late_rb[j][2], group->late_rb[j][3],
+ 					 group->late[j][0], group->late[j][1], group->late[j][2], group->late[j][3],
+ 					 group->instance, group->late_ch[j]);

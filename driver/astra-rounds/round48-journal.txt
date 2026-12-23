@@ -1,0 +1,49 @@
+703b2bc8bfb84436aba31b0a521e8f81
+135.583180 amdgpu 0000:01:00.0: amdgpu: initializing kernel modesetting (IP DISCOVERY 0x1002:0x13FD 0x1022:0x0000 0x00).
+135.660052 amdgpu 0000:01:00.0: amdgpu: detected ip block number 3 <psp_v11_0_8> (psp)
+135.737276 amdgpu 0000:01:00.0: amdgpu: VRAM: 256M 0x0000000000000000 - 0x000000000FFFFFFF (256M used)
+135.737490 amdgpu 0000:01:00.0: amdgpu: GART: 512M 0x00007FFF00000000 - 0x00007FFF1FFFFFFF
+135.741063 amdgpu 0000:01:00.0: amdgpu: sw_init of IP block <gmc_v10_0> failed -22
+135.742750 amdgpu 0000:01:00.0: probe with driver amdgpu failed with error -22
+
+703b2bc8bfb84436aba31b0a521e8f81
+467.138152 amdgpu 0000:01:00.0: amdgpu: initializing kernel modesetting (IP DISCOVERY 0x1002:0x13FD 0x1022:0x0000 0x00).
+467.139753 amdgpu 0000:01:00.0: amdgpu: detected ip block number 3 <psp_v11_0_8> (psp)
+467.141407 amdgpu 0000:01:00.0: amdgpu: VRAM: 256M 0x0000000000000000 - 0x000000000FFFFFFF (256M used)
+467.141630 amdgpu 0000:01:00.0: amdgpu: GART: 512M 0x00007FFF00000000 - 0x00007FFF1FFFFFFF
+467.142374 [drm] PCIE GART of 512M enabled (table at 0x000000000FE00000).
+467.331210 amdgpu 0000:01:00.0: amdgpu: psp reg (0x16080) wait timed out, mask: 8000ffff, read: ffffffff exp: 80000000
+467.331627 [drm:psp_v11_0_8_ring_create [amdgpu]] *ERROR* Failed to wait for trust OS ready for ring creation
+467.331652 amdgpu 0000:01:00.0: amdgpu: PSP create ring failed!
+467.548110 amdgpu 0000:01:00.0: amdgpu: psp reg (0x16080) wait timed out, mask: 8000ffff, read: ffffffff exp: 80000000
+467.548498 [drm:psp_v11_0_8_ring_destroy [amdgpu]] *ERROR* Fail to stop psp ring
+467.548522 amdgpu 0000:01:00.0: amdgpu: PSP firmware loading failed
+467.548750 amdgpu 0000:01:00.0: amdgpu: hw_init of IP block <psp> failed -22
+467.597168 amdgpu 0000:01:00.0: probe with driver amdgpu failed with error -22
+
+1ea8f9c778de42c7a79d09fd6e1d0242
+1352.231170 amdgpu 0000:01:00.0: amdgpu: initializing kernel modesetting (IP DISCOVERY 0x1002:0x13FD 0x1022:0x0000 0x00).
+1352.232755 amdgpu 0000:01:00.0: amdgpu: detected ip block number 3 <psp_v11_0_8> (psp)
+1352.253949 amdgpu 0000:01:00.0: amdgpu: VRAM: 256M 0x0000000000000000 - 0x000000000FFFFFFF (256M used)
+1352.254206 amdgpu 0000:01:00.0: amdgpu: GART: 512M 0x00007FFF00000000 - 0x00007FFF1FFFFFFF
+1352.255028 [drm] PCIE GART of 512M enabled (table at 0x000000000FE00000).
+1352.445195 amdgpu 0000:01:00.0: amdgpu: psp reg (0x16080) wait timed out, mask: 8000ffff, read: ffffffff exp: 80000000
+1352.445607 [drm:psp_v11_0_8_ring_create [amdgpu]] *ERROR* Failed to wait for trust OS ready for ring creation
+1352.445643 amdgpu 0000:01:00.0: amdgpu: PSP create ring failed!
+1352.656486 amdgpu 0000:01:00.0: amdgpu: psp reg (0x16080) wait timed out, mask: 8000ffff, read: ffffffff exp: 80000000
+1352.656923 [drm:psp_v11_0_8_ring_destroy [amdgpu]] *ERROR* Fail to stop psp ring
+1352.656955 amdgpu 0000:01:00.0: amdgpu: PSP firmware loading failed
+1352.657315 amdgpu 0000:01:00.0: amdgpu: hw_init of IP block <psp> failed -22
+1352.710807 amdgpu 0000:01:00.0: probe with driver amdgpu failed with error -22
+
+b3d5729822c643efbe0fccf0cd2c41e0
+2591.280074 amdgpu 0000:01:00.0: amdgpu: initializing kernel modesetting (IP DISCOVERY 0x1002:0x13FD 0x1022:0x0000 0x00).
+2591.281894 amdgpu 0000:01:00.0: amdgpu: detected ip block number 3 <psp_v11_0_8> (psp)
+2591.282784 amdgpu 0000:01:00.0: amdgpu: disabled ip block: 5 <gfx_v10_0>
+2591.283012 amdgpu 0000:01:00.0: amdgpu: disabled ip block: 6 <sdma_v5_0>
+2591.284035 amdgpu 0000:01:00.0: amdgpu: VRAM: 256M 0x0000000460000000 - 0x000000046FFFFFFF (256M used)
+2591.284257 amdgpu 0000:01:00.0: amdgpu: GART: 512M 0x0000000000000000 - 0x000000001FFFFFFF
+2591.285887 amdgpu 0000:01:00.0: amdgpu: 4700S prime: gfxhub FB verified base=0x460 top=0x46f offset=0x460
+2591.286127 [drm] PCIE GART of 512M enabled (table at 0x000000046FE00000).
+2591.286147 amdgpu 0000:01:00.0: amdgpu: failed to create kernel buffer for firmware.fw_buf
+2591.287739 amdgpu 0000:01:00.0: probe with driver amdgpu failed with error -12

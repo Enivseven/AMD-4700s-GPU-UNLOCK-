@@ -1,0 +1,23 @@
+[  200.633701] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: op=0x22 primed=1 waited=19
+[  200.648702] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: route prime cpg_tciu=256 cpg_gus=0 cpf_tciu=0 cpf_gus=0 rb=0x32,0x23,0x17,0x10
+[  200.655029] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S: PFP verified 65 GART pages
+[  200.655236] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S: ME verified 65 GART pages
+[  200.655440] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S: CE verified 65 GART pages
+[  200.655637] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S: gfx ring verified 2 GART pages
+[  200.656848] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S CP debug: enable=1 post CP_ME_CNTL=0x0 CP_STAT=0x0 waited=0 PFP_PC=0x2 ME_PC=0x2 RB_RPTR=0x0 RB_WPTR=0x0 RB_BASE=0x0_0x6490 VMID=0x0
+[  200.657253] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring77 before-first rc=0 scratch=0x0 sw=0x0 hw=0x0/0x0 cp=0x0 cpf=0x90000001 pc=0x2/0x2/0x2 ic=0x22/0x22/0x22 fault=0x0
+[  200.657460] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring80 before csf=0x0 rb=0x0 mask=0x7ff roq=0x0 avail=0x2000080 threshold=0x0 busy=0x0/0x0 cpf_stall=0x0 cp_stall=0x0/0x0/0x0
+[  200.657659] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring79 addr=0x649000 hw=0x0:0x6490 cntl=0x80a vmid=0x0 active=0x1
+[  200.810138] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring80 after csf=0x0 rb=0x0 mask=0x7ff roq=0x0 avail=0x2000080 threshold=0x0 busy=0x0/0x0 cpf_stall=0x0 cp_stall=0x0/0x0/0x0
+[  200.810465] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: ring80 ctl=1071951,1071951,1071951,1071951 idle=0,0,0,1076592 csf_ring=0 miu_wait=0 pfp_roq=0 cycles=107164525
+[  200.812009] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: ring80 late=0 cpf_ids=0x4,0x9 cpf=0,0 cycles=1072797 ce_roq=0
+[  200.814007] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: ring80 late=1 cpf_ids=0xa,0x1 cpf=0,0 cycles=1073153 ce_roq=0
+[  200.816007] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: ring80 late=2 cpf_ids=0x8,0x13 cpf=0,0 cycles=1072512 ce_roq=0
+[  200.819008] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: ring80 late=3 cpf_ids=0x11,0x12 cpf=0,0 cycles=1079977 ce_roq=0
+[  200.821008] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: ring80 late=4 cpf_ids=0x2,0x3 cpf=0,0 cycles=1073751 ce_roq=0
+[  200.823009] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: ring80 late=5 cpf_ids=0xd,0xe cpf=1073728,1073728 cycles=1073728 ce_roq=0
+[  200.823224] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring79 words=0xc0017900,0x40,0xdeadbeef,0xc0fb1000 cpf=0x94000003
+[  200.823420] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring77 after-first rc=-110 scratch=0xcafedead sw=0x100 hw=0x100/0x0 cp=0x84008000 cpf=0x94000003 pc=0x2/0x2/0x2 ic=0x22/0x22/0x22 fault=0x0
+[  201.074564] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ring76 halt unconfirmed, leaving TCC unchanged
+[  201.075562] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: atom74 failed probe, skip APU reset
+[  201.075756] 4700s kernel: amdgpu 0000:01:00.0: probe with driver amdgpu failed with error -5

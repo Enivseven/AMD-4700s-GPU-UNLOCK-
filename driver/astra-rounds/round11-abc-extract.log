@@ -1,0 +1,95 @@
+[  297.164112] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: gl2_mode requested=0 effective=0 nc=16 na=4
+[  297.281658] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: op=0x2 primed=0 waited=50000
+[  297.281859] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: CPG_UTCL1_STATUS=0x0 CP_STALLED_STAT3=0x0 TCI_STATUS=0x0 GCVM_L2_STATUS=0x0
+[  297.282269] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: xack=1 xnack=0 utcl1_stall=0
+[  297.282474] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2a[0] req_gl2c0=0 req_gl2c1=0 req_gl2c2=0 req_gl2c3=0
+[  297.282684] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2a[1] req_gl2c0=0 req_gl2c1=0 req_gl2c2=0 req_gl2c3=0
+[  297.282881] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2a[2] req_gl2c0=0 req_gl2c1=0 req_gl2c2=0 req_gl2c3=0
+[  297.283088] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2a[3] req_gl2c0=0 req_gl2c1=0 req_gl2c2=0 req_gl2c3=0
+[  314.109601] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: gl2_mode requested=1 effective=1 nc=16 na=4
+[  314.220255] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: op=0x2 primed=0 waited=50000
+[  314.220473] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: CPG_UTCL1_STATUS=0x0 CP_STALLED_STAT3=0x0 TCI_STATUS=0x0 GCVM_L2_STATUS=0x1
+[  314.220902] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ctx0=0x7ffe01 depth=0 pfp=0xa4d000 gart=0x0..0x1fffffff in_gart=1
+[  314.221129] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: vm_mode=1 hdp_skip_condition=1 eng17 range=0x1f:ffffffff req=0xf80001->0xf80001 ack=0x10001->0x10001 vmid0_ack=1
+[  314.221345] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: vc5=0x3 chcg=0xff chc=0x0/0x0/0x800 pending=0/0/2 vm_l2=0x1/0x1/0x1
+[  314.221561] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: window=prepare gcvm_ids=90,0 select_rb=0x5a,0x0 gcvm=0,137 gcr_utcl2_req=0 gcr_utcl2_ret=0 grbm_count=137 grbm_utcl2_busy=137
+[  314.221776] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: window=prime gcvm_ids=90,0 select_rb=0x5a,0x0 gcvm=0,53550152 gcr_utcl2_req=0 gcr_utcl2_ret=0 grbm_count=53550152 grbm_utcl2_busy=53550152
+[  314.221994] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: xack=1 xnack=0 utcl1_stall=0
+[  314.222213] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[0] req=0 cycle=53550152 dram_credit_stall=0 retdata=0 masked=1
+[  314.222430] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[1] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  314.222645] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[2] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  314.222864] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[3] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  314.223083] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[4] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  314.223298] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[5] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  314.223516] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[6] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  314.223739] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[7] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  314.223954] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[8] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  314.224177] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[9] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  314.224392] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[10] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  314.224606] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[11] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  314.224824] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[12] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  314.225046] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[13] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  314.225261] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[14] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  314.225484] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[15] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  314.225695] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2a[0] req_gl2c0=0 req_gl2c1=0 req_gl2c2=0 req_gl2c3=0
+[  314.225910] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2a[1] req_gl2c0=0 req_gl2c1=0 req_gl2c2=0 req_gl2c3=0
+[  314.226133] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2a[2] req_gl2c0=0 req_gl2c1=0 req_gl2c2=0 req_gl2c3=0
+[  314.226348] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2a[3] req_gl2c0=0 req_gl2c1=0 req_gl2c2=0 req_gl2c3=0
+[  329.435428] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: gl2_mode requested=1 effective=1 nc=16 na=4
+[  329.555395] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: op=0x2 primed=0 waited=50000
+[  329.555592] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: CPG_UTCL1_STATUS=0x0 CP_STALLED_STAT3=0x0 TCI_STATUS=0x0 GCVM_L2_STATUS=0x1
+[  329.555987] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ctx0=0x7ffe01 depth=0 pfp=0xa4d000 gart=0x0..0x1fffffff in_gart=1
+[  329.556189] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: vm_mode=2 hdp_skip_condition=1 eng17 range=0x1f:ffffffff req=0xf80001->0xf80001 ack=0x10001->0x10001 vmid0_ack=1
+[  329.556390] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: vc5=0x3 chcg=0xff chc=0x0/0x0/0x800 pending=0/0/2 vm_l2=0x1/0x1/0x1
+[  329.556586] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: window=prepare gcvm_ids=90,0 select_rb=0x5a,0x0 gcvm=0,137 gcr_utcl2_req=0 gcr_utcl2_ret=0 grbm_count=137 grbm_utcl2_busy=137
+[  329.556780] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: window=prime gcvm_ids=90,0 select_rb=0x5a,0x0 gcvm=0,54373374 gcr_utcl2_req=0 gcr_utcl2_ret=0 grbm_count=54373374 grbm_utcl2_busy=54373374
+[  329.556980] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: xack=1 xnack=0 utcl1_stall=0
+[  329.557180] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[0] req=0 cycle=54373374 dram_credit_stall=0 retdata=0 masked=1
+[  329.557374] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[1] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  329.557577] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[2] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  329.557773] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[3] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  329.557974] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[4] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  329.558175] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[5] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  329.558367] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[6] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  329.558561] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[7] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  329.558753] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[8] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  329.558955] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[9] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  329.559163] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[10] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  329.559359] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[11] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  329.559552] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[12] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  329.559752] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[13] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  329.559957] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[14] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  329.560164] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[15] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  329.560360] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2a[0] req_gl2c0=0 req_gl2c1=0 req_gl2c2=0 req_gl2c3=0
+[  329.560555] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2a[1] req_gl2c0=0 req_gl2c1=0 req_gl2c2=0 req_gl2c3=0
+[  329.560749] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2a[2] req_gl2c0=0 req_gl2c1=0 req_gl2c2=0 req_gl2c3=0
+[  329.560953] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2a[3] req_gl2c0=0 req_gl2c1=0 req_gl2c2=0 req_gl2c3=0
+[  342.571429] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: gl2_mode requested=1 effective=1 nc=16 na=4
+[  342.690145] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: op=0x2 primed=0 waited=50000
+[  342.690337] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: CPG_UTCL1_STATUS=0x0 CP_STALLED_STAT3=0x0 TCI_STATUS=0x0 GCVM_L2_STATUS=0x1
+[  342.690723] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: ctx0=0x7ffe01 depth=0 pfp=0xa4d000 gart=0x0..0x1fffffff in_gart=1
+[  342.690916] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: vm_mode=3 hdp_skip_condition=1 eng17 range=0x1f:ffffffff req=0xf80001->0xf80001 ack=0x10001->0x10001 vmid0_ack=1
+[  342.691119] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: vc5=0x3 chcg=0xff chc=0x0/0x0/0x800 pending=0/0/2 vm_l2=0x1/0x1/0x1
+[  342.691313] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: window=prepare gcvm_ids=90,0 select_rb=0x5a,0x0 gcvm=0,972 gcr_utcl2_req=0 gcr_utcl2_ret=0 grbm_count=972 grbm_utcl2_busy=972
+[  342.691506] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: window=prime gcvm_ids=90,0 select_rb=0x5a,0x0 gcvm=0,54075897 gcr_utcl2_req=0 gcr_utcl2_ret=0 grbm_count=54075897 grbm_utcl2_busy=54075897
+[  342.691699] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: xack=1 xnack=0 utcl1_stall=0
+[  342.691899] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[0] req=0 cycle=54075897 dram_credit_stall=0 retdata=0 masked=1
+[  342.692101] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[1] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  342.692293] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[2] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  342.692487] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[3] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  342.692680] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[4] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  342.692873] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[5] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  342.693070] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[6] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  342.693263] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[7] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  342.693457] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[8] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  342.693649] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[9] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  342.693840] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[10] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  342.694045] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[11] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  342.694247] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[12] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  342.694442] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[13] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  342.694634] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[14] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  342.694827] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2c[15] req=0 cycle=0 dram_credit_stall=0 retdata=0 masked=1
+[  342.695024] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2a[0] req_gl2c0=0 req_gl2c1=0 req_gl2c2=0 req_gl2c3=0
+[  342.695218] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2a[1] req_gl2c0=0 req_gl2c1=0 req_gl2c2=0 req_gl2c3=0
+[  342.695420] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2a[2] req_gl2c0=0 req_gl2c1=0 req_gl2c2=0 req_gl2c3=0
+[  342.695615] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S perf: gl2a[3] req_gl2c0=0 req_gl2c1=0 req_gl2c2=0 req_gl2c3=0

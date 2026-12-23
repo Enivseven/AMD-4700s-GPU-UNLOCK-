@@ -1,0 +1,90 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -6258,7 +6258,7 @@
+ 	const struct gfx10_prime_counter *regs;
+ 	unsigned int instance, num;
+ 	u32 saved[4];
+-	u64 count[4], idle[4];
++	u64 count[4], idle[4], cycles[4];
+ 	u32 sel_rb[4], ch_status[2], tag_rb;
+ };
+ 
+@@ -6718,9 +6718,9 @@
+ 		PRIME_COUNTER(CHC_PERFCOUNTER3, CHC_PERF_SEL_CYCLE),
+ 	};
+ 	static const struct gfx10_prime_counter gl2c[] = {
+-		PRIME_COUNTER(GL2C_PERFCOUNTER0, GL2C_PERF_SEL_REQ),
+-		PRIME_COUNTER(GL2C_PERFCOUNTER1, GL2C_PERF_SEL_CYCLE),
+-		PRIME_COUNTER(GL2C_PERFCOUNTER2, GL2C_PERF_SEL_EA_RDREQ_DRAM_CREDIT_STALL),
++		PRIME_COUNTER(GL2C_PERFCOUNTER0, GL2C_PERF_SEL_MC_RDREQ),
++		PRIME_COUNTER(GL2C_PERFCOUNTER1, GL2C_PERF_SEL_MC_RDREQ_LEVEL),
++		PRIME_COUNTER(GL2C_PERFCOUNTER2, GL2C_PERF_SEL_EA_RDREQ_DRAM),
+ 		PRIME_COUNTER(GL2C_PERFCOUNTER3, GL2C_PERF_SEL_RETURN_DATA),
+ 	};
+ 	const unsigned int first = prime_gl2a_upper ? 4 : 0;
+@@ -6747,7 +6747,7 @@
+ 		     gfx10_4700s_tcc_profile(adev) && !amdgpu_sriov_vf(adev) &&
+ 		     !prime_tcc_trial && mode <= 1 && !adev->gfx.kiq[0].ring.sched.ready;
+ 
+-	dev_info(adev->dev, "4700S prime: round=19 probe=%u pair=%u\n", probe, prime_utcl1_pair);
++	dev_info(adev->dev, "4700S prime: round=20 probe=%u pair=%u\n", probe, prime_utcl1_pair);
+ 	if (prime_vm_mode && !probe)
+ 		dev_info(adev->dev, "4700S prime: VM probe skipped (mode, selector, profile, KIQ or conflicting trial)\n");
+ 	if (mode > 3 || !gfx10_4700s_tcc_profile(adev) || nc != 16 ||
+@@ -6821,6 +6821,36 @@
+ 					group->sel_rb[j] = RREG32(reg);
+ 			}
+ 		}
++		if (probe) {
++			/* Test each physical slot in the same frozen window. */
++			for (n = 1; n < first_ch; n++) {
++				group = &groups[n];
++				gfx_v10_0_select_se_sh(adev, 0, 0, group->instance, 0);
++				for (j = 0; j < group->num; j++)
++					WREG32(base + group->regs[j].select,
++					       n < first_arb ? GL2C_PERF_SEL_CYCLE : GL2A_PERF_SEL_CYCLE);
++			}
++			gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
++			gfx10_vm_wait(adev, 1000);
++			for (n = 1; n < first_ch; n++) {
++				group = &groups[n];
++				gfx_v10_0_select_se_sh(adev, 0, 0, group->instance, 0);
++				for (j = 0; j < group->num; j++)
++					group->cycles[j] = gfx10_vm_read(adev, base, &group->regs[j]);
++			}
++			gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
++			WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_DISABLE_AND_RESET);
++			for (n = 1; n < first_ch; n++) {
++				group = &groups[n];
++				gfx_v10_0_select_se_sh(adev, 0, 0, group->instance, 0);
++				for (j = 0; j < group->num; j++) {
++					u32 reg = base + group->regs[j].select;
++
++					WREG32(reg, group->regs[j].event);
++					group->sel_rb[j] = RREG32(reg);
++				}
++			}
++		}
+ 		/* While stopped, mark SELECT3 with four legal event IDs.
+ 		 * Read all views before putting every lane back on CYCLE.
+ 		 * Distinct select storage alone cannot prove distinct status banks.
+@@ -6969,6 +6999,10 @@
+ 		}
+ 		for (n = 1; n < first_ch; n++) {
+ 			group = &groups[n];
++			dev_info(adev->dev, "4700S perf: check %s[%u] cycles=%llu,%llu,%llu,%llu rb=%#x,%#x,%#x,%#x\n",
++				 n < first_arb ? "gl2c" : "gl2a", group->instance,
++				 group->cycles[0], group->cycles[1], group->cycles[2], group->cycles[3],
++				 group->sel_rb[0], group->sel_rb[1], group->sel_rb[2], group->sel_rb[3]);
+ 			dev_info(adev->dev, "4700S perf: idle %s[%u] slots=%llu,%llu,%llu,%llu\n",
+ 				 n < first_arb ? "gl2c" : "gl2a", group->instance,
+ 				 group->idle[0], group->idle[1], group->idle[2], group->idle[3]);
+@@ -6980,7 +7014,7 @@
+ 	for (n = 1; n < first_arb; n++) {
+ 		group = &groups[n];
+ 		dev_info(adev->dev,
+-			 "4700S perf: gl2c[%u] req=%llu cycle=%llu dram_credit_stall=%llu retdata=%llu masked=%u\n",
++			 "4700S perf: gl2c[%u] mc_rdreq=%llu rdreq_level=%llu ea_dram_rd=%llu retdata=%llu masked=%u\n",
+ 			 group->instance, group->count[0], group->count[1],
+ 			 group->count[2], group->count[3],
+ 			 (unsigned int)!!(disabled & BIT_ULL(group->instance)));

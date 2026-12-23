@@ -1,0 +1,14 @@
+[ 2112.058023] 4700s kernel: amdgpu: loading out-of-tree module taints kernel.
+[ 2112.058157] 4700s kernel: amdgpu: module verification failed: signature and/or required key missing - tainting kernel
+[ 2116.293019] 4700s kernel: amdgpu: Virtual CRAT table created for CPU
+[ 2116.293127] 4700s kernel: amdgpu: Topology: Add CPU node
+[ 2116.293149] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: initializing kernel modesetting (IP DISCOVERY 0x1002:0x13FD 0x1022:0x0000 0x00).
+[ 2116.293618] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: register mmio base: 0xFD400000
+[ 2116.293837] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: register mmio size: 524288
+[ 2120.296543] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: native IPD msg33 first=0xffffffff last=0xffffffff polls=2000 unavailable=2000 ready=0
+[ 2120.297690] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: native IPD memsize=0x100 scratch7=0x0 scratch11=0x0 scratch12=0x0 scratch13=0x0
+[ 2120.298510] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: native IPD pos=0xfff0000 signature=ff ff ff ff all_ff=1
+[ 2120.299236] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: get invalid ip discovery binary signature
+[ 2120.299928] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: [drm] *ERROR* discovery failed: -22
+[ 2120.300610] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: Fatal error during GPU init
+[ 2120.301307] 4700s kernel: amdgpu 0000:01:00.0: probe with driver amdgpu failed with error -22

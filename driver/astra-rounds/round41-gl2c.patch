@@ -1,0 +1,66 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -6926,16 +6926,16 @@
+ 	};
+ 	static const struct gfx10_prime_counter gl2c[] = {
+ 		PRIME_COUNTER(GL2C_PERFCOUNTER0, GL2C_PERF_SEL_BUSY),
+-		PRIME_COUNTER(GL2C_PERFCOUNTER1, GL2C_PERF_SEL_ALL_GCR_WB_OR_INV_CYCLE),
+-		PRIME_COUNTER(GL2C_PERFCOUNTER2, GL2C_PERF_SEL_MDC_TAG_WAITING_FOR_INVALIDATE_COMPLETION_STALL),
+-		PRIME_COUNTER(GL2C_PERFCOUNTER3, GL2C_PERF_SEL_ALL_TC_OP_WB_OR_INV_START),
++		PRIME_COUNTER(GL2C_PERFCOUNTER1, GL2C_PERF_SEL_READ),
++		PRIME_COUNTER(GL2C_PERFCOUNTER2, GL2C_PERF_SEL_HIGH_PRIORITY_REQ),
++		PRIME_COUNTER(GL2C_PERFCOUNTER3, GL2C_PERF_SEL_UC_REQ),
+ 	};
+ 	const unsigned int first = prime_gl2a_upper ? 4 : 0;
+ 	const struct gfx10_prime_counter gl2a[] = {
+-		PRIME_COUNTER(GL2A_PERFCOUNTER0, GL2A_PERF_SEL_BUSY),
+-		PRIME_COUNTER(GL2A_PERFCOUNTER1, GL2A_PERF_SEL_REQ_HI_PRIO_GL2C0 + first),
+-		PRIME_COUNTER(GL2A_PERFCOUNTER2, GL2A_PERF_SEL_REQ_HI_PRIO_GL2C2 + first),
+-		PRIME_COUNTER(GL2A_PERFCOUNTER3, GL2A_PERF_SEL_REQ_BURST_GL2C0 + first),
++		PRIME_COUNTER(GL2A_PERFCOUNTER0, GL2A_PERF_SEL_REQ_GL2C0 + first),
++		PRIME_COUNTER(GL2A_PERFCOUNTER1, GL2A_PERF_SEL_REQ_GL2C1 + first),
++		PRIME_COUNTER(GL2A_PERFCOUNTER2, GL2A_PERF_SEL_REQ_GL2C2 + first),
++		PRIME_COUNTER(GL2A_PERFCOUNTER3, GL2A_PERF_SEL_REQ_GL2C3 + first),
+ 	};
+ 	const u32 base = adev->reg_offset[GC_HWIP][0][mmCP_PERFMON_CNTL_BASE_IDX];
+ 	u64 disabled = adev->gfx.config.tcc_disabled_mask;
+@@ -6955,7 +6955,7 @@
+ 		     gfx10_4700s_tcc_profile(adev) && !amdgpu_sriov_vf(adev) &&
+ 		     !prime_tcc_trial && mode <= 1 && !adev->gfx.kiq[0].ring.sched.ready;
+ 
+-	dev_info(adev->dev, "4700S prime: round=40 probe=%u pair=%u\n", probe, prime_utcl1_pair);
++	dev_info(adev->dev, "4700S prime: round=41 probe=%u pair=%u\n", probe, prime_utcl1_pair);
+ 	if (prime_vm_mode && !probe)
+ 		dev_info(adev->dev, "4700S prime: VM probe skipped (mode, selector, profile, KIQ or conflicting trial)\n");
+ 	if (mode > 3 || !gfx10_4700s_tcc_profile(adev) || nc != 16 ||
+@@ -7282,7 +7282,7 @@
+ 	for (n = 1; n < first_arb; n++) {
+ 		group = &groups[n];
+ 		dev_info(adev->dev,
+-			 "4700S perf: gl2c[%u] busy=%llu gcr_cycles=%llu mdc_inv_wait=%llu wb_inv_start=%llu masked=%u\n",
++			 "4700S perf: gl2c[%u] busy=%llu read=%llu hi_prio=%llu uc_req=%llu masked=%u\n",
+ 			 group->instance, group->count[0], group->count[1],
+ 			 group->count[2], group->count[3],
+ 			 (unsigned int)!!(disabled & BIT_ULL(group->instance)));
+@@ -7290,9 +7290,9 @@
+ 	for (n = first_arb; n < first_ch; n++) {
+ 		group = &groups[n];
+ 		dev_info(adev->dev,
+-			 "4700S perf: gl2a[%u] busy=%llu hi_prio%u=%llu hi_prio%u=%llu burst%u=%llu\n",
+-			 group->instance, group->count[0], first, group->count[1],
+-			 first + 2, group->count[2], first, group->count[3]);
++			 "4700S perf: gl2a[%u] dest%u=%llu dest%u=%llu dest%u=%llu dest%u=%llu\n",
++			 group->instance, first, group->count[0], first + 1, group->count[1],
++			 first + 2, group->count[2], first + 3, group->count[3]);
+ 		if (probe && !primed && na == 4) {
+ 			for (j = 0; j < 4; j++)
+ 				dev_info(adev->dev,
+@@ -7403,7 +7403,7 @@
+ 	target = prime_tcc_window ? hw & ~CGTS_TCC_DISABLE__TCC_DISABLE_MASK :
+ 		 hw & ~BIT(CGTS_TCC_DISABLE__TCC_DISABLE__SHIFT);
+ 	dev_info(adev->dev, "4700S perf: round=%u tcc before=%#x target=%#x user=%#x\n",
+-		 prime_tcc_window ? 40 : 35, hw, target, user);
++		 prime_tcc_window ? 41 : 35, hw, target, user);
+ 	WREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE, target);
+ 	immediate = RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE);
+ 	udelay(10);

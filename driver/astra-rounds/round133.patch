@@ -1,0 +1,83 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -10139,7 +10139,7 @@
+ static bool prime_wide_mqd;
+ module_param_named(prime_wide_mqd, prime_wide_mqd, bool, 0444);
+ MODULE_PARM_DESC(prime_wide_mqd, "13fd compute diagnostic: permit all 10 CU bits per SA in the MQD");
+-#define GFX123_MQD ((u32)(GENMASK(9, 0) | GENMASK(25, 16)))
++#define GFX123_MQD ((u32)GENMASK(19, 0))
+ static bool prime_compute_bind;
+ module_param_named(prime_compute_bind, prime_compute_bind, bool, 0444);
+ MODULE_PARM_DESC(prime_compute_bind, "13fd only: hold a tested KCQ for fixed kernel workloads");
+@@ -10301,10 +10301,10 @@
+ 		 phase, target, ctl, automatic, dyn, req, stat, changes, wgp, pending, aon, lb);
+ }
+ 
+-/* Observed raw (SA << 4 | WGP_ID) codes from map20.log. Some requests
+- * alias. Never use this table to infer a physical CU count.
++/* 13fd experiment: contiguous per-engine bits, checked against raw
++ * (SA << 4 | WGP_ID). Do not merge IDs 8 and 9 with 0 and 1.
+  */
+-static const u8 raw132[10] = { 0, 1, 2, 8, 9, 24, 25, 0, 9, 16 };
++static const u8 raw132[10] = { 0, 1, 2, 8, 9, 16, 17, 18, 24, 25 };
+ 
+ static bool gfx10_ramp132(u32 target)
+ {
+@@ -10459,20 +10459,22 @@
+ 	if (survey) {
+ 		u32 bits = 0x155 & (BIT(2 * width) - 1);
+ 
+-		bits |= bits << 16;
++		bits |= bits << 10;
+ 		dev_info(adev->dev, "4700S prime: ramp132 target=%u groups=%u per_se=%#x allowed=%#x\n",
+ 			 s->target, lanes / 32, bits, allowed);
+ 		IB112(bits);
+ 		IB112(bits);
+ 	} else if (s->target) {
+ 		u32 idx = single ? position : s->target - 1;
+-		u32 bit = BIT(idx % 10 + ((idx / 10) % 2) * 16);
++		u32 bit = BIT(idx % 20);
+ 
+ 		if (single && prime_pair129) {
+-			bit = 3U << ((idx % 10 & ~1U) + ((idx / 10) % 2) * 16);
++			bit = 3U << ((idx % 20) & ~1U);
+ 			dev_info(adev->dev, "4700S prime: pair129 target=%u se=%u mask=%#x\n",
+ 				 s->target, idx / 20, bit);
+ 		}
++		dev_info(adev->dev, "4700S prime: select133 target=%u se=%u mask=%#x\n",
++			 s->target, idx / 20, bit);
+ 		IB112(idx < 20 ? bit : 0);
+ 		IB112(idx >= 20 ? bit : 0);
+ 	} else {
+@@ -11024,7 +11026,8 @@
+ 	pg = RREG32_SOC15(GC, 0, mmRLC_PG_CNTL);
+ 	dev_info(adev->dev, "4700S prime: wake132 mode=%u safe=%u cmd=%#x pg=%#x\n",
+ 		 mode, adev->gfx.rlc.in_safe_mode[0], rb, pg);
+-	if ((rb & RLC_SAFE_MODE__CMD_MASK) || pg != 0x800000) {
++	if ((rb & RLC_SAFE_MODE__CMD_MASK) ||
++	    (pg != 0x800000 && !(mode == 913 && pg == 0x800008))) {
+ 		r = -EIO;
+ 		goto leave;
+ 	}
+@@ -11037,7 +11040,7 @@
+ 	for (i = 0; i < 4; i++) {
+ 		gfx_v10_0_select_se_sh(adev, i / 2, i % 2, U32_MAX, 0);
+ 		old_spi[i] = RREG32_SOC15(GC, 0, mmSPI_PG_ENABLE_STATIC_WGP_MASK);
+-		if (old_spi[i] != 0xffff ||
++		if ((old_spi[i] != 0xffff && !(mode == 913 && old_spi[i] == 0x1f)) ||
+ 		    RREG32_SOC15(GC, 0, mmCC_GC_SHADER_ARRAY_CONFIG) != 0xffe00000 ||
+ 		    RREG32_SOC15(GC, 0, mmGC_USER_SHADER_ARRAY_CONFIG)) {
+ 			r = -EIO;
+@@ -11110,11 +11113,7 @@
+ 	if (kstrtouint(buf, 10, &target) || target == 41 ||
+ 	    (target > 241 && !gfx10_ramp132(target) && (target < 910 || target > 913)))
+ 		return -EINVAL;
+-	if (target >= 41 && !prime_wide_mqd)
+-		return -ERANGE;
+-	if (target && !prime_wide_mqd &&
+-	    !(gfx10_array110((target - 1) / 20) &
+-	      BIT((target - 1) % 10 + (((target - 1) / 10) % 2) * 16)))
++	if (target && !prime_wide_mqd)
+ 		return -ERANGE;
+ 	mutex_lock(&compute122_lock);
+ 	d = compute122_ctx;

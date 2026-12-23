@@ -1,0 +1,226 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -6952,6 +6952,13 @@
+ 	return rb == val ? 0 : -EIO;
+ }
+ 
++/* Only the combined memory profile and the halted TCC window opt in. */
++static bool prime_tcc_window;
++static bool atom75_enabled(void)
++{
++	return amdgpu_13fd_atom_memory && prime_tcc_window;
++}
++
+ static int atom74_program(struct amdgpu_device *adev)
+ {
+ 	static const struct { u32 reg, val; } hub[] = {
+@@ -6972,6 +6979,10 @@
+ 		{0x1401c,0x2a7d}, {0x1401e,0x2a7f}, {0x14032,0x2a49}, {0x14033,0x2a4a},
+ 		{0x14034,0x2a4b}, {0x14035,0x2a4c}, {0x14036,0x2a4d}, {0x1403a,0x2a51}
+ 	};
++	static const struct { u32 reg, val; } norm[] = {
++		{0x2a35, 0x47000}, {0x2a43, 0x8001}, {0x2a38, 0}, {0x2a34, 0x1f}
++	};
++	bool combined = atom75_enabled();
+ 	u32 nb[8], data[ARRAY_SIZE(map)], bank, req, i, j, g;
+ 	int r = 0;
+ 
+@@ -6980,7 +6991,7 @@
+ 	    adev->gmc.gart_end != 0x1fffffff || RREG32(0xde3) != 0x100 ||
+ 	    RREG32(0x2980) != 0x460 || RREG32(0x2981) != 0x46f ||
+ 	    RREG32(0x1a86c) != 0x460 || RREG32(0x1a86d) != 0x46f ||
+-	    RREG32(0xcc4a) || RREG32(0x277b) > 1)
++	    RREG32(0xcc4a) > (combined ? 1 : 0) || RREG32(0x277b) > 1)
+ 		return -EINVAL;
+ 	for (i = 0; i < ARRAY_SIZE(nb); i++) {
+ 		nb[i] = RREG32(0x1a850 + i);
+@@ -6994,6 +7005,14 @@
+ 	req = RREG32(0x2701);
+ 	if (!bank || bank == U32_MAX || req == U32_MAX)
+ 		return -EIO;
++	if (combined) {
++		if ((bank != 0x3cf && bank != 0x23cf) ||
++		    (RREG32(0x1a134) && RREG32(0x1a134) != 0x1f) ||
++		    (RREG32(0xcc4a) && (RREG32(0xcc34) != 0x3f3fff ||
++				       RREG32(0xcc3c) != 0x8017 || RREG32(0xcc44) != 0x1ffe)))
++			return -EINVAL;
++		bank = 0x23cf;
++	}
+ 	for (i = 0; i < ARRAY_SIZE(map); i++) {
+ 		data[i] = RREG32(map[i].src);
+ 		if (data[i] == U32_MAX || data[i] != RREG32(map[i].src))
+@@ -7042,13 +7061,50 @@
+ 			if (r)
+ 				goto out;
+ 		}
++		if (combined) {
++			for (i = 0; i < ARRAY_SIZE(norm); i++) {
++				r = atom74_write(adev, norm[i].reg, norm[i].val);
++				if (r)
++					goto out;
++			}
++		}
+ 		dev_info(adev->dev, "4700S prime: atom74 view=%u verified=16 bank=%#x norm=%#x/%#x/%#x/%#x mmea=%#x/%#x/%#x\n",
+ 			 g, bank, RREG32(0x2a34), RREG32(0x2a35), RREG32(0x2a38),
+ 			 RREG32(0x2a43), RREG32(0x1a134), RREG32(0x1a135), RREG32(0x1a143));
+ 	}
++	if (combined) {
++		/* Recheck all views after the last indexed write. */
++		for (g = 0; g < 16; g++) {
++			gfx_v10_0_select_se_sh(adev, 0, 0, g, 0);
++			r = -EIO;
++			if (RREG32(0x2a47) != bank)
++				goto out;
++			for (i = 0; i < ARRAY_SIZE(map); i++)
++				if (RREG32(map[i].dst) != data[i])
++					goto out;
++			for (i = 0; i < ARRAY_SIZE(norm); i++)
++				if (RREG32(norm[i].reg) != norm[i].val)
++					goto out;
++			r = 0;
++		}
++	}
+ out:
+ 	gfx_v10_0_select_se_sh(adev, U32_MAX, U32_MAX, U32_MAX, 0);
+ 	mutex_unlock(&adev->grbm_idx_mutex);
++	if (!r && combined) {
++		/* MMEA0 mirrors GCEA at +0x17700. No MM offset-1 write. */
++		r = atom74_write(adev, 0x1a147, bank);
++		for (j = 1; !r && j <= ARRAY_SIZE(map); j++) {
++			i = j % ARRAY_SIZE(map);
++			r = atom74_write(adev, map[i].dst + 0x17700, data[i]);
++		}
++		for (i = 0; !r && i < ARRAY_SIZE(norm); i++)
++			if (norm[i].reg != 0x2a38)
++				r = atom74_write(adev, norm[i].reg + 0x17700, norm[i].val);
++		if (!r)
++			dev_info(adev->dev, "4700S prime: atom75 rechecked=16 mmea_rows=16 bank=%#x base=%#x limit=%#x hole=%#x\n",
++				 RREG32(0x1a147), RREG32(0x1a134), RREG32(0x1a135), RREG32(0x1a143));
++	}
+ 	atom74_sample(adev, r ? "ea-failed" : "after-ea-before-gus");
+ 	if (r)
+ 		return r;
+@@ -7158,6 +7214,12 @@
+ 		PRIME_COUNTER(GL2C_PERFCOUNTER2, GL2C_PERF_SEL_HIGH_PRIORITY_REQ),
+ 		PRIME_COUNTER(GL2C_PERFCOUNTER3, GL2C_PERF_SEL_UC_REQ),
+ 	};
++	static const struct gfx10_prime_counter gl2c75[] = {
++		PRIME_COUNTER(GL2C_PERFCOUNTER0, GL2C_PERF_SEL_REQ),
++		PRIME_COUNTER(GL2C_PERFCOUNTER1, GL2C_PERF_SEL_MISS),
++		PRIME_COUNTER(GL2C_PERFCOUNTER2, GL2C_PERF_SEL_MC_RDREQ),
++		PRIME_COUNTER(GL2C_PERFCOUNTER3, GL2C_PERF_SEL_RETURN_DATA),
++	};
+ 	const unsigned int first = prime_gl2a_upper ? 4 : 0;
+ 	const struct gfx10_prime_counter gl2a[] = {
+ 		PRIME_COUNTER(GL2A_PERFCOUNTER0, GL2A_PERF_SEL_REQ_GL2C0 + first),
+@@ -7184,7 +7246,7 @@
+ 		     gfx10_4700s_tcc_profile(adev) && !amdgpu_sriov_vf(adev) &&
+ 		     !prime_tcc_trial && mode <= 1 && !adev->gfx.kiq[0].ring.sched.ready;
+ 
+-	dev_info(adev->dev, "4700S prime: round=44 probe=%u pair=%u\n", probe, prime_utcl1_pair);
++	dev_info(adev->dev, "4700S prime: round=%u probe=%u pair=%u\n", atom75_enabled() ? 75 : 44, probe, prime_utcl1_pair);
+ 	if (prime_vm_mode && !probe)
+ 		dev_info(adev->dev, "4700S prime: VM probe skipped (mode, selector, profile, KIQ or conflicting trial)\n");
+ 	if (mode > 3 || !gfx10_4700s_tcc_profile(adev) || nc != 16 ||
+@@ -7213,7 +7275,7 @@
+ 				continue;
+ 			group = &groups[num++];
+ 			group->instance = i;
+-			group->regs = gl2c;
++			group->regs = atom75_enabled() ? gl2c75 : gl2c;
+ 			group->num = ARRAY_SIZE(gl2c);
+ 		}
+ 		first_arb = num;
+@@ -7576,11 +7638,18 @@
+ 		 groups[0].sel_rb[0], groups[0].sel_rb[1], groups[0].sel_rb[2], groups[0].sel_rb[3]);
+ 	for (n = 1; n < first_arb; n++) {
+ 		group = &groups[n];
+-		dev_info(adev->dev,
+-			 "4700S perf: gl2c[%u] busy=%llu read=%llu hi_prio=%llu uc_req=%llu masked=%u\n",
+-			 group->instance, group->count[0], group->count[1],
+-			 group->count[2], group->count[3],
+-			 (unsigned int)!!(disabled & BIT_ULL(group->instance)));
++		if (atom75_enabled())
++			dev_info(adev->dev,
++				 "4700S perf: gl2c[%u] req=%llu miss=%llu mc_rdreq=%llu retdata=%llu masked=%u\n",
++				 group->instance, group->count[0], group->count[1],
++				 group->count[2], group->count[3],
++				 (unsigned int)!!(disabled & BIT_ULL(group->instance)));
++		else
++			dev_info(adev->dev,
++				 "4700S perf: gl2c[%u] busy=%llu read=%llu hi_prio=%llu uc_req=%llu masked=%u\n",
++				 group->instance, group->count[0], group->count[1],
++				 group->count[2], group->count[3],
++				 (unsigned int)!!(disabled & BIT_ULL(group->instance)));
+ 	}
+ 	for (n = first_arb; n < first_ch; n++) {
+ 		group = &groups[n];
+@@ -7672,7 +7741,6 @@
+ MODULE_PARM_DESC(prime_map_observe, "4700S: observe retained range, stop after PFP PRIME");
+ 
+ static bool prime_gus_observe;
+-static bool prime_tcc_window;
+ module_param_named(prime_tcc_window, prime_tcc_window, bool, 0444);
+ MODULE_PARM_DESC(prime_tcc_window, "4700S: temporary TCC0-15 enable during halted PRIME");
+ static bool prime_tcc_bit_test;
+@@ -7687,10 +7755,11 @@
+ 	bool run;
+ 	int prime_rc = 0;
+ 
+-	if (!prime_map_observe || !prime_gus_observe || prime_tcc_trial ||
++	if ((!atom75_enabled() && (!prime_map_observe || !prime_gus_observe)) ||
++	    prime_tcc_trial ||
+ 	    !gfx10_4700s_tcc_profile(adev) || adev->pdev->vendor != 0x1002 ||
+ 	    adev->gfx.config.max_texture_channel_caches != 16 ||
+-	    adev->gfx.kiq[0].ring.sched.ready || prime_gl2_mode != 1 ||
++	    adev->gfx.kiq[0].ring.sched.ready || prime_gl2_mode != (atom75_enabled() ? 0 : 1) ||
+ 	    amdgpu_sriov_vf(adev) || amdgpu_passthrough(adev))
+ 		return -EINVAL;
+ 
+@@ -7703,7 +7772,7 @@
+ 	target = prime_tcc_window ? hw & ~CGTS_TCC_DISABLE__TCC_DISABLE_MASK :
+ 		 hw & ~BIT(CGTS_TCC_DISABLE__TCC_DISABLE__SHIFT);
+ 	dev_info(adev->dev, "4700S perf: round=%u tcc before=%#x target=%#x user=%#x\n",
+-		 prime_tcc_window ? 44 : 35, hw, target, user);
++		 atom75_enabled() ? 75 : prime_tcc_window ? 44 : 35, hw, target, user);
+ 	WREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE, target);
+ 	immediate = RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE);
+ 	udelay(10);
+@@ -7712,8 +7781,17 @@
+ 	      !RREG32_SOC15(GC, 0, mmCGTS_USER_TCC_DISABLE) &&
+ 	      !RREG32_SOC15(GC, 0, mmCP_STAT) &&
+ 	      RREG32_SOC15(GC, 0, mmCP_ME_CNTL) == 0x15000000;
++	if (run && atom75_enabled()) {
++		atom74_sample(adev, "before-prime");
++		run = !(gfx10_4700s_tcc_read(adev, false) & 0xffff) &&
++		      !(RREG32_SOC15(GC, 0, mmGRBM_STATUS2) & BIT(20)) &&
++		      !(RREG32_SOC15(GC, 0, mmGRBM_STATUS3) & BIT(28)) &&
++		      RREG32(0xcc4a) == 1 && RREG32(0x277b) == 1;
++	}
+ 	if (run)
+ 		prime_rc = gfx_v10_0_prime_4700s(adev, timeout);
++	if (run && atom75_enabled())
++		atom74_sample(adev, "after-prime");
+ 	after = RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE);
+ 	user_after = RREG32_SOC15(GC, 0, mmCGTS_USER_TCC_DISABLE);
+ 	WREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE, hw);
+@@ -9429,8 +9507,8 @@
+ 	    adev->rmmio_size < 0x1a86e * 4 || adev->in_s0ix ||
+ 	    adev->firmware.load_type != AMDGPU_FW_LOAD_DIRECT ||
+ 	    adev->gfx.kiq[0].ring.sched.ready ||
+-	    prime_tcc_trial || prime_tcc_window || prime_tcc_bit_test ||
+-	    prime_map_observe || prime_gus_observe || prime_vm_mode ||
++	    prime_tcc_trial || (prime_tcc_window && !atom75_enabled()) || prime_tcc_bit_test ||
++	    prime_map_observe || prime_gus_observe || prime_vm_mode != (atom75_enabled() ? 1 : 0) ||
+ 	    prime_gl2_mode || prime_local_fw || prime_pfp_pages ||
+ 	    adev->gmc.vram_start != 0x460000000ULL ||
+ 	    adev->gmc.vram_end != 0x46fffffffULL)
+@@ -9493,7 +9571,7 @@
+ 		gfx10_sdp_state(adev, "after-reset");
+ 		if ((prime_tcc_bit_test && prime_tcc_window) ||
+ 		    ((prime_tcc_bit_test || prime_tcc_window) &&
+-		     (!prime_map_observe || prime_tcc_trial)))
++		     ((!prime_map_observe && !atom75_enabled()) || prime_tcc_trial)))
+ 			return -EINVAL;
+ 		if (prime_map_observe && !prime_gus_observe)
+ 			return -EINVAL;

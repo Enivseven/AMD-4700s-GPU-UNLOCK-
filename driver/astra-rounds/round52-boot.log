@@ -1,0 +1,8 @@
+[   18.074870] 4700s kernel: amdgpu 0000:01:00.0: enabling device (0000 -> 0003)
+[   18.075131] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: initializing kernel modesetting (IP DISCOVERY 0x1002:0x13FD 0x1022:0x0000 0x00).
+[   18.075341] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: register mmio base: 0xFD400000
+[   18.075567] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: register mmio size: 524288
+[   18.075775] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: get invalid ip discovery binary signature
+[   18.075987] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: [drm] *ERROR* discovery failed: -22
+[   18.076207] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: Fatal error during GPU init
+[   18.076419] 4700s kernel: amdgpu 0000:01:00.0: probe with driver amdgpu failed with error -22

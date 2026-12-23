@@ -1,0 +1,35 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -6925,10 +6925,10 @@
+ 		PRIME_COUNTER(CHC_PERFCOUNTER3, CHC_PERF_SEL_CYCLE),
+ 	};
+ 	static const struct gfx10_prime_counter gl2c[] = {
+-		PRIME_COUNTER(GL2C_PERFCOUNTER0, GL2C_PERF_SEL_IB_STALL),
+-		PRIME_COUNTER(GL2C_PERFCOUNTER1, GL2C_PERF_SEL_IB_TAG_STALL),
+-		PRIME_COUNTER(GL2C_PERFCOUNTER2, GL2C_PERF_SEL_IB_CM_STALL),
+-		PRIME_COUNTER(GL2C_PERFCOUNTER3, GL2C_PERF_SEL_IB_REQ),
++		PRIME_COUNTER(GL2C_PERFCOUNTER0, GL2C_PERF_SEL_MC_RDREQ),
++		PRIME_COUNTER(GL2C_PERFCOUNTER1, GL2C_PERF_SEL_EA_RDREQ_IO_CREDIT_STALL),
++		PRIME_COUNTER(GL2C_PERFCOUNTER2, GL2C_PERF_SEL_EA_RDREQ_GMI_CREDIT_STALL),
++		PRIME_COUNTER(GL2C_PERFCOUNTER3, GL2C_PERF_SEL_EA_RDREQ_DRAM_CREDIT_STALL),
+ 	};
+ 	const unsigned int first = prime_gl2a_upper ? 4 : 0;
+ 	const struct gfx10_prime_counter gl2a[] = {
+@@ -6955,7 +6955,7 @@
+ 		     gfx10_4700s_tcc_profile(adev) && !amdgpu_sriov_vf(adev) &&
+ 		     !prime_tcc_trial && mode <= 1 && !adev->gfx.kiq[0].ring.sched.ready;
+ 
+-	dev_info(adev->dev, "4700S prime: round=33 probe=%u pair=%u\n", probe, prime_utcl1_pair);
++	dev_info(adev->dev, "4700S prime: round=34 probe=%u pair=%u\n", probe, prime_utcl1_pair);
+ 	if (prime_vm_mode && !probe)
+ 		dev_info(adev->dev, "4700S prime: VM probe skipped (mode, selector, profile, KIQ or conflicting trial)\n");
+ 	if (mode > 3 || !gfx10_4700s_tcc_profile(adev) || nc != 16 ||
+@@ -7282,7 +7282,7 @@
+ 	for (n = 1; n < first_arb; n++) {
+ 		group = &groups[n];
+ 		dev_info(adev->dev,
+-			 "4700S perf: gl2c[%u] ib_stall=%llu ib_tag=%llu ib_cm=%llu ib_req=%llu masked=%u\n",
++			 "4700S perf: gl2c[%u] mc_read=%llu io_stall=%llu gmi_stall=%llu dram_stall=%llu masked=%u\n",
+ 			 group->instance, group->count[0], group->count[1],
+ 			 group->count[2], group->count[3],
+ 			 (unsigned int)!!(disabled & BIT_ULL(group->instance)));

@@ -1,0 +1,92 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -6444,7 +6444,7 @@
+ 	PRIME_COUNTER(GCR_PERFCOUNTER0, GCR_PERF_SEL_UTCL2_REQ),
+ 	PRIME_COUNTER(GCR_PERFCOUNTER1, GCR_PERF_SEL_UTCL2_RET),
+ 	PRIME_COUNTER(GRBM_PERFCOUNTER0, GRBM_PERF_SEL_COUNT),
+-	PRIME_COUNTER(GRBM_PERFCOUNTER1, GRBM_PERF_SEL_UTCL2_BUSY),
++	PRIME_COUNTER(GRBM_PERFCOUNTER1, GRBM_PERF_SEL_EA_BUSY),
+ };
+ 
+ static const u32 gfx10_vm_aux[] = {
+@@ -6635,7 +6635,7 @@
+ 			 p->l1_rb[0], p->l1_rb[1], p->l1[j][0], p->l1[j][1]);
+ 
+ 		dev_info(adev->dev,
+-			 "4700S perf: window=%s gcvm_ids=%u,%u select_rb=%#x,%#x gcvm=%llu,%llu gcr_utcl2_req=%llu gcr_utcl2_ret=%llu grbm_count=%llu grbm_utcl2_busy=%llu\n",
++			 "4700S perf: window=%s gcvm_ids=%u,%u select_rb=%#x,%#x gcvm=%llu,%llu gcr_utcl2_req=%llu gcr_utcl2_ret=%llu grbm_count=%llu grbm_ea_busy=%llu\n",
+ 			 j == 0 ? "prepare" : j == 1 ? "idle" : "prime", prime_vm_event0, prime_vm_event1,
+ 			 p->sel[0], p->sel[1], v[0], v[1], v[2], v[3], v[4], v[5]);
+ 	}
+@@ -6662,6 +6662,7 @@
+ 		WALKER_REG(GUS_SDP_VCD_RESERVE0), WALKER_REG(GUS_SDP_VCD_RESERVE1),
+ 		WALKER_REG(GUS_SDP_REQ_CNTL), WALKER_REG(GUS_MISC),
+ 		WALKER_REG(GUS_MISC2), WALKER_REG(GUS_ERR_STATUS),
++		WALKER_REG(GCEA_MISC), WALKER_REG(GCEA_MISC2),
+ 		WALKER_REG(GCEA_SDP_ENABLE), WALKER_REG(GCEA_SDP_REQ_CNTL),
+ 		WALKER_REG(GCEA_SDP_TAG_RESERVE0), WALKER_REG(GCEA_SDP_TAG_RESERVE1),
+ 		WALKER_REG(GCEA_SDP_VCC_RESERVE0), WALKER_REG(GCEA_SDP_VCC_RESERVE1),
+@@ -6699,9 +6700,10 @@
+ static void gfx_v10_0_prime_4700s(struct amdgpu_device *adev, unsigned int timeout)
+ {
+ 	static const struct gfx10_prime_counter cp[] = {
+-		PRIME_COUNTER(CPG_PERFCOUNTER0, CPG_PERF_SEL_CPG_UTCL2IU_XACK),
+-		PRIME_COUNTER(CPG_PERFCOUNTER1, CPG_PERF_SEL_CPG_UTCL2IU_XNACK),
+-		PRIME_COUNTER(CPF_PERFCOUNTER0, CPF_PERF_SEL_GFX_UTCL1_STALL_ON_TRANSLATION),
++		PRIME_COUNTER(CPG_PERFCOUNTER0, CPG_PERF_SEL_TCIU_READ_REQUEST_SENT),
++		PRIME_COUNTER(CPG_PERFCOUNTER1, CPG_PERF_SEL_GUS_READ_REQUEST_SENT),
++		PRIME_COUNTER(CPF_PERFCOUNTER0, CPF_PERF_SEL_TCIU_READ_REQUEST_SENT),
++		PRIME_COUNTER(CPF_PERFCOUNTER1, CPF_PERF_SEL_GUS_READ_REQUEST_SEND),
+ 	};
+ 	static const struct gfx10_prime_counter cha[] = {
+ 		PRIME_COUNTER(CHA_PERFCOUNTER0, CHA_PERF_SEL_CYCLE),
+@@ -6745,7 +6747,7 @@
+ 		     gfx10_4700s_tcc_profile(adev) && !amdgpu_sriov_vf(adev) &&
+ 		     !prime_tcc_trial && mode <= 1 && !adev->gfx.kiq[0].ring.sched.ready;
+ 
+-	dev_info(adev->dev, "4700S prime: round=18 probe=%u pair=%u\n", probe, prime_utcl1_pair);
++	dev_info(adev->dev, "4700S prime: round=19 probe=%u pair=%u\n", probe, prime_utcl1_pair);
+ 	if (prime_vm_mode && !probe)
+ 		dev_info(adev->dev, "4700S prime: VM probe skipped (mode, selector, profile, KIQ or conflicting trial)\n");
+ 	if (mode > 3 || !gfx10_4700s_tcc_profile(adev) || nc != 16 ||
+@@ -6815,7 +6817,7 @@
+ 
+ 				group->saved[j] = RREG32(reg);
+ 				WREG32(reg, group->regs[j].event);
+-				if (n >= first_ch)
++				if (!n || n >= first_ch)
+ 					group->sel_rb[j] = RREG32(reg);
+ 			}
+ 		}
+@@ -6846,6 +6848,8 @@
+ 		gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
+ 		if (probe) {
+ 			gfx10_vm_prepare(adev, base, &vm);
++			for (j = 0; j < ARRAY_SIZE(cp); j++)
++				groups[0].sel_rb[j] = RREG32(base + cp[j].select);
+ 			gfx10_vm_wait(adev, timeout);
+ 			gfx10_vm_sample(adev, base, &vm, 1);
+ 			for (n = 0; n < num; n++) {
+@@ -6947,8 +6951,8 @@
+ 
+ 	if (probe) {
+ 		gfx10_vm_report(adev, &vm);
+-		dev_info(adev->dev, "4700S perf: idle xack=%llu xnack=%llu utcl1_stall=%llu\n",
+-			 groups[0].idle[0], groups[0].idle[1], groups[0].idle[2]);
++		dev_info(adev->dev, "4700S perf: route idle cpg_tciu=%llu cpg_gus=%llu cpf_tciu=%llu cpf_gus=%llu\n",
++			 groups[0].idle[0], groups[0].idle[1], groups[0].idle[2], groups[0].idle[3]);
+ 		for (n = first_ch; n < num; n++) {
+ 			group = &groups[n];
+ 			if (group->regs == chc)
+@@ -6970,8 +6974,9 @@
+ 				 group->idle[0], group->idle[1], group->idle[2], group->idle[3]);
+ 		}
+ 	}
+-	dev_info(adev->dev, "4700S perf: xack=%llu xnack=%llu utcl1_stall=%llu\n",
+-		 groups[0].count[0], groups[0].count[1], groups[0].count[2]);
++	dev_info(adev->dev, "4700S perf: route prime cpg_tciu=%llu cpg_gus=%llu cpf_tciu=%llu cpf_gus=%llu rb=%#x,%#x,%#x,%#x\n",
++		 groups[0].count[0], groups[0].count[1], groups[0].count[2], groups[0].count[3],
++		 groups[0].sel_rb[0], groups[0].sel_rb[1], groups[0].sel_rb[2], groups[0].sel_rb[3]);
+ 	for (n = 1; n < first_arb; n++) {
+ 		group = &groups[n];
+ 		dev_info(adev->dev,

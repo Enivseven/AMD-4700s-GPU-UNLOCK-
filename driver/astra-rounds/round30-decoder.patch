@@ -1,0 +1,48 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -6313,6 +6313,27 @@
+ 	{ mmGL2_PIPE_STEER_1, 0x77707770, 0x21302130 },
+ };
+ 
++/* Read the two GC10.1 decoder blocks and bank hash words in each view.
++ * Keep raw offsets so the firmware transfer table can be compared directly.
++ */
++static void gfx10_decoder_snapshot(struct amdgpu_device *adev, unsigned int view)
++{
++	const u32 base = adev->reg_offset[GC_HWIP][0][mmGCEA_ADDRDEC0_BASE_ADDR_CS0_BASE_IDX];
++	unsigned int j, k;
++	u32 values[8];
++
++	for (j = 0; j < 7; j++) {
++		u32 start = j ? mmGCEA_ADDRDEC0_BASE_ADDR_CS0 + (j - 1) * 8 :
++				mmGCEA_ADDRDEC_BANK_CFG;
++
++		for (k = 0; k < ARRAY_SIZE(values); k++)
++			values[k] = RREG32(base + start + k);
++		dev_info(adev->dev, "4700S prime: decoder view=%u reg=%04x data=%08x,%08x,%08x,%08x,%08x,%08x,%08x,%08x\n",
++			 view, start, values[0], values[1], values[2], values[3],
++			 values[4], values[5], values[6], values[7]);
++	}
++}
++
+ /* Caller holds grbm_idx_mutex. Collect every original view before any replay. */
+ static void gfx10_4700s_gl2_views(struct amdgpu_device *adev, u32 mode)
+ {
+@@ -6340,6 +6361,8 @@
+ 					 RREG32_SOC15(GC, 0, mmGCEA_ADDRNORMDRAM_HOLE_CNTL),
+ 					 RREG32_SOC15(GC, 0, mmGCEA_ADDRDEC_SELECT),
+ 					 RREG32_SOC15(GC, 0, mmCGTS_STATUS_REG));
++			if (mode == 1)
++				gfx10_decoder_snapshot(adev, i);
+ 			if (pass == 1) {
+ 				const struct gfx10_gl2_word *table;
+ 				unsigned int k, count;
+@@ -6801,7 +6824,7 @@
+ 		     gfx10_4700s_tcc_profile(adev) && !amdgpu_sriov_vf(adev) &&
+ 		     !prime_tcc_trial && mode <= 1 && !adev->gfx.kiq[0].ring.sched.ready;
+ 
+-	dev_info(adev->dev, "4700S prime: round=29 probe=%u pair=%u\n", probe, prime_utcl1_pair);
++	dev_info(adev->dev, "4700S prime: round=30 probe=%u pair=%u\n", probe, prime_utcl1_pair);
+ 	if (prime_vm_mode && !probe)
+ 		dev_info(adev->dev, "4700S prime: VM probe skipped (mode, selector, profile, KIQ or conflicting trial)\n");
+ 	if (mode > 3 || !gfx10_4700s_tcc_profile(adev) || nc != 16 ||

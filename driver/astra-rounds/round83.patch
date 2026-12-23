@@ -1,0 +1,89 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -7689,8 +7689,78 @@
+ module_param_named(prime_fetch_detail, prime_fetch_detail, bool, 0444);
+ MODULE_PARM_DESC(prime_fetch_detail, "13fd ring trial: measure CSF activity and sustained stalls");
+ 
++static bool prime_queue_trace;
++module_param_named(prime_queue_trace, prime_queue_trace, bool, 0444);
++MODULE_PARM_DESC(prime_queue_trace, "13fd: compare selected HQD with legacy RB0 without changing selectors");
++
++static void gfx10_ring83_status(struct amdgpu_device *adev, const char *phase)
++{
++	if (!prime_queue_trace || !prime_rb_mode || !prime_ring_trial ||
++	    !atom75_enabled() || !gfx10_atom_trace_enabled(adev))
++		return;
++
++	dev_info(adev->dev, "4700S prime: ring83 %s index grbm_gfx_cntl=%#x gfx_queue_index=%#x fetcher_source=%#x me0_pipe0_vmid=%#x me0_pipe0_priority=%#x me0_pipe_priority_cnts=%#x\n",
++		 phase,
++		 RREG32_SOC15(GC, 0, mmGRBM_GFX_CNTL),
++		 RREG32_SOC15(GC, 0, mmCP_GFX_QUEUE_INDEX),
++		 RREG32_SOC15(GC, 0, mmCP_FETCHER_SOURCE),
++		 RREG32_SOC15(GC, 0, mmCP_ME0_PIPE0_VMID),
++		 RREG32_SOC15(GC, 0, mmCP_ME0_PIPE0_PRIORITY),
++		 RREG32_SOC15(GC, 0, mmCP_ME0_PIPE_PRIORITY_CNTS));
++	dev_info(adev->dev, "4700S prime: ring83 %s rb rb_active=%#x rb0_base_hi=%#x rb0_base=%#x rb0_cntl=%#x rb0_wptr_hi=%#x rb0_wptr=%#x rb0_rptr=%#x rb_vmid=%#x\n",
++		 phase,
++		 RREG32_SOC15(GC, 0, mmCP_RB_ACTIVE),
++		 RREG32_SOC15(GC, 0, mmCP_RB0_BASE_HI),
++		 RREG32_SOC15(GC, 0, mmCP_RB0_BASE),
++		 RREG32_SOC15(GC, 0, mmCP_RB0_CNTL),
++		 RREG32_SOC15(GC, 0, mmCP_RB0_WPTR_HI),
++		 RREG32_SOC15(GC, 0, mmCP_RB0_WPTR),
++		 RREG32_SOC15(GC, 0, mmCP_RB0_RPTR),
++		 RREG32_SOC15(GC, 0, mmCP_RB_VMID));
++	dev_info(adev->dev, "4700S prime: ring83 %s hqd active=%#x base_hi=%#x base=%#x cntl=%#x wptr_hi=%#x wptr=%#x rptr=%#x vmid=%#x\n",
++		 phase,
++		 RREG32_SOC15(GC, 0, mmCP_GFX_HQD_ACTIVE),
++		 RREG32_SOC15(GC, 0, mmCP_GFX_HQD_BASE_HI),
++		 RREG32_SOC15(GC, 0, mmCP_GFX_HQD_BASE),
++		 RREG32_SOC15(GC, 0, mmCP_GFX_HQD_CNTL),
++		 RREG32_SOC15(GC, 0, mmCP_GFX_HQD_WPTR_HI),
++		 RREG32_SOC15(GC, 0, mmCP_GFX_HQD_WPTR),
++		 RREG32_SOC15(GC, 0, mmCP_GFX_HQD_RPTR),
++		 RREG32_SOC15(GC, 0, mmCP_GFX_HQD_VMID));
++	dev_info(adev->dev, "4700S prime: ring83 %s ce ce_base_hi=%#x ce_base=%#x ce_cntl=%#x ce_wptr_hi=%#x ce_wptr=%#x ce_rptr=%#x ce_csmd_rptr=%#x\n",
++		 phase,
++		 RREG32_SOC15(GC, 0, mmCP_GFX_HQD_CE_BASE_HI),
++		 RREG32_SOC15(GC, 0, mmCP_GFX_HQD_CE_BASE),
++		 RREG32_SOC15(GC, 0, mmCP_GFX_HQD_CE_CNTL),
++		 RREG32_SOC15(GC, 0, mmCP_GFX_HQD_CE_WPTR_HI),
++		 RREG32_SOC15(GC, 0, mmCP_GFX_HQD_CE_WPTR),
++		 RREG32_SOC15(GC, 0, mmCP_GFX_HQD_CE_RPTR),
++		 RREG32_SOC15(GC, 0, mmCP_GFX_HQD_CE_CSMD_RPTR));
++	dev_info(adev->dev, "4700S prime: ring83 %s queue mapped=%#x csmd_rptr=%#x offset=%#x queue_priority=%#x quantum=%#x dequeue_request=%#x que_mgr_control=%#x hq_status0=%#x\n",
++		 phase,
++		 RREG32_SOC15(GC, 0, mmCP_GFX_HQD_MAPPED),
++		 RREG32_SOC15(GC, 0, mmCP_GFX_HQD_CSMD_RPTR),
++		 RREG32_SOC15(GC, 0, mmCP_GFX_HQD_OFFSET),
++		 RREG32_SOC15(GC, 0, mmCP_GFX_HQD_QUEUE_PRIORITY),
++		 RREG32_SOC15(GC, 0, mmCP_GFX_HQD_QUANTUM),
++		 RREG32_SOC15(GC, 0, mmCP_GFX_HQD_DEQUEUE_REQUEST),
++		 RREG32_SOC15(GC, 0, mmCP_GFX_HQD_QUE_MGR_CONTROL),
++		 RREG32_SOC15(GC, 0, mmCP_GFX_HQD_HQ_STATUS0));
++	dev_info(adev->dev, "4700S prime: ring83 %s context gfx_mqd_control=%#x cntx_stat=%#x meq_stat=%#x meq_avail=%#x ce_roq_rb_stat=%#x queue_thresholds=%#x int_status_ring0=%#x busy_stat=%#x\n",
++		 phase,
++		 RREG32_SOC15(GC, 0, mmCP_GFX_MQD_CONTROL),
++		 RREG32_SOC15(GC, 0, mmCP_CNTX_STAT),
++		 RREG32_SOC15(GC, 0, mmCP_MEQ_STAT),
++		 RREG32_SOC15(GC, 0, mmCP_MEQ_AVAIL),
++		 RREG32_SOC15(GC, 0, mmCP_CE_ROQ_RB_STAT),
++		 RREG32_SOC15(GC, 0, mmCP_QUEUE_THRESHOLDS),
++		 RREG32_SOC15(GC, 0, mmCP_INT_STATUS_RING0),
++		 RREG32_SOC15(GC, 0, mmCP_BUSY_STAT));
++}
++
+ static void gfx10_ring80_status(struct amdgpu_device *adev, const char *phase)
+ {
++	gfx10_ring83_status(adev, phase);
+ 	dev_info(adev->dev, "4700S prime: ring81 %s async=%d rings=%u db=%u idx=%#x ctrl=%#x range=%#x/%#x status=%#x roq123=%#x/%#x/%#x avail2=%#x hqd=%#x mapped=%#x\n",
+ 		 phase, amdgpu_async_gfx_ring, adev->gfx.num_gfx_rings,
+ 		 adev->gfx.gfx_ring[0].use_doorbell, adev->gfx.gfx_ring[0].doorbell_index,
+@@ -8681,6 +8751,7 @@
+ 	u32 rb_bufsz;
+ 	u64 rb_addr, rptr_addr, wptr_gpu_addr;
+ 
++	gfx10_ring83_status(adev, "pre-setup");
+ 	/* Set the write pointer delay */
+ 	WREG32_SOC15(GC, 0, mmCP_RB_WPTR_DELAY, 0);
+ 

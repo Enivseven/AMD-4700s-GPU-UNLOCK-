@@ -1,0 +1,567 @@
+{
+  "modules_dir": "extracted/public-czn-agesa-modules",
+  "module_hashes": {
+    "extracted/public-czn-agesa-modules/czn_type30_module_00.bin": "9da3c7f8e4d8fb55e7fd19c9d394897b82b977f8b78dae569f04dc2fe69de401",
+    "extracted/public-czn-agesa-modules/czn_type30_module_01.bin": "da1ddabc1a217909f34930895bfa866872ebc90aad06387d054cf56addbddd4d",
+    "extracted/public-czn-agesa-modules/czn_type30_module_02.bin": "ab69912a51f633adcb123c3f77fc8637b71d18b2bee94bc552d5f9f1a1c1297e",
+    "extracted/public-czn-agesa-modules/czn_type30_module_03.bin": "d9d3fc2cb737a017c691b35f7cd8c72353e523aee78e3e7c7600f9c1b9e555f1",
+    "extracted/public-czn-agesa-modules/czn_type30_module_05.bin": "8f2050009cbb89dd9f1268fd800a712da5594f25f2a845538a4495ea5d42613f",
+    "extracted/public-czn-agesa-modules/czn_type30_module_06.bin": "ca1459bbe4e5042f30ec793937e92bbb2eab82be7fd85c9c3be2b869d2cf6374",
+    "extracted/public-czn-agesa-modules/czn_type30_module_07.bin": "24dd1068afc3f94b70e9461c6c0f7084e6241b6bd843b31cabb622e4dd7e77e0",
+    "extracted/public-czn-agesa-modules/czn_type30_module_08.bin": "1e2c6a81705ff26128099bcdad1993207eb19408e6be41978856929c8d67f45e",
+    "extracted/public-czn-agesa-modules/czn_type30_module_09.bin": "4dec35c3963162f8c65ca2152bc60241622926d7cff694547bd9d08cbe2d116c",
+    "extracted/public-czn-agesa-modules/czn_type30_module_0c.bin": "9daa0862682837e72aa13e564ffcf5122d17adde9847912ebbb48089c5b18712",
+    "extracted/public-czn-agesa-modules/czn_type30_module_0d.bin": "1a0a31dde668bec9b4b45befdf5b8962b31325a09b1664759d9daf6e0e627419",
+    "extracted/public-czn-agesa-modules/czn_type30_module_0e.bin": "9644284fc0e915c4c1786f47cd063a21e54cc3e0941cf4fbb9efa773f63fa7e4",
+    "extracted/public-czn-agesa-modules/czn_type30_module_0f.bin": "15add61d89988b390f43f2ebc1f1cc2c20b78f76dbf25adc95f59e4b46d77039",
+    "extracted/public-czn-agesa-modules/czn_type30_module_10.bin": "f14cf351501836edaad8e4527759f6088d27e6d3682728c5860bfcaa495e0ea3",
+    "extracted/public-czn-agesa-modules/czn_type30_module_11.bin": "15d7d7384660f02b84f23c05627e39a8dbaaf816a0569ba73d93c0eba402181d",
+    "extracted/public-czn-agesa-modules/czn_type30_module_12.bin": "2524c69550f5313dd582461b5223b3a1b539f99c339583f5ac48bfef8b84e80b",
+    "extracted/public-czn-agesa-modules/czn_type30_module_13.bin": "20394e964b90ab99a401dd48a5ee293da3849d1eee8989be9023fd471dccb392",
+    "extracted/public-czn-agesa-modules/czn_type30_module_14.bin": "62f4c58382bede8f4374b1c63c9a8eff79a5bbaf35e4a33347dbae3096488e37"
+  },
+  "svc_0x61_thumb_callsites": [
+    {
+      "module": "extracted/public-czn-agesa-modules/czn_type30_module_00.bin",
+      "file_offset": 2352,
+      "context": [
+        {
+          "va": 2324,
+          "bytes": "0021",
+          "mnemonic": "movs",
+          "op_str": "r1, #0"
+        },
+        {
+          "va": 2326,
+          "bytes": "4ef22a30",
+          "mnemonic": "movw",
+          "op_str": "r0, #0xe32a"
+        },
+        {
+          "va": 2330,
+          "bytes": "02f0ebfa",
+          "mnemonic": "bl",
+          "op_str": "#0x2ef4"
+        },
+        {
+          "va": 2334,
+          "bytes": "9df82010",
+          "mnemonic": "ldrb.w",
+          "op_str": "r1, [sp, #0x20]"
+        },
+        {
+          "va": 2338,
+          "bytes": "4046",
+          "mnemonic": "mov",
+          "op_str": "r0, r8"
+        },
+        {
+          "va": 2340,
+          "bytes": "61f30f00",
+          "mnemonic": "bfi",
+          "op_str": "r0, r1, #0, #0x10"
+        },
+        {
+          "va": 2344,
+          "bytes": "9df83410",
+          "mnemonic": "ldrb.w",
+          "op_str": "r1, [sp, #0x34]"
+        },
+        {
+          "va": 2348,
+          "bytes": "61f31740",
+          "mnemonic": "bfi",
+          "op_str": "r0, r1, #0x10, #8"
+        },
+        {
+          "va": 2352,
+          "bytes": "61df",
+          "mnemonic": "svc",
+          "op_str": "#0x61"
+        },
+        {
+          "va": 2354,
+          "bytes": "1020",
+          "mnemonic": "movs",
+          "op_str": "r0, #0x10"
+        },
+        {
+          "va": 2356,
+          "bytes": "00df",
+          "mnemonic": "svc",
+          "op_str": "#0"
+        },
+        {
+          "va": 2358,
+          "bytes": "0098",
+          "mnemonic": "ldr",
+          "op_str": "r0, [sp]"
+        },
+        {
+          "va": 2360,
+          "bytes": "70b1",
+          "mnemonic": "cbz",
+          "op_str": "r0, #0x958"
+        },
+        {
+          "va": 2362,
+          "bytes": "21e0",
+          "mnemonic": "b",
+          "op_str": "#0x980"
+        },
+        {
+          "va": 2364,
+          "bytes": "20ab",
+          "mnemonic": "add",
+          "op_str": "r3, sp, #0x80"
+        },
+        {
+          "va": 2366,
+          "bytes": "07cb",
+          "mnemonic": "ldm",
+          "op_str": "r3!, {r0, r1, r2}"
+        },
+        {
+          "va": 2368,
+          "bytes": "02ab",
+          "mnemonic": "add",
+          "op_str": "r3, sp, #8"
+        },
+        {
+          "va": 2370,
+          "bytes": "47c3",
+          "mnemonic": "stm",
+          "op_str": "r3!, {r0, r1, r2, r6}"
+        },
+        {
+          "va": 2372,
+          "bytes": "1f98",
+          "mnemonic": "ldr",
+          "op_str": "r0, [sp, #0x7c]"
+        },
+        {
+          "va": 2374,
+          "bytes": "2b46",
+          "mnemonic": "mov",
+          "op_str": "r3, r5"
+        },
+        {
+          "va": 2376,
+          "bytes": "2246",
+          "mnemonic": "mov",
+          "op_str": "r2, r4"
+        },
+        {
+          "va": 2378,
+          "bytes": "5946",
+          "mnemonic": "mov",
+          "op_str": "r1, fp"
+        },
+        {
+          "va": 2380,
+          "bytes": "cde90090",
+          "mnemonic": "strd",
+          "op_str": "sb, r0, [sp]"
+        },
+        {
+          "va": 2384,
+          "bytes": "4046",
+          "mnemonic": "mov",
+          "op_str": "r0, r8"
+        }
+      ]
+    }
+  ],
+  "stage2_pre_svc": {
+    "file": "originals/public-cezanne-psp/history/3e4a2e53-TypeId0x01_PspBootLoader_CZN.sbin",
+    "sha256": "ac0f6116b0ba15616603d37060d3d851996bdfe96e2fc257bcdb8b9e78b536f5",
+    "load_address": 256,
+    "signed_body_size": 62528,
+    "svc_id": 97,
+    "dispatcher_va": 28920,
+    "tbb_va": 28968,
+    "tbb_range_exclusive": 97,
+    "supported_by_table_range": false,
+    "reason": "service ID is outside the TBB range"
+  },
+  "stage2_2021": {
+    "file": "originals/public-cezanne-psp/history/163812cb-TypeId0x01_PspBootLoader_CZN.sbin",
+    "sha256": "3203f7493d5ed5e5d8348e8b7481f6edc97d03abb1d27ecc0250e2cf3de96ca5",
+    "load_address": 256,
+    "signed_body_size": 62528,
+    "svc_id": 97,
+    "dispatcher_va": 29024,
+    "tbb_va": 29072,
+    "tbb_range_exclusive": 98,
+    "supported_by_table_range": true,
+    "table_byte": 207,
+    "first_route_va": 29490,
+    "handler_va": 30934,
+    "handler_instructions": [
+      {
+        "va": 30934,
+        "bytes": "2349",
+        "mnemonic": "ldr",
+        "op_str": "r1, [pc, #0x8c]"
+      },
+      {
+        "va": 30936,
+        "bytes": "2068",
+        "mnemonic": "ldr",
+        "op_str": "r0, [r4]"
+      },
+      {
+        "va": 30938,
+        "bytes": "d4e7",
+        "mnemonic": "b",
+        "op_str": "#0x7886"
+      },
+      {
+        "va": 30940,
+        "bytes": "4023",
+        "mnemonic": "movs",
+        "op_str": "r3, #0x40"
+      },
+      {
+        "va": 30942,
+        "bytes": "0100",
+        "mnemonic": "movs",
+        "op_str": "r1, r0"
+      },
+      {
+        "va": 30944,
+        "bytes": "d800",
+        "mnemonic": "lsls",
+        "op_str": "r0, r3, #3"
+      },
+      {
+        "va": 30946,
+        "bytes": "2003",
+        "mnemonic": "lsls",
+        "op_str": "r0, r4, #0xc"
+      },
+      {
+        "va": 30948,
+        "bytes": "8000",
+        "mnemonic": "lsls",
+        "op_str": "r0, r0, #2"
+      }
+    ],
+    "branch_target_instructions": [
+      {
+        "va": 30854,
+        "bytes": "0860",
+        "mnemonic": "str",
+        "op_str": "r0, [r1]"
+      },
+      {
+        "va": 30856,
+        "bytes": "11e0",
+        "mnemonic": "b",
+        "op_str": "#0x78ae"
+      },
+      {
+        "va": 30858,
+        "bytes": "0121",
+        "mnemonic": "movs",
+        "op_str": "r1, #1"
+      },
+      {
+        "va": 30860,
+        "bytes": "f9e7",
+        "mnemonic": "b",
+        "op_str": "#0x7882"
+      },
+      {
+        "va": 30862,
+        "bytes": "0425",
+        "mnemonic": "movs",
+        "op_str": "r5, #4"
+      },
+      {
+        "va": 30864,
+        "bytes": "0de0",
+        "mnemonic": "b",
+        "op_str": "#0x78ae"
+      },
+      {
+        "va": 30866,
+        "bytes": "2068",
+        "mnemonic": "ldr",
+        "op_str": "r0, [r4]"
+      },
+      {
+        "va": 30868,
+        "bytes": "0128",
+        "mnemonic": "cmp",
+        "op_str": "r0, #1"
+      }
+    ],
+    "state_pointer_literal_value": 61916
+  },
+  "stage2_current": {
+    "file": "originals/public-cezanne-psp/TypeId0x73_PspBootLoader_AB_CZN.sbin",
+    "sha256": "eb8edf5bcaf75e72bd7cc43e4cf5a18150d3a853e254c21f96ab9588f42dc6a8",
+    "load_address": 256,
+    "signed_body_size": 66880,
+    "svc_id": 97,
+    "dispatcher_va": 29112,
+    "tbb_va": 29164,
+    "tbb_range_exclusive": 99,
+    "supported_by_table_range": true,
+    "table_byte": 208,
+    "first_route_va": 29584,
+    "handler_va": 31420,
+    "handler_instructions": [
+      {
+        "va": 31420,
+        "bytes": "2249",
+        "mnemonic": "ldr",
+        "op_str": "r1, [pc, #0x88]"
+      },
+      {
+        "va": 31422,
+        "bytes": "2068",
+        "mnemonic": "ldr",
+        "op_str": "r0, [r4]"
+      },
+      {
+        "va": 31424,
+        "bytes": "e7e7",
+        "mnemonic": "b",
+        "op_str": "#0x7a92"
+      },
+      {
+        "va": 31426,
+        "bytes": "2068",
+        "mnemonic": "ldr",
+        "op_str": "r0, [r4]"
+      },
+      {
+        "va": 31428,
+        "bytes": "0128",
+        "mnemonic": "cmp",
+        "op_str": "r0, #1"
+      },
+      {
+        "va": 31430,
+        "bytes": "e9d8",
+        "mnemonic": "bhi",
+        "op_str": "#0x7a9c"
+      },
+      {
+        "va": 31432,
+        "bytes": "00b1",
+        "mnemonic": "cbz",
+        "op_str": "r0, #0x7acc"
+      },
+      {
+        "va": 31434,
+        "bytes": "0120",
+        "mnemonic": "movs",
+        "op_str": "r0, #1"
+      },
+      {
+        "va": 31436,
+        "bytes": "1f49",
+        "mnemonic": "ldr",
+        "op_str": "r1, [pc, #0x7c]"
+      },
+      {
+        "va": 31438,
+        "bytes": "0870",
+        "mnemonic": "strb",
+        "op_str": "r0, [r1]"
+      },
+      {
+        "va": 31440,
+        "bytes": "baf10000",
+        "mnemonic": "subs.w",
+        "op_str": "r0, sl, #0"
+      },
+      {
+        "va": 31444,
+        "bytes": "c9f80460",
+        "mnemonic": "str.w",
+        "op_str": "r6, [sb, #4]"
+      },
+      {
+        "va": 31448,
+        "bytes": "0bd1",
+        "mnemonic": "bne",
+        "op_str": "#0x7af2"
+      },
+      {
+        "va": 31450,
+        "bytes": "4db1",
+        "mnemonic": "cbz",
+        "op_str": "r5, #0x7af0"
+      },
+      {
+        "va": 31452,
+        "bytes": "201d",
+        "mnemonic": "adds",
+        "op_str": "r0, r4, #4"
+      },
+      {
+        "va": 31454,
+        "bytes": "07c8",
+        "mnemonic": "ldm",
+        "op_str": "r0, {r0, r1, r2}"
+      },
+      {
+        "va": 31456,
+        "bytes": "8de82700",
+        "mnemonic": "stm.w",
+        "op_str": "sp, {r0, r1, r2, r5}"
+      },
+      {
+        "va": 31460,
+        "bytes": "1a49",
+        "mnemonic": "ldr",
+        "op_str": "r1, [pc, #0x68]"
+      },
+      {
+        "va": 31462,
+        "bytes": "1ba0",
+        "mnemonic": "adr",
+        "op_str": "r0, #0x6c"
+      },
+      {
+        "va": 31464,
+        "bytes": "2368",
+        "mnemonic": "ldr",
+        "op_str": "r3, [r4]"
+      },
+      {
+        "va": 31466,
+        "bytes": "5a46",
+        "mnemonic": "mov",
+        "op_str": "r2, fp"
+      },
+      {
+        "va": 31468,
+        "bytes": "01f01cfe",
+        "mnemonic": "bl",
+        "op_str": "#0x9728"
+      },
+      {
+        "va": 31472,
+        "bytes": "2846",
+        "mnemonic": "mov",
+        "op_str": "r0, r5"
+      },
+      {
+        "va": 31474,
+        "bytes": "07b0",
+        "mnemonic": "add",
+        "op_str": "sp, #0x1c"
+      },
+      {
+        "va": 31476,
+        "bytes": "bde8f08f",
+        "mnemonic": "pop.w",
+        "op_str": "{r4, r5, r6, r7, r8, sb, sl, fp, pc}"
+      },
+      {
+        "va": 31480,
+        "bytes": "4034",
+        "mnemonic": "adds",
+        "op_str": "r4, #0x40"
+      },
+      {
+        "va": 31482,
+        "bytes": "0100",
+        "mnemonic": "movs",
+        "op_str": "r1, r0"
+      },
+      {
+        "va": 31484,
+        "bytes": "5c05",
+        "mnemonic": "lsls",
+        "op_str": "r4, r3, #0x15"
+      },
+      {
+        "va": 31486,
+        "bytes": "0100",
+        "mnemonic": "movs",
+        "op_str": "r1, r0"
+      },
+      {
+        "va": 31488,
+        "bytes": "d800",
+        "mnemonic": "lsls",
+        "op_str": "r0, r3, #3"
+      },
+      {
+        "va": 31490,
+        "bytes": "2003",
+        "mnemonic": "lsls",
+        "op_str": "r0, r4, #0xc"
+      },
+      {
+        "va": 31492,
+        "bytes": "8000",
+        "mnemonic": "lsls",
+        "op_str": "r0, r0, #2"
+      }
+    ],
+    "branch_target_instructions": [
+      {
+        "va": 31378,
+        "bytes": "0860",
+        "mnemonic": "str",
+        "op_str": "r0, [r1]"
+      },
+      {
+        "va": 31380,
+        "bytes": "1ce0",
+        "mnemonic": "b",
+        "op_str": "#0x7ad0"
+      },
+      {
+        "va": 31382,
+        "bytes": "01e0",
+        "mnemonic": "b",
+        "op_str": "#0x7a9c"
+      },
+      {
+        "va": 31384,
+        "bytes": "0121",
+        "mnemonic": "movs",
+        "op_str": "r1, #1"
+      },
+      {
+        "va": 31386,
+        "bytes": "f8e7",
+        "mnemonic": "b",
+        "op_str": "#0x7a8e"
+      },
+      {
+        "va": 31388,
+        "bytes": "0425",
+        "mnemonic": "movs",
+        "op_str": "r5, #4"
+      },
+      {
+        "va": 31390,
+        "bytes": "17e0",
+        "mnemonic": "b",
+        "op_str": "#0x7ad0"
+      },
+      {
+        "va": 31392,
+        "bytes": "2068",
+        "mnemonic": "ldr",
+        "op_str": "r0, [r4]"
+      }
+    ],
+    "state_pointer_literal_value": 65960
+  },
+  "limits": [
+    "An aligned Thumb SVC immediate is identified statically; reachability is not proven by this byte scan alone.",
+    "The SVC handler routes service 0x61 to a first-argument 32-bit state store; the variable has no recovered symbol name.",
+    "The Cezanne release note labels a service for setting iGPU-disabled state, but no symbol or argument ABI ties that note uniquely to SVC 0x61.",
+    "Cezanne firmware behavior does not imply the 4700S uses the same service or hardware sequence."
+  ]
+}

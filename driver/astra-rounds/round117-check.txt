@@ -1,0 +1,11 @@
+runner rc=0
+[ 1445.187475] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: irq114 installed=1 ih=1 initialized=1 type=2 expected=2
+[ 1445.187900] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: irq114 delivered=1 wb=0x1140cafe expected=0x1140cafe rc=0
+[ 1445.188315] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: native115 start=0 emitted=1 completed=1 check=0 rc=0
+[ 1445.189138] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sched117 trial=1 start=1 emitted=3 completed=3 status=1
+[ 1445.189752] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sched117 jobs=0 credits=0 rc=-5
+[ 1445.189947] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: irq114 pipe0=0x0/0x4000000/0x0 put=0
+[ 1445.190362] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kcq93 unmap=0 issued=1 check=0 result=-5
+[ 1445.190971] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kiq89 stop active=0x0 mec=0x50000000 cpc=0x0
+[ 1445.191390] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: kiq89 restored=0xffffff00 result=-5 diagnostic stop
+[ 1445.192665] 4700s kernel: amdgpu 0000:01:00.0: probe with driver amdgpu failed with error -5

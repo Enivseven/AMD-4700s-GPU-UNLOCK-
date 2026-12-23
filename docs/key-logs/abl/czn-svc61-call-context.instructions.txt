@@ -1,0 +1,243 @@
+module=extracted/public-czn-agesa-modules/czn_type30_module_00.bin
+sha256=9da3c7f8e4d8fb55e7fd19c9d394897b82b977f8b78dae569f04dc2fe69de401
+range=0x718..0x960 (module offsets / Thumb code)
+0718 2de9f04f push.w    {r4, r5, r6, r7, r8, sb, sl, fp, lr}
+071c 95b0     sub       sp, #0x54
+071e 8b46     mov       fp, r1
+0720 8046     mov       r8, r0
+0722 1446     mov       r4, r2
+0724 0020     movs      r0, #0
+0726 1d46     mov       r5, r3
+0728 2199     ldr       r1, [sp, #0x84]
+072a ddf87890 ldr.w     sb, [sp, #0x78]
+072e 239e     ldr       r6, [sp, #0x8c]
+0730 0860     str       r0, [r1]
+0732 2299     ldr       r1, [sp, #0x88]
+0734 0860     str       r0, [r1]
+0736 0146     mov       r1, r0
+0738 e94a     ldr       r2, [pc, #0x3a4]
+073a 01eb8100 add.w     r0, r1, r1, lsl #2
+073e 12f82070 ldrb.w    r7, [r2, r0, lsl #2]
+0742 4745     cmp       r7, r8
+0744 10d1     bne       #0x768
+0746 02eb8000 add.w     r0, r2, r0, lsl #2
+074a 4778     ldrb      r7, [r0, #1]
+074c 5f45     cmp       r7, fp
+074e 0bd1     bne       #0x768
+0750 4388     ldrh      r3, [r0, #2]
+0752 a342     cmp       r3, r4
+0754 08d1     bne       #0x768
+0756 8388     ldrh      r3, [r0, #4]
+0758 ab42     cmp       r3, r5
+075a 05d1     bne       #0x768
+075c 8779     ldrb      r7, [r0, #6]
+075e 4f45     cmp       r7, sb
+0760 02d1     bne       #0x768
+0762 c068     ldr       r0, [r0, #0xc]
+0764 401c     adds      r0, r0, #1
+0766 34d0     beq       #0x7d2
+0768 491c     adds      r1, r1, #1
+076a 1429     cmp       r1, #0x14
+076c e4d3     blo       #0x738
+076e dff874a3 ldr.w     sl, [pc, #0x374]
+0772 0023     movs      r3, #0
+0774 2022     movs      r2, #0x20
+0776 1946     mov       r1, r3
+0778 daf80000 ldr.w     r0, [sl]
+077c 476c     ldr       r7, [r0, #0x44]
+077e 06a8     add       r0, sp, #0x18
+0780 b847     blx       r7
+0782 daf80000 ldr.w     r0, [sl]
+0786 0023     movs      r3, #0
+0788 0422     movs      r2, #4
+078a 1946     mov       r1, r3
+078c 476c     ldr       r7, [r0, #0x44]
+078e 10a8     add       r0, sp, #0x40
+0790 b847     blx       r7
+0792 daf80010 ldr.w     r1, [sl]
+0796 1098     ldr       r0, [sp, #0x40]
+0798 91f87421 ldrb.w    r2, [r1, #0x174]
+079c 8df82080 strb.w    r8, [sp, #0x20]
+07a0 8df834b0 strb.w    fp, [sp, #0x34]
+07a4 62f31a60 bfi       r0, r2, #0x18, #3
+07a8 1090     str       r0, [sp, #0x40]
+07aa 2020     movs      r0, #0x20
+07ac 0690     str       r0, [sp, #0x18]
+07ae 0ea8     add       r0, sp, #0x38
+07b0 0990     str       r0, [sp, #0x24]
+07b2 12a8     add       r0, sp, #0x48
+07b4 0a90     str       r0, [sp, #0x28]
+07b6 11a8     add       r0, sp, #0x44
+07b8 0b90     str       r0, [sp, #0x2c]
+07ba 10a8     add       r0, sp, #0x40
+07bc 0c90     str       r0, [sp, #0x30]
+07be 0fa8     add       r0, sp, #0x3c
+07c0 0790     str       r0, [sp, #0x1c]
+07c2 91f8fc10 ldrb.w    r1, [r1, #0xfc]
+07c6 5846     mov       r0, fp
+07c8 69b1     cbz       r1, #0x7e6
+07ca b8f1600f cmp.w     r8, #0x60
+07ce 04d0     beq       #0x7da
+07d0 09e0     b         #0x7e6
+07d2 2199     ldr       r1, [sp, #0x84]
+07d4 0020     movs      r0, #0
+07d6 0860     str       r0, [r1]
+07d8 97e0     b         #0x90a
+07da 6821     movs      r1, #0x68
+07dc 8df82010 strb.w    r1, [sp, #0x20]
+07e0 0830     adds      r0, #8
+07e2 8df83400 strb.w    r0, [sp, #0x34]
+07e6 dff800c3 ldr.w     ip, [pc, #0x300]
+07ea 0020     movs      r0, #0
+07ec 9df82070 ldrb.w    r7, [sp, #0x20]
+07f0 9df83420 ldrb.w    r2, [sp, #0x34]
+07f4 0090     str       r0, [sp]
+07f6 bc49     ldr       r1, [pc, #0x2f0]
+07f8 11f83010 ldrb.w    r1, [r1, r0, lsl #3]
+07fc b942     cmp       r1, r7
+07fe 0cd1     bne       #0x81a
+0800 b949     ldr       r1, [pc, #0x2e4]
+0802 01ebc001 add.w     r1, r1, r0, lsl #3
+0806 4b78     ldrb      r3, [r1, #1]
+0808 9342     cmp       r3, r2
+080a 06d1     bne       #0x81a
+080c 4968     ldr       r1, [r1, #4]
+080e 21b1     cbz       r1, #0x81a
+0810 0cebc000 add.w     r0, ip, r0, lsl #3
+0814 4068     ldr       r0, [r0, #4]
+0816 3060     str       r0, [r6]
+0818 02e0     b         #0x820
+081a 401c     adds      r0, r0, #1
+081c 0428     cmp       r0, #4
+081e ead3     blo       #0x7f6
+0820 0098     ldr       r0, [sp]
+0822 60b9     cbnz      r0, #0x83e
+0824 06a8     add       r0, sp, #0x18
+0826 43df     svc       #0x43
+0828 0028     cmp       r0, #0
+082a 72d1     bne       #0x912
+082c 0098     ldr       r0, [sp]
+082e 30b9     cbnz      r0, #0x83e
+0830 dde90e01 ldrd      r0, r1, [sp, #0x38]
+0834 0844     add       r0, r1
+0836 0021     movs      r1, #0
+0838 03f082fd bl        #0x4340
+083c 3060     str       r0, [r6]
+083e 3068     ldr       r0, [r6]
+0840 0028     cmp       r0, #0
+0842 c6d0     beq       #0x7d2
+0844 dff898c2 ldr.w     ip, [pc, #0x298]
+0848 0022     movs      r2, #0
+084a a54b     ldr       r3, [pc, #0x294]
+084c 02eb8201 add.w     r1, r2, r2, lsl #2
+0850 13f82170 ldrb.w    r7, [r3, r1, lsl #2]
+0854 4745     cmp       r7, r8
+0856 22d1     bne       #0x89e
+0858 03eb8101 add.w     r1, r3, r1, lsl #2
+085c 4f78     ldrb      r7, [r1, #1]
+085e 5f45     cmp       r7, fp
+0860 1dd1     bne       #0x89e
+0862 4b88     ldrh      r3, [r1, #2]
+0864 a342     cmp       r3, r4
+0866 1ad1     bne       #0x89e
+0868 8b88     ldrh      r3, [r1, #4]
+086a ab42     cmp       r3, r5
+086c 17d1     bne       #0x89e
+086e 8f79     ldrb      r7, [r1, #6]
+0870 4f45     cmp       r7, sb
+0872 14d1     bne       #0x89e
+0874 cb68     ldr       r3, [r1, #0xc]
+0876 83b1     cbz       r3, #0x89a
+0878 02eb8202 add.w     r2, r2, r2, lsl #2
+087c 0ceb8202 add.w     r2, ip, r2, lsl #2
+0880 d268     ldr       r2, [r2, #0xc]
+0882 521c     adds      r2, r2, #1
+0884 1ed0     beq       #0x8c4
+0886 1a18     adds      r2, r3, r0
+0888 2298     ldr       r0, [sp, #0x88]
+088a 0260     str       r2, [r0]
+088c 2198     ldr       r0, [sp, #0x84]
+088e 0969     ldr       r1, [r1, #0x10]
+0890 0160     str       r1, [r0]
+0892 f7e0     b         #0xa84
+0894 0020     movs      r0, #0
+0896 3060     str       r0, [r6]
+0898 f8e0     b         #0xa8c
+089a 5b1c     adds      r3, r3, #1
+089c 12d0     beq       #0x8c4
+089e 521c     adds      r2, r2, #1
+08a0 142a     cmp       r2, #0x14
+08a2 d2d3     blo       #0x84a
+08a4 0190     str       r0, [sp, #4]
+08a6 0246     mov       r2, r0
+08a8 8068     ldr       r0, [r0, #8]
+08aa 9df83410 ldrb.w    r1, [sp, #0x34]
+08ae 1044     add       r0, r2
+08b0 0290     str       r0, [sp, #8]
+08b2 0198     ldr       r0, [sp, #4]
+08b4 00f1800a add.w     sl, r0, #0x80
+08b8 9df82000 ldrb.w    r0, [sp, #0x20]
+08bc 02f0a0f9 bl        #0x2c00
+08c0 48b1     cbz       r0, #0x8d6
+08c2 38e0     b         #0x936
+08c4 0099     ldr       r1, [sp]
+08c6 11b1     cbz       r1, #0x8ce
+08c8 0020     movs      r0, #0
+08ca 3060     str       r0, [r6]
+08cc 81e7     b         #0x7d2
+08ce 0028     cmp       r0, #0
+08d0 fcd0     beq       #0x8cc
+08d2 05df     svc       #5
+08d4 7de7     b         #0x7d2
+08d6 834f     ldr       r7, [pc, #0x20c]
+08d8 3868     ldr       r0, [r7]
+08da 90f8fc00 ldrb.w    r0, [r0, #0xfc]
+08de c8b9     cbnz      r0, #0x914
+08e0 b8f1680f cmp.w     r8, #0x68
+08e4 16d0     beq       #0x914
+08e6 0021     movs      r1, #0
+08e8 4ef22930 movw      r0, #0xe329
+08ec 02f002fb bl        #0x2ef4
+08f0 3968     ldr       r1, [r7]
+08f2 0120     movs      r0, #1
+08f4 81f8fc00 strb.w    r0, [r1, #0xfc]
+08f8 fff744fe bl        #0x584
+08fc 2199     ldr       r1, [sp, #0x84]
+08fe 0020     movs      r0, #0
+0900 0860     str       r0, [r1]
+0902 3068     ldr       r0, [r6]
+0904 d0b1     cbz       r0, #0x93c
+0906 05df     svc       #5
+0908 c0b1     cbz       r0, #0x93c
+090a 0020     movs      r0, #0
+090c 15b0     add       sp, #0x54
+090e bde8f08f pop.w     {r4, r5, r6, r7, r8, sb, sl, fp, pc}
+0912 c1e0     b         #0xa98
+0914 0021     movs      r1, #0
+0916 4ef22a30 movw      r0, #0xe32a
+091a 02f0ebfa bl        #0x2ef4
+091e 9df82010 ldrb.w    r1, [sp, #0x20]
+0922 4046     mov       r0, r8
+0924 61f30f00 bfi       r0, r1, #0, #0x10
+0928 9df83410 ldrb.w    r1, [sp, #0x34]
+092c 61f31740 bfi       r0, r1, #0x10, #8
+0930 61df     svc       #0x61
+0932 1020     movs      r0, #0x10
+0934 00df     svc       #0
+0936 0098     ldr       r0, [sp]
+0938 70b1     cbz       r0, #0x958
+093a 21e0     b         #0x980
+093c 20ab     add       r3, sp, #0x80
+093e 07cb     ldm       r3!, {r0, r1, r2}
+0940 02ab     add       r3, sp, #8
+0942 47c3     stm       r3!, {r0, r1, r2, r6}
+0944 1f98     ldr       r0, [sp, #0x7c]
+0946 2b46     mov       r3, r5
+0948 2246     mov       r2, r4
+094a 5946     mov       r1, fp
+094c cde90090 strd      sb, r0, [sp]
+0950 4046     mov       r0, r8
+0952 fff7e1fe bl        #0x718
+0956 d9e7     b         #0x90c
+0958 dff88cc1 ldr.w     ip, [pc, #0x18c]
+095c 9df82070 ldrb.w    r7, [sp, #0x20]

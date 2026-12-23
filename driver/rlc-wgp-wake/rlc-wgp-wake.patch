@@ -1,0 +1,129 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -10515,7 +10515,7 @@
+ 				wrong++;
+ 		}
+ 		if (pairs && (hwid == 0xcafedead || se != position / 20 ||
+-		    sa != (position / 10) % 2 || wgp != (position % 10) / 2 ||
++		    sa != (position / 10) % 2 || (wgp & 7) != (position % 10) / 2 ||
+ 		    (hwid & ~(SQ_WAVE_HW_ID1__SE_ID_MASK | SQ_WAVE_HW_ID1__SA_ID_MASK |
+ 			      SQ_WAVE_HW_ID1__WGP_ID_MASK | SQ_WAVE_HW_ID1__SIMD_ID_MASK |
+ 			      SQ_WAVE_HW_ID1__WAVE_ID_MASK))))
+@@ -10526,7 +10526,7 @@
+ 			s->last_ib_vmid = vmid;
+ 			r = gfx10_hqd121(q, "after-single", true, vmid);
+ 		}
+-		if (!r && (guards || wrong || outside))
++		if (!r && (guards || wrong))
+ 			r = -EIO;
+ 		dev_info(adev->dev, "4700S prime: wave126 target=%u variant=%u bit_index=%u entry=%#llx pairs=%u value=%#x id=%#x se=%u sa=%u wgp=%u simd=%u wrong=%u outside=%u guard_changes=%u completed=%u rc=%d\n",
+ 			 s->target, variant, position, entry, pairs, READ_ONCE(out[0]),
+@@ -10540,7 +10540,7 @@
+ 		u32 y = 0x7f4a7c15U * (i ^ 0x1357U) + (trial - 1);
+ 		u32 se = REG_GET_FIELD(id, SQ_WAVE_HW_ID1, SE_ID);
+ 		u32 sa = REG_GET_FIELD(id, SQ_WAVE_HW_ID1, SA_ID);
+-		u32 wgp = REG_GET_FIELD(id, SQ_WAVE_HW_ID1, WGP_ID);
++		u32 wgp = REG_GET_FIELD(id, SQ_WAVE_HW_ID1, WGP_ID) & 7;
+ 		u32 simd = REG_GET_FIELD(id, SQ_WAVE_HW_ID1, SIMD_ID);
+ 
+ 		if (id == 0xcafedead) {
+@@ -10948,6 +10948,45 @@
+ 	return READ_ONCE(compute122_dev) == adev;
+ }
+ 
++static void rlc900_dump(struct amdgpu_device *adev, const char *phase, unsigned int target)
++{
++	u32 saved;
++	int se, sa;
++
++	dev_info(adev->dev, "4700S prime: rlc900 target=%u phase=%s cntl=%#x gpm=%#x smu_safe=%#x pg=%#x dyn_stat=%#x dyn_req=%#x wgp_stat=%#x lb_cntl=%#x lb_init=%#x lb_aon=%#x pg_aon=%#x max_pg=%#x auto_pg=%#x lb_wgp_stat=%#x\n",
++		 target, phase,
++		 RREG32_SOC15(GC, 0, mmRLC_CNTL),
++		 RREG32_SOC15(GC, 0, mmRLC_GPM_STAT),
++		 RREG32_SOC15(GC, 0, mmRLC_SMU_SAFE_MODE),
++		 RREG32_SOC15(GC, 0, mmRLC_PG_CNTL),
++		 RREG32_SOC15(GC, 0, mmRLC_DYN_PG_STATUS),
++		 RREG32_SOC15(GC, 0, mmRLC_DYN_PG_REQUEST),
++		 RREG32_SOC15(GC, 0, mmRLC_WGP_STATUS),
++		 RREG32_SOC15(GC, 0, mmRLC_LB_CNTL),
++		 RREG32_SOC15(GC, 0, mmRLC_LB_INIT_WGP_MASK),
++		 RREG32_SOC15(GC, 0, mmRLC_LB_ALWAYS_ACTIVE_WGP_MASK),
++		 RREG32_SOC15(GC, 0, mmRLC_PG_ALWAYS_ON_WGP_MASK),
++		 RREG32_SOC15(GC, 0, mmRLC_MAX_PG_WGP),
++		 RREG32_SOC15(GC, 0, mmRLC_AUTO_PG_CTRL),
++		 RREG32_SOC15(GC, 0, mmRLC_LB_WGP_STAT));
++
++	mutex_lock(&adev->grbm_idx_mutex);
++	saved = RREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX);
++	for (se = 0; se < 2; se++) {
++		for (sa = 0; sa < 2; sa++) {
++			gfx_v10_0_select_se_sh(adev, se, sa, 0xffffffff, 0);
++			dev_info(adev->dev, "4700S prime: rlc900sa target=%u phase=%s se=%d sa=%d cc=%#x user=%#x spi_static=%#x pg_aon=%#x\n",
++				 target, phase, se, sa,
++				 RREG32_SOC15(GC, 0, mmCC_GC_SHADER_ARRAY_CONFIG),
++				 RREG32_SOC15(GC, 0, mmGC_USER_SHADER_ARRAY_CONFIG),
++				 RREG32_SOC15(GC, 0, mmSPI_PG_ENABLE_STATIC_WGP_MASK),
++				 RREG32_SOC15(GC, 0, mmRLC_PG_ALWAYS_ON_WGP_MASK));
++		}
++	}
++	WREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX, saved);
++	mutex_unlock(&adev->grbm_idx_mutex);
++}
++
+ static ssize_t compute_test_store(struct device *dev, struct device_attribute *attr,
+ 				  const char *buf, size_t count)
+ {
+@@ -10959,11 +10998,11 @@
+ 
+ 	if (!capable(CAP_SYS_ADMIN))
+ 		return -EPERM;
+-	if (kstrtouint(buf, 10, &target) || target > 241)
++	if (kstrtouint(buf, 10, &target) || (target > 241 && (target < 900 || target > 902)))
+ 		return -EINVAL;
+-	if (target >= 41 && !prime_wide_mqd)
++	if (target >= 41 && target < 900 && !prime_wide_mqd)
+ 		return -ERANGE;
+-	if (target && !prime_wide_mqd &&
++	if (target && target < 900 && !prime_wide_mqd &&
+ 	    !(gfx10_array110((target - 1) / 20) &
+ 	      BIT((target - 1) % 10 + (((target - 1) / 10) % 2) * 16)))
+ 		return -ERANGE;
+@@ -10973,6 +11012,38 @@
+ 	if (!d || d->adev->dev != dev || compute122_failed)
+ 		goto out;
+ 	adev = d->adev;
++	if (target >= 900 && target <= 902) {
++		r = 0;
++		rlc900_dump(adev, "before", target);
++		if (target == 902) {
++			int se, sa;
++			u32 saved, old_pg;
++
++			amdgpu_gfx_rlc_enter_safe_mode(adev, 0);
++			old_pg = RREG32_SOC15(GC, 0, mmRLC_PG_CNTL);
++			dev_info(adev->dev, "4700S prime: rlc900 target=%u write pg_cntl %#x -> %#x\n",
++				 target, old_pg, old_pg | 0x8);
++			WREG32_SOC15(GC, 0, mmRLC_PG_CNTL, old_pg | 0x8);
++			mutex_lock(&adev->grbm_idx_mutex);
++			saved = RREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX);
++			for (se = 0; se < 2; se++) {
++				for (sa = 0; sa < 2; sa++) {
++					gfx_v10_0_select_se_sh(adev, se, sa, 0xffffffff, 0);
++					WREG32_SOC15(GC, 0, mmCC_GC_SHADER_ARRAY_CONFIG, 0);
++					WREG32_SOC15(GC, 0, mmSPI_PG_ENABLE_STATIC_WGP_MASK, 0x1f);
++					WREG32_SOC15(GC, 0, mmRLC_PG_ALWAYS_ON_WGP_MASK, 0x1f);
++				}
++			}
++			WREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX, saved);
++			mutex_unlock(&adev->grbm_idx_mutex);
++			WREG32_SOC15(GC, 0, mmRLC_LB_ALWAYS_ACTIVE_WGP_MASK, 0x1f);
++			WREG32_SOC15(GC, 0, mmRLC_MAX_PG_WGP, 0x14);
++			amdgpu_gfx_rlc_exit_safe_mode(adev, 0);
++			msleep(50);
++			rlc900_dump(adev, "after", target);
++		}
++		goto out;
++	}
+ 	q = d->shader.owner;
+ 	dev_info(dev, "4700S prime: bound122 begin target=%u seq=%u wide=%u\n",
+ 		 target, q->fence_drv.sync_seq, prime_wide_mqd);

@@ -1,0 +1,29 @@
+afdcb1f3-bd19-4344-b32b-94154db06284
+-1
+ 04 00 00 00 14 00 00 00 03 00 00 00 47 4e 55 00
+ bd e4 1c 0b 0a 73 bc 04 f8 50 c5 4c 81 83 ae 4b
+ bb d3 fc ca
+    Build ID: bde41c0b0a73bc04f850c54c8183ae4bbbd3fcca
+
+/tmp/tmp.fAl3xJrLTb:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+000000000009f7e5 <amdgpu_discovery_init+0xe5>:
+   9f7e5:	bf 01 00 00 00       	mov    $0x1,%edi
+   9f7ea:	e8 00 00 00 00       	call   9f7ef <amdgpu_discovery_init+0xef>
+   9f7ef:	41 83 ec 01          	sub    $0x1,%r12d
+   9f7f3:	74 13                	je     9f808 <amdgpu_discovery_init+0x108>
+   9f7f5:	31 d2                	xor    %edx,%edx
+   9f7f7:	be 61 60 01 00       	mov    $0x16061,%esi
+   9f7fc:	48 89 ef             	mov    %rbp,%rdi
+   9f7ff:	e8 00 00 00 00       	call   9f804 <amdgpu_discovery_init+0x104>
+   9f804:	85 c0                	test   %eax,%eax
+   9f806:	79 dd                	jns    9f7e5 <amdgpu_discovery_init+0xe5>
+   9f808:	31 d2                	xor    %edx,%edx
+   9f80a:	be e3 0d 00 00       	mov    $0xde3,%esi
+   9f80f:	48 89 ef             	mov    %rbp,%rdi
+   9f812:	e8                   	.byte 0xe8
+   9f813:	00 00                	add    %al,(%rax)
+	...

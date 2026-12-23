@@ -1,0 +1,85 @@
+# AMD 4700S Integrated GPU Bring-Up
+
+Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver source, and step-by-step documentation for bringing up the disabled integrated **Cyan Skillfish RDNA1 GPU (`1002:13fd`)** inside the **AMD 4700S Desktop Kit**.
+
+## Current Status (Verified on Real Hardware)
+
+**All 20 WGP locations (the full 40-CU RDNA1 die topology across SE0 and SE1) have been woken up and verified doing compute math** on Linux kernel `6.19.10-300.fc44.x86_64` *(Round 133 tested single-bit-per-WGP selection; certifying both CU halves simultaneously remains a follow-up check)*:
+
+- **BIOS Mod (Stage 1):** Official C03 + 7-byte patch exposes PCI **`1002:13fd`** and enables **256 MiB high UMA** (zero board-specific NVRAM bytes).
+- **SMU Wake & Fabric Credits (Stage 2):** Runtime C03 SMU wake clears both fabric link-busy bits (`EA_LINK_BUSY=0`, `GUS_LINK_BUSY=0`) and sets fabric credits without flashing PSP/SMU firmware.
+- **Patched `amdgpu` Compute Path (Stage 3):** Donor `ip_discovery.bin` + `cyan_skillfish_gpu_info.bin`, IC PRIME, KIQ, MEC compute queues, separate VMID 7 page tables, DRM scheduler, and persistent `compute_test` sysfs queue.
+- **RLC WGP Wake Unlock (Stage 4):** Host-side `WREG32_SOC15` writes to `RLC_PG_CNTL`, `SPI_PG_ENABLE_STATIC_WGP_MASK`, `RLC_PG_ALWAYS_ON_WGP_MASK`, `RLC_LB_ALWAYS_ACTIVE_WGP_MASK`, and `RLC_MAX_PG_WGP` wake the sleeping WGPs (`target 902` -> Round 132/133 `mode 913`).
+- **All 20 WGP Locations Verified (Round 133):**
+  - Individual tests (`16 / 64 / 256 / 1024` workgroups per WGP): **20 × 43,520 = 870,400 / 870,400** verified vector sums.
+  - Parallel ramp (`4 -> 8 -> 12 -> 16 -> 20` distinct WGPs simultaneously, `4 / 8 / 16 / 32` workgroups): **9,600 / 9,600** verified vector sums (`target 320` returned `0x03070307` on each engine, 20 distinct locations, 0 errors).
+  - Total Round 133 verified vector sums: **880,000 / 880,000** (excluding probe baseline).
+
+| Capability | Status |
+|---|---|
+| PCI GPU exposure (`1002:13fd`) & 256 MiB high UMA | ✅ Working |
+| Runtime C03 SMU wake & fabric credit init | ✅ Working |
+| IC PRIME, KIQ, MEC compute queues, VMID 7, DRM scheduler | ✅ Working |
+| RLC WGP wake unlock (from 1 WGP/SE to all 20 WGP locations) | ✅ Working |
+| Full vector-add across all 20 WGP locations (880,000 sums) | ✅ Working |
+| Simultaneous 20-WGP ramp (up to 32 workgroups) | ✅ Working |
+| Both CU halves per WGP certified (all 40 CUs) | ⬜ Not yet verified |
+| C03 GPU voltage / clock scaling (DPM / SMU ramp) | ⬜ Not yet working (`Q3_0x37` rejected `0xfe`, `Q0_0x0C` returns `0`) |
+| Sustained heavy full-die load (1,024 groups across all 20 WGPs) | ⚠️ Disabled (earlier `target 41` hard-dropped the board) |
+| 3D GFX ring (games / OpenGL / Vulkan graphics) | ⬜ Not yet enabled |
+| Userspace `/dev/dri/renderD*` (ROCm / OpenCL / Mesa / PRIME) | ⬜ Not yet enabled (private kernel diagnostic queue only) |
+
+> **Display note:** The 4700S has no onboard video outputs. You need a discrete PCIe GPU for display. Once userspace render nodes and the 3D GFX ring are working, Linux **PRIME render offload** (`DRI_PRIME=1`) can render on the 4700S GPU and display through the discrete PCIe card.
+
+---
+
+## Gradual Walkthrough (Start Here)
+
+If you want to reproduce what we achieved—or continue from where we stopped—follow the staged guide:
+
+**[Read the full Step-by-Step Guide → `docs/STEP_BY_STEP_GUIDE.md`](docs/STEP_BY_STEP_GUIDE.md)**
+
+1. **Stage 0 — Hardware, Cooling & SPI Backup:** Discrete PCIe card, cooling check (Round 133 noted CPU `Tctl` reached `103.125 °C` during build), and double-verified 16 MiB SPI backup.
+2. **Stage 1 — BIOS Mod (`bios/`):** Apply the exact 7-byte patch to official stock C03 and confirm `lspci -nn | grep 13fd` + 256 MiB high UMA.
+3. **Stage 2 — Runtime SMU Wake (`smu-wake/`):** Open the volatile C03 gate, run the handshake, clear fabric busy bits, and install donor firmware tables.
+4. **Stage 3 — Patched `amdgpu` & First Compute Shaders (`driver/`):** Build/load the diagnostic compute-only `amdgpu` driver and verify WGP0 execution.
+5. **Stage 4 — RLC WGP Wake & All 20 WGP Locations (`driver/rlc-wgp-wake/`, `driver/astra-rounds/`):** Apply `mode 913` / `target 902`, use contiguous 20-bit per-engine selection masks, and run the safe parallel ramp (`304 -> 308 -> 312 -> 316 -> 320`).
+6. **Stage 5 — Next Steps:** Isolate individual RLC wake bits (`910/911/912` vs `913`), certify both CU halves (all 40 CUs), solve GPU voltage/clock ramp, bring up the 3D GFX ring, and expose `/dev/dri/renderD*` + PRIME offload.
+
+---
+
+## Using This Repo with an AI Assistant
+
+This repository is intentionally structured for both human readers and AI/LLM tools:
+
+- **[`AGENTS.md`](AGENTS.md)** — Compact ground-truth briefing for AI coding/research agents: exact offsets, register values, `WGP_ID` encoding quirk, hard safety rules/traps, recommended reading order, and ranked next experiments.
+- **[`llms.txt`](llms.txt)** — Machine-readable index pointing to the highest-signal files in the repo.
+- **[`docs/STEP_BY_STEP_GUIDE.md`](docs/STEP_BY_STEP_GUIDE.md)** — Gradual reproduction manual with checkpoints.
+- **[`docs/ARCHITECTURE_AND_TIMELINE.md`](docs/ARCHITECTURE_AND_TIMELINE.md)** — Complete technical story across Phases 1–5.
+
+---
+
+## Repository Map
+
+| Path | Description |
+|---|---|
+| [`README.md`](README.md) | Overview, proven status, and staged guide index |
+| [`AGENTS.md`](AGENTS.md) | AI/LLM handoff guide, ground-truth tables, and safety traps |
+| [`llms.txt`](llms.txt) | Concise index of key repo files |
+| [`bios/`](bios/README.md) | Reproducible 7-byte C03 patcher (`patch_c03_uma256.py`) & clean patched image (`C03-256MB-UMA-13fd.bin`) |
+| [`smu-wake/`](smu-wake/README.md) | Runtime C03 SMU wake scripts, `bc250_smu` library, donor `ip_discovery.bin` & `cyan_skillfish_gpu_info.bin` |
+| [`driver/`](driver/README.md) | Driver bring-up guide and index |
+| [`driver/rlc-wgp-wake/`](driver/rlc-wgp-wake/HANDOFF_FOR_ASTRA.md) | Initial `target 902` RLC WGP wake patch (129 lines) and logs (`run902.log`, `map20.log`, `vec-single-wgp.log`) |
+| [`driver/astra-rounds/`](driver/astra-rounds/Findings.md) | Complete Round 1–133 history: `ROUND*.md`, patches, shaders, tests, audits, and logs |
+| [`driver/latest-amdgpu-source/`](driver/latest-amdgpu-source/) | 17 modified Round 133 `amdgpu` source files + `round133-vs-cyan2-base.patch` |
+| [`driver/kernel-modules/smn-access/`](driver/kernel-modules/smn-access/) | Auxiliary SMN access kernel module source |
+| [`docs/`](docs/README.md) | Step-by-step guide, architecture timeline, deep-dive reports, UEFI/SMU audits, and key logs |
+| [`tools/`](tools/README.md) | Runtime RPC probes and offline UEFI/APCB/ABL/PSP/Xtensa analysis scripts |
+
+---
+
+## Privacy & Safety Notice
+
+- All personal information (usernames, passwords, local/Tailscale IPs, MAC addresses, machine/boot/disk UUIDs, personal hostnames, and serial numbers) has been scrubbed from this repository.
+- Board-specific NVRAM (`0x000000–0x01ffff`) is **not** present in `bios/C03-256MB-UMA-13fd.bin`.
+- **Experimental hardware research:** BIOS flashing and volatile SMU/kernel register writes carry risk of system crashes or a non-booting board. Keep a discrete GPU, external SPI programmer, and verified backups ready.

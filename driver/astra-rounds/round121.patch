@@ -1,0 +1,77 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -10067,7 +10067,7 @@
+ module_param_named(prime_kcq_trial, prime_kcq_trial, bool, 0444);
+ MODULE_PARM_DESC(prime_kcq_trial, "13fd dual MEC trial: map one KCQ, test scratch and writeback, then unmap");
+ 
+-static int gfx10_kcq93_state(struct amdgpu_ring *q, const char *phase, bool mapped)
++static int gfx10_hqd121(struct amdgpu_ring *q, const char *phase, bool mapped, u32 ib_vmid)
+ {
+ 	struct amdgpu_device *adev = q->adev;
+ 	u32 active, rp, wp, db, err, fault, vmid;
+@@ -10092,7 +10092,8 @@
+ 	if (active == U32_MAX || fault || err ||
+ 	    !!(active & CP_HQD_ACTIVE__ACTIVE_MASK) != mapped)
+ 		return -EIO;
+-	if (mapped && (base != (q->gpu_addr >> 8) || vmid || db == U32_MAX ||
++	if (mapped && (base != (q->gpu_addr >> 8) || db == U32_MAX ||
++	    vmid != REG_SET_FIELD(0, CP_HQD_VMID, IB_VMID, ib_vmid) ||
+ 	    !(db & CP_HQD_PQ_DOORBELL_CONTROL__DOORBELL_EN_MASK) ||
+ 	    REG_GET_FIELD(db, CP_HQD_PQ_DOORBELL_CONTROL, DOORBELL_OFFSET) !=
+ 	    q->doorbell_index))
+@@ -10100,6 +10101,11 @@
+ 	return 0;
+ }
+ 
++static int gfx10_kcq93_state(struct amdgpu_ring *q, const char *phase, bool mapped)
++{
++	return gfx10_hqd121(q, phase, mapped, 0);
++}
++
+ static int gfx10_kcq93_map(struct amdgpu_ring *q, bool map, bool *issued)
+ {
+ 	struct amdgpu_kiq *kiq = &q->adev->gfx.kiq[0];
+@@ -10148,6 +10154,7 @@
+ 	struct amdgpu_bo *bo;
+ 	void *cpu;
+ 	u64 gpu, pd;
++	u32 last_ib_vmid;
+ 	struct amdgpu_vm *vm;
+ 	struct amdgpu_bo_va *va;
+ 	struct amdgpu_ring *owner;
+@@ -10466,14 +10473,15 @@
+ 		guards += READ_ONCE(out[i]) != 0xcafedead;
+ 		guards += READ_ONCE(in[i]) != 0xcafedead;
+ 	}
+-	r = gfx10_kcq93_state(q, "after-dispatch", true);
++	s->last_ib_vmid = vmid;
++	r = gfx10_hqd121(q, "after-dispatch", true, vmid);
+ 	dev_info(adev->dev, "4700S prime: shader119 trial=%u valid=%u/%u missing=%u inconsistent=%u guard_changes=%u outside=%u masks=%#x/%#x/%#x/%#x first=%#x last=%#x seq=%u check=%d wrong=%u\n",
+ 		 trial, good, lanes, missing, inconsistent, guards, outside, masks[0][0], masks[0][1], masks[1][0],
+ 		 masks[1][1], READ_ONCE(out[0]), READ_ONCE(out[2 * (lanes - 1)]), completed, r, wrong);
+ 	return r || good != lanes || guards ? -EIO : 0;
+ }
+ 
+-static int gfx10_midpoint100(struct amdgpu_ring *q, u32 slot, u64 fence)
++static int gfx10_midpoint100(struct amdgpu_ring *q, u32 slot, u64 fence, u32 ib_vmid)
+ {
+ 	struct amdgpu_device *adev = q->adev;
+ 	const u32 tag = 0xb0f0cafe;
+@@ -10494,7 +10502,7 @@
+ 		udelay(1);
+ 	}
+ 	dma_rmb();
+-	r = gfx10_kcq93_state(q, "midpoint", true);
++	r = gfx10_hqd121(q, "midpoint", true, ib_vmid);
+ 	dev_info(adev->dev, "4700S prime: shader119 midpoint=%#x expected=%#x polls=%u check=%d\n",
+ 		 value, tag, polls, r);
+ 	return value == tag ? r : -ETIMEDOUT;
+@@ -10539,7 +10547,7 @@
+ 	gfx10_gates104(adev, 0);
+ 	for (trial = 1; trial <= GFX102_TRIALS; trial++) {
+ 		if (trial == 3) {
+-			r = gfx10_midpoint100(q, slot, fence);
++			r = gfx10_midpoint100(q, slot, fence, s->last_ib_vmid);
+ 			if (r)
+ 				return r;
+ 		}

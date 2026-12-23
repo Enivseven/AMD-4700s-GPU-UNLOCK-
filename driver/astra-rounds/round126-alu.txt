@@ -1,0 +1,64 @@
+['0xb903f817', '0x4a020002', '0x34040283', '0x4a0604ff', '0x41000', '0x4a080702', '0x7e0a0203', '0xbf810000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000', '0xbf9f0000']
+	s_getreg_b32 s3, hwreg(HW_REG_HW_ID1)
+	v_add_nc_u32_e32 v1, s2, v0
+	v_lshlrev_b32_e32 v2, 3, v1
+	v_add_nc_u32_e32 v3, 0x41000, v2
+	v_add_nc_u32_e32 v4, v2, v3
+	v_mov_b32_e32 v5, s3
+	s_endpgm
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end
+	s_code_end

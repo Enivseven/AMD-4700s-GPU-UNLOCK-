@@ -1,0 +1,101 @@
+--- a/amdgpu_ucode.c
++++ b/amdgpu_ucode.c
+@@ -1115,12 +1115,20 @@
+ {
+ 	if ((adev->firmware.load_type != AMDGPU_FW_LOAD_DIRECT) &&
+ 	    (adev->firmware.load_type != AMDGPU_FW_LOAD_RLC_BACKDOOR_AUTO)) {
+-		amdgpu_bo_create_kernel(adev, adev->firmware.fw_size, PAGE_SIZE,
++		int bo_ret;
++
++		bo_ret = amdgpu_bo_create_kernel(adev, adev->firmware.fw_size, PAGE_SIZE,
+ 			(amdgpu_sriov_vf(adev) || adev->debug_use_vram_fw_buf) ?
+ 			AMDGPU_GEM_DOMAIN_VRAM : AMDGPU_GEM_DOMAIN_GTT,
+ 			&adev->firmware.fw_buf,
+ 			&adev->firmware.fw_buf_mc,
+ 			&adev->firmware.fw_buf_ptr);
++		if (adev->pdev->device == 0x13fd)
++			dev_info(adev->dev,
++				 "4700S prime: fw_bo load=%u size=%u pfp=%u ret=%d present=%u\n",
++				 adev->firmware.load_type, adev->firmware.fw_size,
++				 !!adev->firmware.ucode[AMDGPU_UCODE_ID_CP_PFP].fw,
++				 bo_ret, !!adev->firmware.fw_buf);
+ 		if (!adev->firmware.fw_buf) {
+ 			dev_err(adev->dev, "failed to create kernel buffer for firmware.fw_buf\n");
+ 			return -ENOMEM;
+--- a/amdgpu_psp.c
++++ b/amdgpu_psp.c
+@@ -585,22 +585,38 @@
+ 	uint32_t val;
+ 	int i;
+ 	struct amdgpu_device *adev = psp->adev;
++	bool trace = adev->pdev->device == 0x13fd && reg_index == 0x16080;
++	u32 first = 0, ones = 0;
+ 
+ 	if (psp->adev->no_hw_access)
+ 		return 0;
+ 
+ 	for (i = 0; i < adev->usec_timeout; i++) {
+ 		val = RREG32(reg_index);
++		if (trace) {
++			if (!i)
++				first = val;
++			ones += val == U32_MAX;
++		}
+ 		if (check_changed) {
+ 			if (val != reg_val)
+ 				return 0;
+ 		} else {
+-			if ((val & mask) == reg_val)
++			if ((val & mask) == reg_val) {
++				if (trace)
++					dev_info(adev->dev,
++						 "4700S prime: mp0 wait matched polls=%d ones=%u first=%#x last=%#x\n",
++						 i + 1, ones, first, val);
+ 				return 0;
++			}
+ 		}
+ 		udelay(1);
+ 	}
+ 
++	if (trace && i)
++		dev_info(adev->dev,
++			 "4700S prime: mp0 wait timeout polls=%d ones=%u first=%#x last=%#x\n",
++			 i, ones, first, val);
+ 	if (verbose)
+ 		dev_err(adev->dev,
+ 			"psp reg (0x%x) wait timed out, mask: %x, read: %x exp: %x",
+@@ -737,6 +753,11 @@
+ 		psp->cmd_buf_mem->resp.status == PSP_ERR_UNKNOWN_COMMAND) && amdgpu_sriov_vf(psp->adev);
+ 
+ 	memcpy(&cmd->resp, &psp->cmd_buf_mem->resp, sizeof(struct psp_gfx_resp));
++	if (psp->adev->pdev->device == 0x13fd && ucode)
++		dev_info(psp->adev->dev,
++			 "4700S prime: psp image=%s fence_done=%u ras=%u status=%#x\n",
++			 amdgpu_ucode_name(ucode->ucode_id), !!timeout && !ras_intr,
++			 ras_intr, cmd->resp.status);
+ 
+ 	/* In some cases, psp response status is not 0 even there is no
+ 	 * problem while the command is submitted. Some version of PSP FW
+--- a/psp_v11_0_8.c
++++ b/psp_v11_0_8.c
+@@ -94,6 +94,11 @@
+ 			MBOX_TOS_RESP_FLAG, MBOX_TOS_RESP_MASK, 0);
+ 
+ 	} else {
++		if (adev->pdev->device == 0x13fd)
++			dev_info(adev->dev,
++				 "4700S prime: psp stage=before-ready reg_dw=%#x no_hw_access=%u\n",
++				 (u32)SOC15_REG_OFFSET(MP0, 0, mmMP0_SMN_C2PMSG_64),
++				 !!adev->no_hw_access);
+ 		/* Wait for sOS ready for ring creation */
+ 		ret = psp_wait_for(
+ 			psp, SOC15_REG_OFFSET(MP0, 0, mmMP0_SMN_C2PMSG_64),
+@@ -103,6 +108,8 @@
+ 			return ret;
+ 		}
+ 
++		if (adev->pdev->device == 0x13fd)
++			dev_info(adev->dev, "4700S prime: psp stage=after-ready-wait\n");
+ 		/* Write low address of the ring to C2PMSG_69 */
+ 		psp_ring_reg = lower_32_bits(ring->ring_mem_mc_addr);
+ 		WREG32_SOC15(MP0, 0, mmMP0_SMN_C2PMSG_69, psp_ring_reg);

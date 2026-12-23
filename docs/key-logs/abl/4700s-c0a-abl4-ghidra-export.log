@@ -1,0 +1,153 @@
+openjdk version "25.0.5.1" 2026-11-17 LTS
+OpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)
+OpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode)
+INFO  Using log config file: jar:file:/home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+INFO  Using log file: /home/user/.config/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+INFO  Loading user preferences: /home/user/.config/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+INFO  Searching for classes... (ClassSearcher)  
+INFO  Class search complete (1363 ms) (ClassSearcher)  
+INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+INFO  Loaded 118 trusted CA certificate(s) from /etc/ssl/certs/ca-certificates.crt (UnixSystemTrustKeyStoreUtil)  
+INFO  Loaded 118 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+INFO  Loaded 117 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+INFO  Headless startup complete (4389 ms) (AnalyzeHeadless)  
+INFO  Class searcher loaded 188 extension points (87 false positives) (ClassSearcher)  
+INFO  HEADLESS Script Paths:
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/FunctionID/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/BSim/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/Swift/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/VersionTracking/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/Decompiler/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/PDB/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/PyGhidra/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Processors/Atmel/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/Base/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Debug/Debugger/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Processors/PIC/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/BytePatterns/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Processors/8051/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/FileFormats/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Processors/DATA/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/tools/ghidra-12.2/ghidra_12.2_PUBLIC/Ghidra/Processors/JVM/ghidra_scripts
+    /home/user/ai-projects/amd-4700s-research/scripts (HeadlessAnalyzer)  
+INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+INFO  Creating temporary project: /home/user/ai-projects/amd-4700s-research/tools/ghidra-projects/abl4-c0a-listing (HeadlessAnalyzer)  
+INFO  Creating project: /home/user/ai-projects/amd-4700s-research/tools/ghidra-projects/abl4-c0a-listing (DefaultProject)  
+INFO  REPORT: Processing input files:  (HeadlessAnalyzer)  
+INFO       project: /home/user/ai-projects/amd-4700s-research/tools/ghidra-projects/abl4-c0a-listing (HeadlessAnalyzer)  
+INFO  IMPORTING: file:///home/user/ai-projects/amd-4700s-research/extracted/psp/abl-all-full/4700s-c0a-abl4.bin (HeadlessAnalyzer)  
+INFO  Using Loader: Raw Binary (ProgramLoader)  
+INFO  Using Language/Compiler: ARM:LE:32:v7:default (ProgramLoader)  
+INFO  Using Library Search Path: [., /bin, /lib, /lib64, /lib/x86_64-linux-gnu, /lib/aarch64-linux-gnu, /usr/bin, /usr/lib, /usr/X11R6/bin, /usr/X11R6/lib, /usr/java/packages/lib, /usr/lib64] (ProgramLoader)  
+INFO  IMPORTING: Loaded 0 additional files (HeadlessAnalyzer)  
+INFO  ANALYZING all memory and code: file:///home/user/ai-projects/amd-4700s-research/extracted/psp/abl-all-full/4700s-c0a-abl4.bin (HeadlessAnalyzer)  
+INFO  Packed database cache: /var/tmp/user-ghidra/packed-db-cache (PackedDatabaseCache)  
+INFO  Applied data type archive: generic_clib (ApplyDataArchiveAnalyzer)  
+INFO  -----------------------------------------------------
+    ARM Constant Reference Analyzer            0.806 secs
+    ARM Symbol                                 0.002 secs
+    ASCII Strings                              0.550 secs
+    Apply Data Archives                        0.527 secs
+    Call-Fixup Installer                       0.004 secs
+    Create Address Tables                      0.043 secs
+    Create Function                            0.119 secs
+    Data Reference                             0.001 secs
+    Decompiler Switch Analysis                 3.536 secs
+    Demangler GNU                              0.016 secs
+    Disassemble                                1.337 secs
+    Disassemble Entry Points                   0.083 secs
+    Embedded Media                             0.010 secs
+    External Entry References                  0.001 secs
+    Function ID                                0.050 secs
+    Function Start Pre Search                  0.018 secs
+    Function Start Search                      0.105 secs
+    Function Start Search After Code           0.028 secs
+    Function Start Search After Data           0.005 secs
+    Non-Returning Functions - Discovered       0.055 secs
+    Reference                                  0.212 secs
+    Shared Return Calls                        0.026 secs
+    Source Language Support                    0.002 secs
+    Stack                                      0.723 secs
+    Subroutine References                      0.047 secs
+-----------------------------------------------------
+     Total Time   8 secs
+-----------------------------------------------------
+ (AutoAnalysisManager)  
+INFO  REPORT: Analysis succeeded for file: file:///home/user/ai-projects/amd-4700s-research/extracted/psp/abl-all-full/4700s-c0a-abl4.bin (HeadlessAnalyzer)  
+INFO  REPORT: Execute script: ExportArmListing.java 'disassembly/abl-full-relocated/4700s-c0a-abl4-ghidra'  (HeadlessAnalyzer)  
+INFO  SCRIPT: /home/user/ai-projects/amd-4700s-research/scripts/ExportArmListing.java (HeadlessAnalyzer)  
+INFO  ExportArmListing.java> SVC 00000ed0	2	svc 0x1b (GhidraScript)  
+INFO  ExportArmListing.java> SVC 00001c42	2	svc 0x6 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 00001c46	2	svc 0x6 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 00001fd8	2	svc 0x6 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 00008968	2	svc 0x6 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 000089a8	2	svc 0xa (GhidraScript)  
+INFO  ExportArmListing.java> SVC 000089b2	2	svc 0x9 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 00008a3e	2	svc 0x6 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 00008d74	2	svc 0x28 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 00008e10	2	svc 0x28 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 000091b6	2	svc 0xa (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000933a	2	svc 0x26 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 000094cc	2	svc 0x27 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 000094ea	2	svc 0xa (GhidraScript)  
+INFO  ExportArmListing.java> SVC 000094f2	2	svc 0xa (GhidraScript)  
+INFO  ExportArmListing.java> SVC 00009536	2	svc 0x26 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000958a	2	svc 0x27 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 000095f4	2	svc 0x26 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 00009640	2	svc 0x27 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 00009f54	2	svc 0x4 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 00009f7c	2	svc 0x5 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000a02e	2	svc 0x4 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000a056	2	svc 0x5 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000ad82	2	svc 0x1c (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000e94e	2	svc 0x26 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000e95e	2	svc 0x27 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000e964	2	svc 0x26 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000e978	2	svc 0x27 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000e97e	2	svc 0x26 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000e992	2	svc 0x27 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000e998	2	svc 0x26 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000e9aa	2	svc 0x27 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000e9b6	2	svc 0x26 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000e9c8	2	svc 0x27 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000e9ce	2	svc 0x26 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000e9e0	2	svc 0x27 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000e9ec	2	svc 0x26 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000e9fa	2	svc 0x27 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000f442	2	svc 0x27 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000f44a	2	svc 0x26 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000f45c	2	svc 0x27 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000f464	2	svc 0x26 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000f476	2	svc 0x27 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000f47e	2	svc 0x26 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000f48e	2	svc 0x27 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000f496	2	svc 0x26 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000f4aa	2	svc 0x27 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000f4b6	2	svc 0x26 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000f4c6	2	svc 0x27 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000f4ce	2	svc 0x26 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000f4e2	2	svc 0x27 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000f4ec	2	svc 0x26 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000f530	2	svc 0x6 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000f57a	2	svc 0x1d (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000f5ec	2	svc 0x16 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000f614	2	svc 0x9 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000f638	2	svc 0x9 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000f688	2	svc 0x16 (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000f6b0	2	svc 0xa (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0000f6e0	2	svc 0xa (GhidraScript)  
+INFO  ExportArmListing.java> SVC 0001026a	2	svc 0x1d (GhidraScript)  
+INFO  ExportArmListing.java> Exported ARM listings with prefix disassembly/abl-full-relocated/4700s-c0a-abl4-ghidra (GhidraScript)  
+INFO  ANALYZING changes made by post scripts: file:///home/user/ai-projects/amd-4700s-research/extracted/psp/abl-all-full/4700s-c0a-abl4.bin (HeadlessAnalyzer)  
+INFO  REPORT: Post-analysis succeeded for file: file:///home/user/ai-projects/amd-4700s-research/extracted/psp/abl-all-full/4700s-c0a-abl4.bin (HeadlessAnalyzer)  
+INFO  /4700s-c0a-abl4.bin: file created (user) (LocalFileSystem)  
+INFO  REPORT: Save succeeded for: /4700s-c0a-abl4.bin (abl4-c0a-listing:/4700s-c0a-abl4.bin) (HeadlessAnalyzer)  
+INFO  REPORT: Import succeeded (HeadlessAnalyzer)  

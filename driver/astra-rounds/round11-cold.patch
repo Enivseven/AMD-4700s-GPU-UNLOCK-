@@ -1,0 +1,425 @@
+--- a/gmc_v10_0.c
++++ b/gmc_v10_0.c
+@@ -52,11 +52,20 @@
+ #include "athub_v2_0.h"
+ #include "athub_v2_1.h"
+ 
++/* Verified 4700S UMA carveout. GC FB registers are unavailable at sw_init. */
++#define GMC_4700S_BASE 0x460000000ULL
++#define GMC_4700S_END (GMC_4700S_BASE + SZ_256M - 1)
++
++static bool gmc_v10_0_is_4700s(struct amdgpu_device *adev)
++{
++	return adev->pdev->vendor == 0x1002 && adev->pdev->device == 0x13fd;
++}
++
+ static bool ipd_13fd_stop_on_invalid_vram;
+ module_param_named(ipd_13fd_stop_on_invalid_vram,
+ 		   ipd_13fd_stop_on_invalid_vram, bool, 0444);
+ MODULE_PARM_DESC(ipd_13fd_stop_on_invalid_vram,
+-	"Experimental preflight: stop exact 1002:13fd discovery=2 Cyan2 profile before VRAM manager setup if NBIO reports 0/all-ones memory size");
++	"4700S: stop before VRAM manager setup if NBIO reports 0/all-ones memory size");
+ 
+ static int gmc_v10_0_ecc_interrupt_state(struct amdgpu_device *adev,
+ 					 struct amdgpu_irq_src *src,
+@@ -302,7 +311,7 @@
+ 		for (i = 0; i < adev->usec_timeout; i++) {
+ 			/* a read return value of 1 means semaphore acuqire */
+ 			tmp = RREG32_RLC_NO_KIQ(sem, hub_ip);
+-			if (tmp & 0x1)
++			if ((tmp & 0x1) && (tmp != U32_MAX || !gmc_v10_0_is_4700s(adev)))
+ 				break;
+ 			udelay(1);
+ 		}
+@@ -324,8 +333,8 @@
+ 	/* Wait for ACK with a delay.*/
+ 	for (i = 0; i < adev->usec_timeout; i++) {
+ 		tmp = RREG32_RLC_NO_KIQ(ack, hub_ip);
+-		tmp &= 1 << vmid;
+-		if (tmp)
++		/* A disconnected window reads as every VMID acknowledged. */
++		if ((tmp & BIT(vmid)) && (tmp != U32_MAX || !gmc_v10_0_is_4700s(adev)))
+ 			break;
+ 
+ 		udelay(1);
+@@ -480,6 +489,19 @@
+ {
+ 	if (!(*flags & AMDGPU_PDE_PTE) && !(*flags & AMDGPU_PTE_SYSTEM))
+ 		*addr = amdgpu_gmc_vram_mc2pa(adev, *addr);
++	/* The GART root is checked before either hub consumes it. For other
++	 * malformed entries, return an invalid PDE, never a truncated address.
++	 */
++	if (gmc_v10_0_is_4700s(adev) &&
++	    unlikely((*addr & 0xFFFF00000000003FULL) ||
++		     ((*flags & AMDGPU_PTE_SYSTEM) && *addr > DMA_BIT_MASK(44)))) {
++		dev_err_ratelimited(adev->dev,
++				    "4700S prime: rejected PDE level=%d addr=%#llx flags=%#llx\n",
++				    level, *addr, *flags);
++		*addr = 0;
++		*flags = 0;
++		return;
++	}
+ 	BUG_ON(*addr & 0xFFFF00000000003FULL);
+ 
+ 	if (!adev->gmc.translate_further)
+@@ -547,9 +569,14 @@
+ 
+ static unsigned int gmc_v10_0_get_vbios_fb_size(struct amdgpu_device *adev)
+ {
+-	u32 d1vga_control = RREG32_SOC15(DCE, 0, mmD1VGA_CONTROL);
++	u32 d1vga_control;
+ 	unsigned int size;
+ 
++	if (gmc_v10_0_is_4700s(adev) && !adev->mode_info.atom_context)
++		return 0;
++
++	d1vga_control = RREG32_SOC15(DCE, 0, mmD1VGA_CONTROL);
++
+ 	if (REG_GET_FIELD(d1vga_control, D1VGA_CONTROL, D1VGA_MODE_ENABLE)) {
+ 		size = AMDGPU_VBIOS_VGA_ALLOCATION;
+ 	} else {
+@@ -674,12 +701,12 @@
+ static void gmc_v10_0_vram_gtt_location(struct amdgpu_device *adev,
+ 					struct amdgpu_gmc *mc)
+ {
+-	u64 base = 0;
+-
+-	base = adev->gfxhub.funcs->get_fb_location(adev);
++	bool fixed = gmc_v10_0_is_4700s(adev);
++	u64 node = mc->xgmi.physical_node_id * mc->xgmi.node_segment_size;
++	u64 base;
+ 
+-	/* add the xgmi offset of the physical node */
+-	base += adev->gmc.xgmi.physical_node_id * adev->gmc.xgmi.node_segment_size;
++	/* Neither GC getter is safe during cold 13fd sw_init. */
++	base = fixed ? GMC_4700S_BASE : adev->gfxhub.funcs->get_fb_location(adev) + node;
+ 
+ 	amdgpu_gmc_set_agp_default(adev, mc);
+ 	amdgpu_gmc_vram_location(adev, &adev->gmc, base);
+@@ -687,27 +714,22 @@
+ 	if (!amdgpu_sriov_vf(adev) && (amdgpu_agp == 1))
+ 		amdgpu_gmc_agp_location(adev, mc);
+ 
+-	/* base offset of vram pages */
+-	adev->vm_manager.vram_base_offset = adev->gfxhub.funcs->get_mc_fb_offset(adev);
+-	if (adev->pdev->vendor == 0x1002 && adev->pdev->device == 0x13fd) {
+-		/* The GC block returns 0xffffffff (unpowered) for FB_OFFSET at
+-		 * sw_init on cold boots; gfxhub hw_init programs 0x460 later. */
+-		adev->vm_manager.vram_base_offset = 0x460000000ULL;
+-	}
+-
+-	/* add the xgmi offset of the physical node */
+-	adev->vm_manager.vram_base_offset +=
+-		adev->gmc.xgmi.physical_node_id * adev->gmc.xgmi.node_segment_size;
++	adev->vm_manager.vram_base_offset = fixed ? GMC_4700S_BASE :
++		adev->gfxhub.funcs->get_mc_fb_offset(adev) + node;
+ }
+ 
+-#ifdef CONFIG_X86_64
+-static int gmc_v10_0_uma_reserved(struct resource *res, void *data)
++static bool gmc_v10_0_4700s_geometry_valid(struct amdgpu_device *adev)
+ {
+-	struct amdgpu_gmc *mc = data;
++	struct amdgpu_gmc *mc = &adev->gmc;
+ 
+-	return res->start == mc->aper_base && resource_size(res) == mc->aper_size;
++	return mc->aper_base == GMC_4700S_BASE && mc->aper_size == SZ_256M &&
++	       mc->vram_start == GMC_4700S_BASE && mc->vram_end == GMC_4700S_END &&
++	       mc->fb_start == GMC_4700S_BASE && mc->fb_end == GMC_4700S_END &&
++	       adev->vm_manager.vram_base_offset == GMC_4700S_BASE &&
++	       mc->gart_size && mc->gart_start <= mc->gart_end &&
++	       mc->gart_end <= mc->mc_mask &&
++	       (mc->gart_end < mc->vram_start || mc->gart_start > mc->vram_end);
+ }
+-#endif
+ 
+ /**
+  * gmc_v10_0_mc_init - initialize the memory controller driver params
+@@ -725,21 +747,34 @@
+ 
+ 	/* size in MB on si */
+ 	memsize = adev->nbio.funcs->get_memsize(adev);
+-	adev->gmc.mc_vram_size = (u64)memsize * 1024ULL * 1024ULL;
+-	adev->gmc.real_vram_size = adev->gmc.mc_vram_size;
+-	if (ipd_13fd_stop_on_invalid_vram &&
+-	    amdgpu_discovery == 2 &&
+-	    adev->asic_type == CHIP_IP_DISCOVERY &&
+-	    adev->pdev->vendor == 0x1002 &&
+-	    adev->pdev->device == 0x13fd &&
+-	    (adev->apu_flags & AMD_APU_IS_CYAN_SKILLFISH2) &&
+-	    (!memsize || memsize == ~0U)) {
+-		dev_err(adev->dev,
+-			"Preflight stop: NBIO RCC_CONFIG_MEMSIZE=%#x; skipping VRAM manager/GART allocation\n",
+-			memsize);
+-		return -ENODEV;
++	if (gmc_v10_0_is_4700s(adev)) {
++		if (!IS_ENABLED(CONFIG_X86_64) || !(adev->flags & AMD_IS_APU) ||
++		    amdgpu_passthrough(adev) || amdgpu_sriov_vf(adev) ||
++		    amdgpu_ip_version(adev, GC_HWIP, 0) != IP_VERSION(10, 1, 3) ||
++		    adev->gmc.xgmi.num_physical_nodes || adev->gmc.xgmi.physical_node_id) {
++			dev_err(adev->dev, "4700S prime: unsupported UMA topology\n");
++			return -ENODEV;
++		}
++		if (!memsize || memsize == U32_MAX) {
++			if (ipd_13fd_stop_on_invalid_vram) {
++				dev_err(adev->dev, "4700S prime: invalid NBIO MEMSIZE=%#x\n", memsize);
++				return -ENODEV;
++			}
++			dev_warn(adev->dev, "4700S prime: NBIO MEMSIZE=%#x unavailable, using verified UMA\n",
++				 memsize);
++			memsize = SZ_256M / SZ_1M;
++		}
++		if (memsize != SZ_256M / SZ_1M ||
++		    region_intersects(GMC_4700S_BASE, SZ_256M, IORESOURCE_SYSTEM_RAM,
++				      IORES_DESC_NONE) != REGION_DISJOINT) {
++			dev_err(adev->dev, "4700S prime: unsafe UMA range or NBIO MEMSIZE=%#x\n",
++				memsize);
++			return -EINVAL;
++		}
+ 	}
+ 
++	adev->gmc.mc_vram_size = (u64)memsize * SZ_1M;
++	adev->gmc.real_vram_size = adev->gmc.mc_vram_size;
+ 	if (!(adev->flags & AMD_IS_APU)) {
+ 		r = amdgpu_device_resize_fb_bar(adev);
+ 		if (r)
+@@ -750,36 +785,11 @@
+ 
+ #ifdef CONFIG_X86_64
+ 	if ((adev->flags & AMD_IS_APU) && !amdgpu_passthrough(adev)) {
+-		adev->gmc.aper_base = adev->gfxhub.funcs->get_mc_fb_offset(adev);
++		adev->gmc.aper_base = gmc_v10_0_is_4700s(adev) ?
++			GMC_4700S_BASE : adev->gfxhub.funcs->get_mc_fb_offset(adev);
+ 		adev->gmc.aper_size = adev->gmc.real_vram_size;
+-
+-		/* BAR0 reads back all ones on this board. Only use the UMA
+-		 * range verified against the 4700S memory HOB and E820 map.
+-		 */
+-		if (adev->pdev->vendor == 0x1002 && adev->pdev->device == 0x13fd) {
+-			int walk_r = walk_iomem_res_desc(IORES_DESC_RESERVED, IORESOURCE_MEM,
+-						adev->gmc.aper_base,
+-						adev->gmc.aper_base + adev->gmc.aper_size - 1,
+-						&adev->gmc, gmc_v10_0_uma_reserved);
+-			dev_info(adev->dev,
+-				 "4700S UMA check: aper_base=%#llx aper_size=%#llx fb_loc=%#llx walk=%d\n",
+-				 (u64)adev->gmc.aper_base, (u64)adev->gmc.aper_size,
+-				 adev->gfxhub.funcs->get_fb_location(adev), walk_r);
+-			/* FB_OFFSET/BASE registers are programmed later in gfxhub hw_init;
+-			 * at sw_init they still read reset defaults.  Use the geometry
+-			 * verified against the e820 map directly. */
+-			adev->gmc.aper_base = 0x460000000ULL;
+-			adev->gmc.aper_size = SZ_256M;
+-			if (0) {
+-				dev_err(adev->dev, "4700S: unverified UMA aperture, stopping before GART allocation\n");
+-				return -ENODEV;
+-			}
+-			dev_info(adev->dev, "4700S: using 256 MiB UMA aperture at %#llx\n",
+-				 (unsigned long long)adev->gmc.aper_base);
+-		}
+ 	}
+ #endif
+-
+ 	adev->gmc.visible_vram_size = adev->gmc.aper_size;
+ 
+ 	/* set the gart size */
+@@ -800,6 +810,19 @@
+ 	}
+ 
+ 	gmc_v10_0_vram_gtt_location(adev, &adev->gmc);
++	if (gmc_v10_0_is_4700s(adev)) {
++		if (!gmc_v10_0_4700s_geometry_valid(adev)) {
++			dev_err(adev->dev, "4700S prime: invalid pre-BO memory layout\n");
++			return -EINVAL;
++		}
++		dev_info(adev->dev,
++			 "4700S prime: sw_init UMA=%#llx size=%#llx vram=%#llx..%#llx offset=%#llx gart=%#llx..%#llx\n",
++			 (u64)adev->gmc.aper_base, (u64)adev->gmc.aper_size,
++			 adev->gmc.vram_start, adev->gmc.vram_end,
++			 adev->vm_manager.vram_base_offset, adev->gmc.gart_start,
++			 adev->gmc.gart_end);
++	}
++
+ 
+ 	return 0;
+ }
+@@ -849,8 +872,8 @@
+ 		/*
+ 		 * The opt-in 1002:13fd no-VBIOS route skips ATOM initialization.
+ 		 * Do not query ATOM VRAM metadata without an ATOM context. Keep
+-		 * metadata unknown; GMC still has to discover memory size/location
+-		 * through its normal hardware path. This does not initialize memory.
++		 * metadata unknown. The board-specific MC path supplies geometry
++		 * without relying on GC register access.
+ 		 */
+ 		dev_warn(adev->dev,
+ 			 "No ATOM context; VRAM type/width/vendor remain unknown\n");
+@@ -1007,6 +1030,42 @@
+ {
+ }
+ 
++static int gmc_v10_0_4700s_check_root(struct amdgpu_device *adev)
++{
++	struct amdgpu_bo *bo = adev->gart.bo;
++	u64 root, pa, size = adev->gart.table_size;
++
++	if (!gmc_v10_0_4700s_geometry_valid(adev) ||
++	    !bo->tbo.resource || bo->tbo.resource->mem_type != TTM_PL_VRAM ||
++	    !size || size > SZ_256M || size > amdgpu_bo_size(bo)) {
++		dev_err(adev->dev, "4700S prime: invalid GART storage or UMA geometry\n");
++		return -EINVAL;
++	}
++
++	if (!adev->mem_scratch.robj || !adev->mem_scratch.robj->tbo.resource ||
++	    adev->mem_scratch.robj->tbo.resource->mem_type != TTM_PL_VRAM ||
++	    !IS_ALIGNED(adev->mem_scratch.gpu_addr, AMDGPU_GPU_PAGE_SIZE) ||
++	    adev->mem_scratch.gpu_addr < GMC_4700S_BASE ||
++	    adev->mem_scratch.gpu_addr > GMC_4700S_END - (AMDGPU_GPU_PAGE_SIZE - 1)) {
++		dev_err(adev->dev, "4700S prime: invalid UMA scratch page at %#llx\n",
++			(u64)adev->mem_scratch.gpu_addr);
++		return -EINVAL;
++	}
++
++	root = amdgpu_bo_gpu_offset(bo);
++	pa = amdgpu_gmc_vram_mc2pa(adev, root);
++	if (root < GMC_4700S_BASE || root > GMC_4700S_END - (size - 1) ||
++	    !IS_ALIGNED(root, AMDGPU_GPU_PAGE_SIZE) || pa != root ||
++	    (pa & 0xFFFF00000000003FULL)) {
++		dev_err(adev->dev, "4700S prime: invalid GART root=%#llx pa=%#llx size=%#llx\n",
++			root, pa, size);
++		return -EINVAL;
++	}
++	dev_info(adev->dev, "4700S prime: GART root=%#llx pa=%#llx bytes=%#llx scratch=%#llx\n",
++		 root, pa, size, (u64)adev->mem_scratch.gpu_addr);
++	return 0;
++}
++
+ /**
+  * gmc_v10_0_gart_enable - gart enable
+  *
+@@ -1022,6 +1081,12 @@
+ 		return -EINVAL;
+ 	}
+ 
++	if (gmc_v10_0_is_4700s(adev)) {
++		r = gmc_v10_0_4700s_check_root(adev);
++		if (r)
++			return r;
++	}
++
+ 	amdgpu_gtt_mgr_recover(&adev->mman.gtt_mgr);
+ 
+ 	if (!adev->in_s0ix) {
+--- a/gfxhub_v2_0.c
++++ b/gfxhub_v2_0.c
+@@ -164,27 +164,22 @@
+ 		WREG32_SOC15(GC, 0, mmGCMC_VM_SYSTEM_APERTURE_HIGH_ADDR,
+ 			     max(adev->gmc.fb_end, adev->gmc.agp_end) >> 18);
+ 
++		if (adev->pdev->vendor == 0x1002 && adev->pdev->device == 0x13fd) {
++			WREG32_SOC15(GC, 0, mmGCMC_VM_SYSTEM_APERTURE_LOW_ADDR, 0);
++			WREG32_SOC15(GC, 0, mmGCMC_VM_SYSTEM_APERTURE_HIGH_ADDR, 0x11c00);
++			/* Memory routing: NB_TOP_OF_DRAM tells the MC where DRAM ends.
++			 * Zero values route fetches into the MMIO window -> TCIU stall. */
++			WREG32_SOC15(GC, 0, mmGCMC_VM_NB_TOP_OF_DRAM_SLOT1, 0x70000000);
++			WREG32_SOC15(GC, 0, mmGCMC_VM_NB_LOWER_TOP_OF_DRAM2, 0x70000001);
++			WREG32_SOC15(GC, 0, mmGCMC_VM_NB_UPPER_TOP_OF_DRAM2, 0x00000004);
++			WREG32_SOC15(GC, 0, mmGCMC_VM_NB_MMIOBASE, 0x8000);
++			WREG32_SOC15(GC, 0, mmGCMC_VM_NB_MMIOLIMIT, 0xffff);
++			WREG32_SOC15(GC, 0, mmGCMC_VM_NB_PCI_CTRL, 0x800000);
++			WREG32_SOC15(GC, 0, mmGCMC_VM_APT_CNTL, 0x2);
++		}
++
+ 		/* Set default page address. */
+-		if (adev->pdev->device == 0x13fd) {
+-		/* 4700S: BIOS carves 256MiB at 0x460000000 (e820 reserved).
+-		 * PSP never programmed FB location because stock firmware
+-		 * keeps the GPU disabled.  Program it here. */
+-		WREG32_SOC15(GC, 0, mmGCMC_VM_FB_LOCATION_BASE, 0x460);
+-		WREG32_SOC15(GC, 0, mmGCMC_VM_FB_LOCATION_TOP, 0x46f);
+-		WREG32_SOC15(GC, 0, mmGCMC_VM_FB_OFFSET, 0x460);
+-		WREG32_SOC15(GC, 0, mmGCMC_VM_SYSTEM_APERTURE_LOW_ADDR, 0);
+-		WREG32_SOC15(GC, 0, mmGCMC_VM_SYSTEM_APERTURE_HIGH_ADDR, 0x11c00);
+-		/* Memory routing: NB_TOP_OF_DRAM tells the MC where DRAM ends.
+-		 * Zero values route fetches into the MMIO window -> TCIU stall. */
+-		WREG32_SOC15(GC, 0, mmGCMC_VM_NB_TOP_OF_DRAM_SLOT1, 0x70000000);
+-		WREG32_SOC15(GC, 0, mmGCMC_VM_NB_LOWER_TOP_OF_DRAM2, 0x70000001);
+-		WREG32_SOC15(GC, 0, mmGCMC_VM_NB_UPPER_TOP_OF_DRAM2, 0x00000004);
+-		WREG32_SOC15(GC, 0, mmGCMC_VM_NB_MMIOBASE, 0x8000);
+-		WREG32_SOC15(GC, 0, mmGCMC_VM_NB_MMIOLIMIT, 0xffff);
+-		WREG32_SOC15(GC, 0, mmGCMC_VM_NB_PCI_CTRL, 0x800000);
+-		WREG32_SOC15(GC, 0, mmGCMC_VM_APT_CNTL, 0x2);
+-	}
+-	value = amdgpu_gmc_vram_mc2pa(adev, adev->mem_scratch.gpu_addr);
++		value = amdgpu_gmc_vram_mc2pa(adev, adev->mem_scratch.gpu_addr);
+ 		WREG32_SOC15(GC, 0, mmGCMC_VM_SYSTEM_APERTURE_DEFAULT_ADDR_LSB,
+ 			     (u32)(value >> 12));
+ 		WREG32_SOC15(GC, 0, mmGCMC_VM_SYSTEM_APERTURE_DEFAULT_ADDR_MSB,
+@@ -361,8 +356,49 @@
+ 	}
+ }
+ 
++/* Program the verified geometry first. Don't turn all-ones MMIO into
++ * control-register writes if the GC window is still inaccessible.
++ */
++static int gfxhub_v2_0_4700s_init_fb(struct amdgpu_device *adev)
++{
++	u32 base = adev->gmc.vram_start >> 24;
++	u32 top = adev->gmc.vram_end >> 24;
++	u32 offset = adev->vm_manager.vram_base_offset >> 24;
++	u32 rb_base, rb_top, rb_offset;
++	unsigned int i;
++
++	WREG32_SOC15(GC, 0, mmGCMC_VM_FB_LOCATION_BASE, base);
++	WREG32_SOC15(GC, 0, mmGCMC_VM_FB_LOCATION_TOP, top);
++	WREG32_SOC15(GC, 0, mmGCMC_VM_FB_OFFSET, offset);
++
++	for (i = 0; i < 100; i++) {
++		rb_base = RREG32_SOC15(GC, 0, mmGCMC_VM_FB_LOCATION_BASE);
++		rb_top = RREG32_SOC15(GC, 0, mmGCMC_VM_FB_LOCATION_TOP);
++		rb_offset = RREG32_SOC15(GC, 0, mmGCMC_VM_FB_OFFSET);
++		if (REG_GET_FIELD(rb_base, GCMC_VM_FB_LOCATION_BASE, FB_BASE) == base &&
++		    REG_GET_FIELD(rb_top, GCMC_VM_FB_LOCATION_TOP, FB_TOP) == top &&
++		    REG_GET_FIELD(rb_offset, GCMC_VM_FB_OFFSET, FB_OFFSET) == offset) {
++			dev_info(adev->dev, "4700S prime: gfxhub FB verified base=%#x top=%#x offset=%#x\n",
++				 rb_base, rb_top, rb_offset);
++			return 0;
++		}
++		udelay(10);
++	}
++
++	dev_err(adev->dev, "4700S prime: gfxhub FB unavailable or mismatched base=%#x top=%#x offset=%#x\n",
++		rb_base, rb_top, rb_offset);
++	return -EIO;
++}
++
+ static int gfxhub_v2_0_gart_enable(struct amdgpu_device *adev)
+ {
++	if (adev->pdev->vendor == 0x1002 && adev->pdev->device == 0x13fd) {
++		int r = gfxhub_v2_0_4700s_init_fb(adev);
++
++		if (r)
++			return r;
++	}
++
+ 	/* GART Enable. */
+ 	gfxhub_v2_0_init_gart_aperture_regs(adev);
+ 	gfxhub_v2_0_init_system_aperture_regs(adev);
+--- a/amdgpu_device.c
++++ b/amdgpu_device.c
+@@ -1486,9 +1486,14 @@
+  */
+ static int amdgpu_device_mem_scratch_init(struct amdgpu_device *adev)
+ {
++	u32 domain = AMDGPU_GEM_DOMAIN_VRAM | AMDGPU_GEM_DOMAIN_GTT;
++
++	/* Both hubs use mc2pa for this page before the GART is usable. */
++	if (adev->pdev->vendor == 0x1002 && adev->pdev->device == 0x13fd)
++		domain = AMDGPU_GEM_DOMAIN_VRAM;
++
+ 	return amdgpu_bo_create_kernel(adev, AMDGPU_GPU_PAGE_SIZE, PAGE_SIZE,
+-				       AMDGPU_GEM_DOMAIN_VRAM |
+-				       AMDGPU_GEM_DOMAIN_GTT,
++				       domain,
+ 				       &adev->mem_scratch.robj,
+ 				       &adev->mem_scratch.gpu_addr,
+ 				       (void **)&adev->mem_scratch.ptr);

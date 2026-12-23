@@ -1,0 +1,184 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -10158,7 +10158,7 @@
+ #define GFX102_BYTES (GFX112_IB_START + GFX102_TRIALS * PAGE_SIZE)
+ 
+ static int gfx10_shader98_once(struct amdgpu_ring *q, struct gfx10_shader94 *s,
+-			      u32 slot, u64 fence, u32 trial)
++			      u32 trial)
+ {
+ 	/* Each lane loads A,B and stores A+B modulo 2^32 plus HW_ID1. */
+ 	static const u32 code[] = {
+@@ -10173,8 +10173,10 @@
+ 	const u32 bytes = GFX102_BYTES;
+ 	u32 masks[2][2] = {}, group_id = 0, inconsistent = 0, missing = 0, outside = 0;
+ 	struct amdgpu_device *adev = q->adev;
+-	const u32 cookie = 0xaf00cafe + trial;
+-	u32 *mem, *out, *in, i, t, polls, good = 0, guards = 0, value = 0;
++	struct dma_fence *done = NULL;
++	u32 start = q->fence_drv.sync_seq, completed;
++	long waited;
++	u32 *mem, *out, *in, i, t, good = 0, guards = 0;
+ 	struct amdgpu_ib ib = {};
+ 	u32 ib_offset, wrong = 0;
+ 	u64 dst;
+@@ -10210,14 +10212,15 @@
+ 	for (i = 0; i < GFX113_HALF / sizeof(*out); i++)
+ 		if (READ_ONCE(out[i]) != 0xcafedead)
+ 			return -EIO;
+-	WRITE_ONCE(adev->wb.wb[slot], cpu_to_le32(~cookie));
++	if (!q->sched.ready || atomic_read(&q->fence_drv.last_seq) != start)
++		return -EIO;
+ 	dma_wmb();
+ 	if (RREG32_SOC15(GC, 0, mmGCVM_L2_PROTECTION_FAULT_STATUS) ||
+ 	    RREG32_SOC15(GC, 0, mmCP_MEC_CNTL) ||
+ 	    RREG32_SOC15(GC, 0, mmCP_ME_CNTL) != 0x15000000)
+ 		return -EIO;
+-	dev_info(adev->dev, "4700S prime: shader115 code=%#llx output=%#llx fence=%#llx lanes=%u\n",
+-		 s->gpu, dst, fence, lanes);
++	dev_info(adev->dev, "4700S prime: shader116 code=%#llx output=%#llx lanes=%u\n",
++		 s->gpu, dst, lanes);
+ 	if (!q->funcs || !q->funcs->emit_ib)
+ 		return -EINVAL;
+ 	ib_offset = GFX112_IB_START + (trial - 1) * PAGE_SIZE;
+@@ -10274,20 +10277,20 @@
+ #undef IB112
+ 	dma_wmb();
+ 	amdgpu_device_flush_hdp(adev, NULL);
+-	dev_info(adev->dev, "4700S prime: shader115 ib=%#llx dw=%u trial=%u\n",
++	dev_info(adev->dev, "4700S prime: shader116 ib=%#llx dw=%u trial=%u\n",
+ 		 ib.gpu_addr, ib.length_dw, trial);
+-	r = amdgpu_ring_alloc(q, 16);
++	r = amdgpu_ib_schedule(q, 1, &ib, NULL, &done);
+ 	if (r)
+ 		return r;
+-	amdgpu_ring_emit_ib(q, NULL, &ib, 0);
+-	amdgpu_ring_emit_fence(q, fence, cookie, 0);
+-	amdgpu_ring_commit(q);
+-	for (polls = 0; polls < adev->usec_timeout; polls++) {
+-		value = le32_to_cpu(READ_ONCE(adev->wb.wb[slot]));
+-		if (value == cookie)
+-			break;
+-		udelay(1);
+-	}
++	waited = dma_fence_wait_timeout(done, false, msecs_to_jiffies(500));
++	r = waited > 0 ? dma_fence_get_status(done) :
++		(waited < 0 ? (int)waited : -ETIMEDOUT);
++	dma_fence_put(done);
++	completed = atomic_read(&q->fence_drv.last_seq);
++	dev_info(adev->dev, "4700S prime: native116 trial=%u start=%u emitted=%u completed=%u status=%d\n",
++		 trial, start, q->fence_drv.sync_seq, completed, r);
++	if (r <= 0 || q->fence_drv.sync_seq != start + 1 || completed != start + 1)
++		return r < 0 ? r : -EIO;
+ 	dma_rmb();
+ 	for (i = 0; i < lanes; i++) {
+ 		u32 sum = READ_ONCE(out[2 * i]);
+@@ -10331,18 +10334,16 @@
+ 		guards += READ_ONCE(in[i]) != 0xcafedead;
+ 	}
+ 	r = gfx10_kcq93_state(q, "after-dispatch", true);
+-	dev_info(adev->dev, "4700S prime: shader115 trial=%u valid=%u/%u missing=%u inconsistent=%u guard_changes=%u outside=%u masks=%#x/%#x/%#x/%#x first=%#x last=%#x fence=%#x polls=%u check=%d wrong=%u\n",
++	dev_info(adev->dev, "4700S prime: shader116 trial=%u valid=%u/%u missing=%u inconsistent=%u guard_changes=%u outside=%u masks=%#x/%#x/%#x/%#x first=%#x last=%#x seq=%u check=%d wrong=%u\n",
+ 		 trial, good, lanes, missing, inconsistent, guards, outside, masks[0][0], masks[0][1], masks[1][0],
+-		 masks[1][1], READ_ONCE(out[0]), READ_ONCE(out[2 * (lanes - 1)]), value, polls, r, wrong);
+-	if (value != cookie)
+-		return -ETIMEDOUT;
++		 masks[1][1], READ_ONCE(out[0]), READ_ONCE(out[2 * (lanes - 1)]), completed, r, wrong);
+ 	return r || good != lanes || guards ? -EIO : 0;
+ }
+ 
+ static int gfx10_midpoint100(struct amdgpu_ring *q, u32 slot, u64 fence)
+ {
+ 	struct amdgpu_device *adev = q->adev;
+-	const u32 tag = 0xaff0cafe;
++	const u32 tag = 0xb0f0cafe;
+ 	u32 value = 0, polls;
+ 	int r;
+ 
+@@ -10361,7 +10362,7 @@
+ 	}
+ 	dma_rmb();
+ 	r = gfx10_kcq93_state(q, "midpoint", true);
+-	dev_info(adev->dev, "4700S prime: shader115 midpoint=%#x expected=%#x polls=%u check=%d\n",
++	dev_info(adev->dev, "4700S prime: shader116 midpoint=%#x expected=%#x polls=%u check=%d\n",
+ 		 value, tag, polls, r);
+ 	return value == tag ? r : -ETIMEDOUT;
+ }
+@@ -10382,7 +10383,7 @@
+ 		WREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX, saved);
+ 	}
+ 	mutex_unlock(&adev->grbm_idx_mutex);
+-	dev_info(adev->dev, "4700S prime: shader115 gates trial=%u pg=%#x mgcg=%#x index=%#x spi_static=%#x/%#x/%#x/%#x\n",
++	dev_info(adev->dev, "4700S prime: shader116 gates trial=%u pg=%#x mgcg=%#x index=%#x spi_static=%#x/%#x/%#x/%#x\n",
+ 		 trial, pg, mgcg, saved, spi[0], spi[1], spi[2], spi[3]);
+ }
+ 
+@@ -10406,9 +10407,9 @@
+ 			if (r)
+ 				return r;
+ 		}
+-		r = gfx10_shader98_once(q, s, slot, fence, trial);
++		r = gfx10_shader98_once(q, s, trial);
+ 		gfx10_gates104(adev, trial);
+-		dev_info(adev->dev, "4700S prime: shader115 status trial=%u rc=%d cpc=%#x grbm=%#x se0=%#x se1=%#x spi_wf=%#x\n",
++		dev_info(adev->dev, "4700S prime: shader116 status trial=%u rc=%d cpc=%#x grbm=%#x se0=%#x se1=%#x spi_wf=%#x\n",
+ 			 trial, r, RREG32_SOC15(GC, 0, mmCP_CPC_STATUS),
+ 			 RREG32_SOC15(GC, 0, mmGRBM_STATUS),
+ 			 RREG32_SOC15(GC, 0, mmGRBM_STATUS_SE0),
+@@ -10428,7 +10429,8 @@
+ static struct amdgpu_ring *gfx114_owner;
+ static DECLARE_COMPLETION(gfx114_done);
+ 
+-static int gfx10_irq114(struct amdgpu_ring *q, u32 slot, u64 addr)
++static int gfx10_irq114(struct amdgpu_ring *q, u32 slot, u64 addr,
++			struct gfx10_shader94 *shader)
+ {
+ 	struct amdgpu_device *adev = q->adev;
+ 	struct amdgpu_irq_src *src = &adev->gfx.eop_irq;
+@@ -10497,7 +10499,6 @@
+ 		r = amdgpu_ring_test_helper(q);
+ 		if (!r)
+ 			r = amdgpu_ring_test_ib(q, msecs_to_jiffies(500));
+-		q->sched.ready = false;
+ 		emitted = q->fence_drv.sync_seq;
+ 		completed = atomic_read(&q->fence_drv.last_seq);
+ 		check = gfx10_kcq93_state(q, "after-native-ib", true);
+@@ -10505,6 +10506,9 @@
+ 			r = -EIO;
+ 		dev_info(adev->dev, "4700S prime: native115 start=%u emitted=%u completed=%u check=%d rc=%d\n",
+ 			 start, emitted, completed, check, r);
++		if (!r)
++			r = gfx10_shader94_run(q, shader, slot, addr);
++		q->sched.ready = false;
+ 	}
+ release:
+ 	put = amdgpu_irq_put(adev, src, type);
+@@ -10540,7 +10544,7 @@
+ 		amdgpu_bo_free_kernel(&d->shader.bo, &d->shader.gpu, &d->shader.cpu);
+ 		amdgpu_device_wb_free(adev, d->slot);
+ 		kfree(d);
+-		dev_info(adev->dev, "4700S prime: shader115 deferred cleanup complete\n");
++		dev_info(adev->dev, "4700S prime: shader116 deferred cleanup complete\n");
+ 	}
+ 	mutex_unlock(&gfx10_pending96_lock);
+ }
+@@ -10604,7 +10608,7 @@
+ 		dma_wmb();
+ 		se0 = READ_ONCE(mqd->compute_static_thread_mgmt_se0);
+ 		se1 = READ_ONCE(mqd->compute_static_thread_mgmt_se1);
+-		dev_info(adev->dev, "4700S prime: shader115 MQD se0=%#x se1=%#x\n",
++		dev_info(adev->dev, "4700S prime: shader116 MQD se0=%#x se1=%#x\n",
+ 			 se0, se1);
+ 		if (se0 != mask0 || se1 != mask1) {
+ 			r = -EIO;
+@@ -10652,9 +10656,7 @@
+ 	dev_info(adev->dev, "4700S prime: kcq93 fence=%#x expected=%#x polls=%u rc=%d\n",
+ 		 value, cookie, i, r);
+ 	if (!r && prime_shader_trial)
+-		r = gfx10_shader94_run(q, &d->shader, slot, addr);
+-	if (!r && prime_shader_trial)
+-		r = gfx10_irq114(q, slot, addr);
++		r = gfx10_irq114(q, slot, addr, &d->shader);
+ unmap_queue:
+ 	unload = gfx10_kcq93_map(q, false, &unmap);
+ 	check = gfx10_kcq93_state(q, "unmapped", false);

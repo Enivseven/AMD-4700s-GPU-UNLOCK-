@@ -1,0 +1,113 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -6790,7 +6790,7 @@
+ 		     gfx10_4700s_tcc_profile(adev) && !amdgpu_sriov_vf(adev) &&
+ 		     !prime_tcc_trial && mode <= 1 && !adev->gfx.kiq[0].ring.sched.ready;
+ 
+-	dev_info(adev->dev, "4700S prime: round=24 probe=%u pair=%u\n", probe, prime_utcl1_pair);
++	dev_info(adev->dev, "4700S prime: round=25 probe=%u pair=%u\n", probe, prime_utcl1_pair);
+ 	if (prime_vm_mode && !probe)
+ 		dev_info(adev->dev, "4700S prime: VM probe skipped (mode, selector, profile, KIQ or conflicting trial)\n");
+ 	if (mode > 3 || !gfx10_4700s_tcc_profile(adev) || nc != 16 ||
+@@ -7184,6 +7184,72 @@
+ 	return 0;
+ }
+ 
++static bool prime_norm_trial;
++module_param_named(prime_norm_trial, prime_norm_trial, bool, 0444);
++MODULE_PARM_DESC(prime_norm_trial, "4700S: one range-0 trial, stop after PFP PRIME");
++
++static int gfx10_norm_trial(struct amdgpu_device *adev)
++{
++	u32 base, limit, hole;
++	int ret = -EBUSY;
++
++	if (!gfx10_4700s_tcc_profile(adev) || !gfx10_local_fw(adev, true) ||
++	    adev->gfx.pfp.pfp_fw_gpu_addr != 0x46fd80000ULL ||
++	    adev->gmc.vram_start != 0x460000000ULL || adev->gmc.vram_end != 0x46fffffffULL ||
++	    amdgpu_sriov_vf(adev) || amdgpu_passthrough(adev) ||
++	    prime_gl2_mode != 1 || prime_tcc_trial || prime_vm_mode != 1 ||
++	    adev->gfx.kiq[0].ring.sched.ready)
++		return -EINVAL;
++
++	mutex_lock(&adev->grbm_idx_mutex);
++	gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
++	base = RREG32_SOC15(GC, 0, mmGCEA_ADDRNORM_BASE_ADDR0);
++	limit = RREG32_SOC15(GC, 0, mmGCEA_ADDRNORM_LIMIT_ADDR0);
++	hole = RREG32_SOC15(GC, 0, mmGCEA_ADDRNORMDRAM_HOLE_CNTL);
++	if (base || limit || hole ||
++	    RREG32_SOC15(GC, 0, mmGCEA_ADDRNORM_BASE_ADDR1) ||
++	    RREG32_SOC15(GC, 0, mmGCEA_ADDRNORM_LIMIT_ADDR1) ||
++	    RREG32_SOC15(GC, 0, mmGCEA_SDP_ENABLE) ||
++	    RREG32_SOC15(GC, 0, mmGCEA_SDP_CREDITS) != 0x101bf ||
++	    RREG32_SOC15(GC, 0, mmGCEA_ERR_STATUS) != 0x300 ||
++	    RREG32_SOC15(GC, 0, mmGUS_SDP_ENABLE) != 1 ||
++	    RREG32_SOC15(GC, 0, mmGUS_SDP_CREDITS) != 0x3f3fff ||
++	    RREG32_SOC15(GC, 0, mmGRBM_STATUS2) != 0x118008 ||
++	    RREG32_SOC15(GC, 0, mmGRBM_STATUS3) != 0x10000000 ||
++	    RREG32_SOC15(GC, 0, mmCP_STAT) ||
++	    RREG32_SOC15(GC, 0, mmCP_ME_CNTL) != 0x15000000 ||
++	    RREG32_SOC15(GC, 0, mmGB_ADDR_CONFIG) != 0x44)
++		goto out;
++
++	/* Local DF F0x110/114 match the reference. GCEA packs the hole
++	 * differently from F0x104. Keep range 0 invalid until the last write.
++	 */
++	ret = -EIO;
++	dev_info(adev->dev, "4700S prime: norm begin view=0\n");
++	WREG32_SOC15(GC, 0, mmGCEA_ADDRNORM_LIMIT_ADDR0, 0x47000);
++	limit = RREG32_SOC15(GC, 0, mmGCEA_ADDRNORM_LIMIT_ADDR0);
++	if (limit != 0x47000)
++		goto out;
++	WREG32_SOC15(GC, 0, mmGCEA_ADDRNORMDRAM_HOLE_CNTL, 0x8001);
++	hole = RREG32_SOC15(GC, 0, mmGCEA_ADDRNORMDRAM_HOLE_CNTL);
++	if (hole != 0x8001 || RREG32_SOC15(GC, 0, mmGCEA_ADDRNORM_BASE_ADDR0) ||
++	    RREG32_SOC15(GC, 0, mmGCEA_ERR_STATUS) != 0x300)
++		goto out;
++	WREG32_SOC15(GC, 0, mmGCEA_ADDRNORM_BASE_ADDR0, 0x1f);
++	base = RREG32_SOC15(GC, 0, mmGCEA_ADDRNORM_BASE_ADDR0);
++	limit = RREG32_SOC15(GC, 0, mmGCEA_ADDRNORM_LIMIT_ADDR0);
++	hole = RREG32_SOC15(GC, 0, mmGCEA_ADDRNORMDRAM_HOLE_CNTL);
++	if (base == 0x1f && limit == 0x47000 && hole == 0x8001 &&
++	    RREG32_SOC15(GC, 0, mmGCEA_ERR_STATUS) == 0x300)
++		ret = 0;
++out:
++	gfx_v10_0_select_se_sh(adev, U32_MAX, U32_MAX, U32_MAX, 0);
++	mutex_unlock(&adev->grbm_idx_mutex);
++	dev_info(adev->dev, "4700S prime: norm result=%d base=%#x limit=%#x hole=%#x\n",
++		 ret, base, limit, hole);
++	return ret;
++}
++
+ static int gfx_v10_0_cp_gfx_load_pfp_microcode(struct amdgpu_device *adev)
+ {
+ 	int r;
+@@ -7260,8 +7326,18 @@
+ 		adev->gfx.pfp.pfp_fw_gpu_addr & 0xFFFFF000);
+ 	WREG32_SOC15(GC, 0, mmCP_PFP_IC_BASE_HI,
+ 		upper_32_bits(adev->gfx.pfp.pfp_fw_gpu_addr));
+-	if (adev->pdev->device == 0x13fd)
++	if (adev->pdev->device == 0x13fd) {
++		if (prime_norm_trial) {
++			r = gfx10_norm_trial(adev);
++			if (r)
++				return r;
++		}
+ 		gfx_v10_0_prime_4700s(adev, usec_timeout);
++		if (prime_norm_trial) {
++			dev_info(adev->dev, "4700S prime: norm diagnostic stop before CP unhalt\n");
++			return -ECANCELED;
++		}
++	}
+ 
+ 	WREG32_SOC15(GC, 0, mmCP_HYP_PFP_UCODE_ADDR, 0);
+ 
+@@ -8830,6 +8906,8 @@
+ 		WREG32_SOC15(GC, 0, mmGRBM_SOFT_RESET, 0);
+ 		udelay(50);
+ 		gfx10_sdp_state(adev, "after-reset");
++		if (prime_norm_trial && !prime_gus_observe)
++			return -EINVAL;
+ 		r = gfx10_4700s_gus_observe(adev);
+ 		if (r) {
+ 			dev_err(adev->dev, "4700S prime: GUS observe stopped before PRIME (%d)\n", r);

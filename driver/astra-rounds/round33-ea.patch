@@ -1,0 +1,285 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -6814,6 +6814,96 @@
+ #undef WALKER_REG
+ }
+ 
++/* Gfx10UpdateEaBlockInfo in PAL maps direct counter 2. Treat the
++ * non-GFX103 selector range as raw events, not Cyan-specific labels.
++ */
++struct gfx10_ea_probe {
++	u32 saved[16], mismatch, restore_bad;
++	u64 samples[2][89][16], ref[2][89], full[2][16];
++};
++
++static const struct gfx10_prime_counter gfx10_ea_reg =
++	PRIME_COUNTER(GCEA_PERFCOUNTER2, 88);
++
++static void gfx10_ea_collect(struct amdgpu_device *adev, u32 base, u64 *out)
++{
++	unsigned int i;
++
++	for (i = 0; i < 16; i++) {
++		gfx_v10_0_select_se_sh(adev, 0, 0, i, 0);
++		out[i] = gfx10_vm_read(adev, base, &gfx10_ea_reg);
++	}
++	gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
++}
++
++/* Enter and leave with counting reset. The last idle selector remains
++ * active for both full windows. Restore it even on PRIME success.
++ */
++static void gfx10_ea_scan(struct amdgpu_device *adev, u32 base,
++			  struct gfx10_ea_probe *ea, unsigned int phase)
++{
++	unsigned int e, i;
++	u32 reg = base + gfx10_ea_reg.select;
++
++	for (e = 0; e < 89; e++) {
++		for (i = 0; i < 16; i++) {
++			gfx_v10_0_select_se_sh(adev, 0, 0, i, 0);
++			if (!phase && !e)
++				ea->saved[i] = RREG32(reg);
++			WREG32(reg, e);
++		}
++		for (i = 0; i < 16; i++) {
++			gfx_v10_0_select_se_sh(adev, 0, 0, i, 0);
++			if (RREG32(reg) != e)
++				ea->mismatch |= BIT(i);
++		}
++		gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
++		gfx10_vm_wait(adev, 100);
++		ea->ref[phase][e] = gfx10_vm_read(adev, base, &gfx10_vm_regs[4]);
++		gfx10_ea_collect(adev, base, ea->samples[phase][e]);
++		gfx10_prime_monitor(adev, CP_PERFMON_STATE_DISABLE_AND_RESET);
++	}
++}
++
++static void gfx10_ea_restore(struct amdgpu_device *adev, u32 base,
++			     struct gfx10_ea_probe *ea)
++{
++	unsigned int n;
++	u32 reg = base + gfx10_ea_reg.select;
++
++	for (n = 16; n; n--) {
++		gfx_v10_0_select_se_sh(adev, 0, 0, n - 1, 0);
++		WREG32(reg, ea->saved[n - 1]);
++		if (RREG32(reg) != ea->saved[n - 1])
++			ea->restore_bad |= BIT(n - 1);
++	}
++	gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
++}
++
++static void gfx10_ea_report(struct amdgpu_device *adev, struct gfx10_ea_probe *ea,
++			    bool primed)
++{
++	unsigned int i, e, p;
++	char line[384];
++
++	dev_info(adev->dev, "4700S perf: ea mismatch=%#x restore_bad=%#x saved0=%#x post=%u\n",
++		 ea->mismatch, ea->restore_bad, ea->saved[0], !primed);
++	for (i = 0; i < 16; i++)
++		dev_info(adev->dev, "4700S perf: ea[%u] id=88 idle=%llu prime=%llu\n",
++			 i, ea->full[0][i], ea->full[1][i]);
++	for (p = 0; p < (primed ? 1 : 2); p++) {
++		for (e = 0; e < 89; e++) {
++			size_t used = 0;
++
++			for (i = 0; i < 16; i++)
++				used += scnprintf(line + used, sizeof(line) - used, "%s%llu",
++						  i ? "," : "", ea->samples[p][e][i]);
++			dev_info(adev->dev, "4700S perf: ea phase=%u id=%u ref=%llu data=%s\n",
++				 p, e, ea->ref[p][e], line);
++		}
++	}
++}
++
+ static void gfx_v10_0_prime_4700s(struct amdgpu_device *adev, unsigned int timeout)
+ {
+ 	static const struct gfx10_prime_counter cp[] = {
+@@ -6858,13 +6948,14 @@
+ 	bool measure, primed;
+ 	u32 mode = prime_gl2_mode;
+ 	struct gfx10_vm_probe vm = {};
++	struct gfx10_ea_probe *ea = NULL;
+ 	bool probe = prime_vm_mode && prime_vm_mode <= 3 &&
+ 		     prime_utcl1_pair < ARRAY_SIZE(gfx10_l1_events) &&
+ 		     prime_vm_event0 <= 90 && prime_vm_event1 <= 90 &&
+ 		     gfx10_4700s_tcc_profile(adev) && !amdgpu_sriov_vf(adev) &&
+ 		     !prime_tcc_trial && mode <= 1 && !adev->gfx.kiq[0].ring.sched.ready;
+ 
+-	dev_info(adev->dev, "4700S prime: round=32 probe=%u pair=%u\n", probe, prime_utcl1_pair);
++	dev_info(adev->dev, "4700S prime: round=33 probe=%u pair=%u\n", probe, prime_utcl1_pair);
+ 	if (prime_vm_mode && !probe)
+ 		dev_info(adev->dev, "4700S prime: VM probe skipped (mode, selector, profile, KIQ or conflicting trial)\n");
+ 	if (mode > 3 || !gfx10_4700s_tcc_profile(adev) || nc != 16 ||
+@@ -6916,6 +7007,8 @@
+ 		}
+ 	}
+ 
++	if (groups && probe && mode == 1 && nc == 16 && na == 4)
++		ea = kzalloc(sizeof(*ea), GFP_KERNEL);
+ 	mutex_lock(&adev->grbm_idx_mutex);
+ 	saved_cntl = RREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL);
+ 	measure = groups && !(saved_cntl & (CP_PERFMON_CNTL__PERFMON_STATE_MASK |
+@@ -7008,10 +7101,14 @@
+ 		gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
+ 		if (probe) {
+ 			gfx10_vm_prepare(adev, base, &vm);
++			if (ea)
++				gfx10_ea_scan(adev, base, ea, 0);
+ 			for (j = 0; j < ARRAY_SIZE(cp); j++)
+ 				groups[0].sel_rb[j] = RREG32(base + cp[j].select);
+ 			gfx10_vm_wait(adev, timeout);
+ 			gfx10_vm_sample(adev, base, &vm, 1);
++			if (ea)
++				gfx10_ea_collect(adev, base, ea->full[0]);
+ 			for (n = 0; n < num; n++) {
+ 				group = &groups[n];
+ 				gfx_v10_0_select_se_sh(adev, 0, 0, group->instance, 0);
+@@ -7051,6 +7148,8 @@
+ 	if (measure) {
+ 		if (probe)
+ 			gfx10_vm_sample(adev, base, &vm, 2);
++		if (ea)
++			gfx10_ea_collect(adev, base, ea->full[1]);
+ 		/* Read every frozen instance before resetting any of them. */
+ 		for (n = 0; n < num; n++) {
+ 			group = &groups[n];
+@@ -7066,6 +7165,11 @@
+ 		}
+ 		gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
+ 		gfx10_prime_monitor(adev, CP_PERFMON_STATE_DISABLE_AND_RESET);
++		if (ea) {
++			if (!primed)
++				gfx10_ea_scan(adev, base, ea, 1);
++			gfx10_ea_restore(adev, base, ea);
++		}
+ 		/* Measure sustained return activity after timeout without issuing another PRIME.
+ 		 * These windows cannot observe a transient at issue time. */
+ 		if (probe && !primed && na == 4) {
+@@ -7125,6 +7229,9 @@
+ 	}
+ 	mutex_unlock(&adev->grbm_idx_mutex);
+ 
++	if (measure && ea)
++		gfx10_ea_report(adev, ea, primed);
++	kfree(ea);
+ 	dev_info(adev->dev, "4700S prime: op=%#x primed=%u waited=%u\n", op, primed, i);
+ 	if (!primed)
+ 		dev_info(adev->dev,
+@@ -7266,102 +7373,6 @@
+ MODULE_PARM_DESC(prime_map_observe, "4700S: observe retained range, stop after PFP PRIME");
+ 
+ static bool prime_gus_observe;
+-static bool prime_decoder_trial;
+-module_param_named(prime_decoder_trial, prime_decoder_trial, bool, 0444);
+-MODULE_PARM_DESC(prime_decoder_trial, "4700S: guarded graphics decoder copy, stop after PRIME");
+-
+-/* Absolute BAR DWORDs from the matched 13fe firmware transfer list.
+- * The generic GC 10.1 field names diverge in this part of the Cyan map.
+- * Row zero enables the chip select. Stage other rows on all views first.
+- */
+-static int gfx10_decoder_trial(struct amdgpu_device *adev)
+-{
+-	static const struct {
+-		u32 src, gc, expected, initial;
+-	} rows[] = {
+-		{ 0x14000, 0x2a67, 0x00000001, 0x00000000 },
+-		{ 0x14004, 0x2a6b, 0x00000000, 0x00000000 },
+-		{ 0x14008, 0x2a6f, 0x003ffffe, 0xfffffffe },
+-		{ 0x1400a, 0x2a71, 0x00000000, 0xfffffffe },
+-		{ 0x1400c, 0x2a73, 0x00124008, 0x00050408 },
+-		{ 0x14010, 0x2a75, 0x24008765, 0x04076543 },
+-		{ 0x14014, 0x2a79, 0xfdc76543, 0x87654321 },
+-		{ 0x14015, 0x2a7b, 0x00000000, 0xa9876543 },
+-		{ 0x1401c, 0x2a7d, 0x00000000, 0x00000000 },
+-		{ 0x1401e, 0x2a7f, 0x00000000, 0x00000000 },
+-		{ 0x14032, 0x2a49, 0x22220001, 0x00000000 },
+-		{ 0x14033, 0x2a4a, 0x11110001, 0x00000000 },
+-		{ 0x14034, 0x2a4b, 0x08888001, 0x00000000 },
+-		{ 0x14035, 0x2a4c, 0x04444001, 0x00000000 },
+-		{ 0x14036, 0x2a4d, 0x00000000, 0x00000000 },
+-		{ 0x1403a, 0x2a51, 0x00000000, 0x00000000 },
+-	};
+-	u32 src[ARRAY_SIZE(rows)], actual = 0;
+-	unsigned int view = 0, j, pass = 0, writes = 0;
+-	int ret = -EBUSY;
+-
+-	if (!prime_map_observe || !prime_gus_observe || prime_pfp_pages ||
+-	    !gfx10_4700s_tcc_profile(adev) || adev->gfx.config.max_texture_channel_caches != 16 ||
+-	    adev->rmmio_size < 0x68600 || prime_gl2_mode != 1 || prime_tcc_trial ||
+-	    RREG32_SOC15(GC, 0, mmGRBM_STATUS2) != 0x118008 ||
+-	    RREG32_SOC15(GC, 0, mmGRBM_STATUS3) != 0x10000000)
+-		return -EINVAL;
+-
+-	mutex_lock(&adev->grbm_idx_mutex);
+-	gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
+-	for (j = 0; j < ARRAY_SIZE(rows); j++) {
+-		actual = src[j] = RREG32(rows[j].src);
+-		if (actual != rows[j].expected)
+-			goto stop;
+-	}
+-	/* Validate, stage, enable, verify. Never broadcast a decoder write. */
+-	for (pass = 1; pass <= 4; pass++) {
+-		for (view = 0; view < 16; view++) {
+-			gfx_v10_0_select_se_sh(adev, 0, 0, view, 0);
+-			j = ARRAY_SIZE(rows);
+-			if (RREG32_SOC15(GC, 0, mmGCEA_ADDRNORM_BASE_ADDR0) != 0x1f ||
+-			    RREG32_SOC15(GC, 0, mmGCEA_ADDRNORM_LIMIT_ADDR0) != 0x47000 ||
+-			    RREG32_SOC15(GC, 0, mmGCEA_ADDRNORMDRAM_HOLE_CNTL) != 0x8001 ||
+-			    RREG32_SOC15(GC, 0, mmGCEA_ERR_STATUS) != 0x300 ||
+-			    RREG32_SOC15(GC, 0, mmGCEA_SDP_ENABLE) ||
+-			    RREG32_SOC15(GC, 0, mmGCEA_SDP_CREDITS) != 0x101bf)
+-				goto stop;
+-			for (j = 0; j < ARRAY_SIZE(rows); j++) {
+-				u32 expected = pass == 4 || (pass == 3 && j) ?
+-					       src[j] : rows[j].initial;
+-
+-				actual = RREG32(rows[j].gc);
+-				if (actual != expected)
+-					goto stop;
+-				if (pass != 2 || !j || actual == src[j])
+-					continue;
+-				WREG32(rows[j].gc, src[j]);
+-				writes++;
+-				actual = RREG32(rows[j].gc);
+-				if (actual != src[j])
+-					goto stop;
+-			}
+-			if (pass == 3) {
+-				j = 0;
+-				WREG32(rows[0].gc, src[0]);
+-				writes++;
+-				actual = RREG32(rows[0].gc);
+-				if (actual != src[0])
+-					goto stop;
+-			}
+-		}
+-	}
+-	ret = 0;
+-stop:
+-	gfx_v10_0_select_se_sh(adev, U32_MAX, U32_MAX, U32_MAX, 0);
+-	mutex_unlock(&adev->grbm_idx_mutex);
+-	if (ret && writes)
+-		ret = -EIO;
+-	dev_info(adev->dev, "4700S prime: decoder trial ret=%d writes=%u pass=%u view=%u row=%u last=%#x\n",
+-		 ret, writes, pass, view, j, actual);
+-	return ret;
+-}
+-
+ static int gfx_v10_0_cp_gfx_load_pfp_microcode(struct amdgpu_device *adev)
+ {
+ 	int r;
+@@ -7459,11 +7470,6 @@
+ 		if (offset)
+ 			dev_info(adev->dev, "4700S prime: placement bo=%#llx offset=%#x ic=%#llx\n",
+ 				 adev->gfx.pfp.pfp_fw_gpu_addr, offset, ic_addr);
+-		if (prime_decoder_trial) {
+-			r = gfx10_decoder_trial(adev);
+-			if (r)
+-				return r;
+-		}
+ 		gfx_v10_0_prime_4700s(adev, usec_timeout);
+ 		if (prime_map_observe) {
+ 			dev_info(adev->dev, "4700S prime: map diagnostic stop before CP unhalt\n");

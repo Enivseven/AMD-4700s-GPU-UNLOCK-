@@ -1,0 +1,30 @@
+prime: op=0x22 primed=1 waited=19
+prime: ring83 pre-setup index grbm_gfx_cntl=0x0 gfx_queue_index=0x0 fetcher_source=0x0 me0_pipe0_vmid=0x0 me0_pipe0_priority=0x2 me0_pipe_priority_cnts=0x8081020
+prime: ring83 pre-setup rb rb_active=0x1 rb0_base_hi=0x0 rb0_base=0x6490 rb0_cntl=0x80a rb0_wptr_hi=0x0 rb0_wptr=0x0 rb0_rptr=0x0 rb_vmid=0x0
+prime: ring83 pre-setup hqd active=0x1 base_hi=0x0 base=0x6490 cntl=0x80a wptr_hi=0x0 wptr=0x0 rptr=0x0 vmid=0x0
+prime: ring83 pre-setup ce ce_base_hi=0x0 ce_base=0x6490 ce_cntl=0x80a ce_wptr_hi=0x0 ce_wptr=0x0 ce_rptr=0x0 ce_csmd_rptr=0x0
+prime: ring83 pre-setup queue mapped=0x0 csmd_rptr=0x0 offset=0x0 queue_priority=0x0 quantum=0xa01 dequeue_request=0x0 que_mgr_control=0x0 hq_status0=0x40000000
+prime: ring83 pre-setup context gfx_mqd_control=0x100 cntx_stat=0x0 meq_stat=0x0 meq_avail=0x200 ce_roq_rb_stat=0x0 queue_thresholds=0x0 int_status_ring0=0x0 busy_stat=0x0
+prime: aux78 CE after=0x22 polls=17 fault=0x0
+prime: aux78 ME after=0x22 polls=18 fault=0x0
+prime: ring83 halted index grbm_gfx_cntl=0x0 gfx_queue_index=0x0 fetcher_source=0x0 me0_pipe0_vmid=0x0 me0_pipe0_priority=0x2 me0_pipe_priority_cnts=0x8081020
+prime: ring83 halted rb rb_active=0x1 rb0_base_hi=0x0 rb0_base=0x6490 rb0_cntl=0x80a rb0_wptr_hi=0x0 rb0_wptr=0x0 rb0_rptr=0x0 rb_vmid=0x0
+prime: ring83 halted hqd active=0x1 base_hi=0x0 base=0x6490 cntl=0x80a wptr_hi=0x0 wptr=0x0 rptr=0x0 vmid=0x0
+prime: ring83 halted ce ce_base_hi=0x0 ce_base=0x6490 ce_cntl=0x80a ce_wptr_hi=0x0 ce_wptr=0x0 ce_rptr=0x0 ce_csmd_rptr=0x0
+prime: ring83 halted queue mapped=0x0 csmd_rptr=0x0 offset=0x0 queue_priority=0x0 quantum=0xa01 dequeue_request=0x0 que_mgr_control=0x0 hq_status0=0x40000000
+prime: ring83 halted context gfx_mqd_control=0x100 cntx_stat=0x0 meq_stat=0x0 meq_avail=0x200 ce_roq_rb_stat=0x0 queue_thresholds=0x0 int_status_ring0=0x0 busy_stat=0x0
+prime: ring83 before index grbm_gfx_cntl=0x0 gfx_queue_index=0x0 fetcher_source=0x0 me0_pipe0_vmid=0x0 me0_pipe0_priority=0x2 me0_pipe_priority_cnts=0x8081020
+prime: ring83 before rb rb_active=0x1 rb0_base_hi=0x0 rb0_base=0x6490 rb0_cntl=0x80a rb0_wptr_hi=0x0 rb0_wptr=0x0 rb0_rptr=0x0 rb_vmid=0x0
+prime: ring83 before hqd active=0x1 base_hi=0x0 base=0x6490 cntl=0x80a wptr_hi=0x0 wptr=0x0 rptr=0x0 vmid=0x0
+prime: ring83 before ce ce_base_hi=0x0 ce_base=0x6490 ce_cntl=0x80a ce_wptr_hi=0x0 ce_wptr=0x0 ce_rptr=0x0 ce_csmd_rptr=0x0
+prime: ring83 before queue mapped=0x0 csmd_rptr=0x0 offset=0x0 queue_priority=0x0 quantum=0xa01 dequeue_request=0x0 que_mgr_control=0x0 hq_status0=0x40000000
+prime: ring83 before context gfx_mqd_control=0x100 cntx_stat=0x0 meq_stat=0x0 meq_avail=0x200 ce_roq_rb_stat=0x0 queue_thresholds=0x0 int_status_ring0=0x0 busy_stat=0x0
+prime: ring83 after index grbm_gfx_cntl=0x0 gfx_queue_index=0x0 fetcher_source=0x0 me0_pipe0_vmid=0x0 me0_pipe0_priority=0x2 me0_pipe_priority_cnts=0x8081020
+prime: ring83 after rb rb_active=0x1 rb0_base_hi=0x0 rb0_base=0x6490 rb0_cntl=0x80a rb0_wptr_hi=0x0 rb0_wptr=0x100 rb0_rptr=0x0 rb_vmid=0x0
+prime: ring83 after hqd active=0x1 base_hi=0x0 base=0x6490 cntl=0x80a wptr_hi=0x0 wptr=0x100 rptr=0x0 vmid=0x0
+prime: ring83 after ce ce_base_hi=0x0 ce_base=0x6490 ce_cntl=0x80a ce_wptr_hi=0x0 ce_wptr=0x100 ce_rptr=0x0 ce_csmd_rptr=0x0
+prime: ring83 after queue mapped=0x0 csmd_rptr=0x0 offset=0x0 queue_priority=0x0 quantum=0xa01 dequeue_request=0x0 que_mgr_control=0x0 hq_status0=0x0
+prime: ring83 after context gfx_mqd_control=0x100 cntx_stat=0x0 meq_stat=0x0 meq_avail=0x200 ce_roq_rb_stat=0x0 queue_thresholds=0x0 int_status_ring0=0x0 busy_stat=0x0
+perf: ring80 ctl=1078484,1078484,1078484,1078484 idle=0,0,0,1076561 csf_ring=0 miu_wait=0 pfp_roq=0 cycles=107848535
+prime: atom74 failed probe, skip APU reset
+[  194.102657] 4700s kernel: amdgpu 0000:01:00.0: probe with driver amdgpu failed with error -5

@@ -1,0 +1,229 @@
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_discovery.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_discovery.c
+@@ -279,6 +279,34 @@
+ #define IP_DISCOVERY_V2		2
+ #define IP_DISCOVERY_V4		4
+ 
++/* No IP base table exists yet. Absolute BAR dwords below are for
++ * physical 13fd only. Never change the selector during early discovery.
++ */
++static void ipd_13fd_link_sample(struct amdgpu_device *adev, unsigned int poll)
++{
++	u32 fb, status, hdr, atom, misc, credit;
++
++	if (amdgpu_passthrough(adev) || adev->rmmio_size < (0x2afb * 4))
++		return;
++	fb = RREG32(0x2980);
++	status = RREG32(0x2002);
++	if (fb == U32_MAX || status == U32_MAX || (!fb && !status)) {
++		dev_info(adev->dev,
++			 "4700S prime: early65 poll=%u gc=unavailable fb=%#x status2=%#x\n",
++			 poll, fb, status);
++		return;
++	}
++	hdr = RREG32(0x277a);
++	atom = RREG32(0x277b);
++	misc = RREG32(0x2702);
++	credit = RREG32(0x2afa);
++	dev_info(adev->dev,
++		 "4700S prime: early65 poll=%u gc=%s fb=%#x status2=%#x hdr277a=%#x atom277b=%#x misc=%#x credit=%#x\n",
++		 poll, hdr == U32_MAX || atom == U32_MAX || misc == U32_MAX ||
++		 credit == U32_MAX ? "incomplete" : "sampled",
++		 fb, status, hdr, atom, misc, credit);
++}
++
+ static int amdgpu_discovery_read_binary_from_mem(struct amdgpu_device *adev,
+ 						 uint8_t *binary)
+ {
+@@ -303,6 +331,9 @@
+ 			msg = RREG32(mmMP0_SMN_C2PMSG_33);
+ 			if (trace && !i)
+ 				first = msg;
++			if (trace && (!i || i == 63 || i == 511 || i == 1999 ||
++				      (msg != U32_MAX && (msg & BIT(31)))))
++				ipd_13fd_link_sample(adev, i + 1);
+ 			if (trace && msg == U32_MAX)
+ 				unavailable++;
+ 			else if (msg & BIT(31))
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -6988,7 +6988,7 @@
+ 	}
+ }
+ 
+-static void gfx_v10_0_prime_4700s(struct amdgpu_device *adev, unsigned int timeout)
++static int gfx_v10_0_prime_4700s(struct amdgpu_device *adev, unsigned int timeout)
+ {
+ 	static const struct gfx10_prime_counter cp[] = {
+ 		PRIME_COUNTER(CPG_PERFCOUNTER0, CPG_PERF_SEL_TCIU_READ_REQUEST_SENT),
+@@ -7212,6 +7212,14 @@
+ 			gfx10_ea_link_sample(adev, link, 0);
+ 	}
+ 
++	/* Avoid the pre-existing credit experiment if the CP has gone away. */
++	op = RREG32_SOC15(GC, 0, mmCP_PFP_IC_OP_CNTL);
++	if (op == U32_MAX) {
++		i = 0;
++		primed = false;
++		goto restore_monitor;
++	}
++
+ 	{
+ 		u32 saved_index = RREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX);
+ 		unsigned int g;
+@@ -7233,19 +7241,26 @@
+ 		gfx10_prime_monitor(adev, CP_PERFMON_STATE_START_COUNTING);
+ 	}
+ 	op = RREG32_SOC15(GC, 0, mmCP_PFP_IC_OP_CNTL);
+-	op = REG_SET_FIELD(op, CP_PFP_IC_OP_CNTL, PRIME_ICACHE, 1);
+-	WREG32_SOC15(GC, 0, mmCP_PFP_IC_OP_CNTL, op);
+-	for (i = 0; i < timeout; i++) {
+-		op = RREG32_SOC15(GC, 0, mmCP_PFP_IC_OP_CNTL);
+-		if (REG_GET_FIELD(op, CP_PFP_IC_OP_CNTL, ICACHE_PRIMED))
+-			break;
+-		udelay(1);
++	i = 0;
++	if (op != U32_MAX) {
++		op = REG_SET_FIELD(op, CP_PFP_IC_OP_CNTL, PRIME_ICACHE, 1);
++		WREG32_SOC15(GC, 0, mmCP_PFP_IC_OP_CNTL, op);
++		for (; i < timeout; i++) {
++			op = RREG32_SOC15(GC, 0, mmCP_PFP_IC_OP_CNTL);
++			if (op == U32_MAX ||
++			    REG_GET_FIELD(op, CP_PFP_IC_OP_CNTL, ICACHE_PRIMED))
++				break;
++			udelay(1);
++		}
+ 	}
+-	primed = REG_GET_FIELD(op, CP_PFP_IC_OP_CNTL, ICACHE_PRIMED);
++	primed = op != U32_MAX && i < timeout &&
++		 REG_GET_FIELD(op, CP_PFP_IC_OP_CNTL, ICACHE_PRIMED);
+ 	if (measure)
+ 		gfx10_prime_monitor(adev,
+ 			     CP_PERFMON_STATE_STOP_COUNTING |
+ 			     CP_PERFMON_CNTL__PERFMON_SAMPLE_ENABLE_MASK);
++	if (op == U32_MAX)
++		goto restore_monitor;
+ 	if (measure && link)
+ 		gfx10_ea_link_sample(adev, link, 2);
+ 	if (!primed) {
+@@ -7314,6 +7329,13 @@
+ 			gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
+ 			gfx10_ea_link_sample(adev, link, 3);
+ 		}
++	}
++restore_monitor:
++	if (measure) {
++		if (op == U32_MAX)
++			gfx10_prime_monitor(adev, CP_PERFMON_STATE_DISABLE_AND_RESET);
++		if (op == U32_MAX && ea)
++			gfx10_ea_restore(adev, base, ea);
+ 		/* Reverse the saves even when indexed views alias. */
+ 		for (n = num; n > 0; n--) {
+ 			group = &groups[n - 1];
+@@ -7331,9 +7353,9 @@
+ 				WREG32(base + gfx10_vm_aux[j], vm.aux[j]);
+ 		}
+ 		gfx10_prime_monitor(adev, saved_cntl);
+-		if (probe)
++		if (probe && op != U32_MAX)
+ 			gfx10_walker_snapshot(adev);
+-		if (!primed) {
++		if (op != U32_MAX && !primed) {
+ 			gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
+ 			gfx_v10_0_prime_window(adev, 0x2d00, 0x2e80);
+ 			gfx_v10_0_prime_window(adev, 0x50a0, 0x50d0);
+@@ -7343,6 +7365,13 @@
+ 	}
+ 	mutex_unlock(&adev->grbm_idx_mutex);
+ 
++	if (op == U32_MAX) {
++		dev_err(adev->dev, "4700S prime: PFP IC register unavailable, refusing CP startup\n");
++		kfree(link);
++		kfree(ea);
++		kfree(groups);
++		return -EIO;
++	}
+ 	if (measure && link)
+ 		gfx10_ea_link_report(adev, link);
+ 	else
+@@ -7363,7 +7392,7 @@
+ 		dev_info(adev->dev, "4700S perf: skipped (%s, cntl=%#x)\n",
+ 			 groups ? "monitor busy" : "topology or allocation", saved_cntl);
+ 		kfree(groups);
+-		return;
++		return 0;
+ 	}
+ 
+ 	if (probe) {
+@@ -7424,6 +7453,8 @@
+ 		}
+ 	}
+ 	kfree(groups);
++	/* Keep the original diagnostic-only behavior for a readable timeout. */
++	return 0;
+ }
+ #undef PRIME_COUNTER
+ 
+@@ -7506,6 +7537,7 @@
+ 	u32 hw, user, target, immediate, delayed, restored, final, user_rb;
+ 	u32 after, user_after;
+ 	bool run;
++	int prime_rc = 0;
+ 
+ 	if (!prime_map_observe || !prime_gus_observe || prime_tcc_trial ||
+ 	    !gfx10_4700s_tcc_profile(adev) || adev->pdev->vendor != 0x1002 ||
+@@ -7533,7 +7565,7 @@
+ 	      !RREG32_SOC15(GC, 0, mmCP_STAT) &&
+ 	      RREG32_SOC15(GC, 0, mmCP_ME_CNTL) == 0x15000000;
+ 	if (run)
+-		gfx_v10_0_prime_4700s(adev, timeout);
++		prime_rc = gfx_v10_0_prime_4700s(adev, timeout);
+ 	after = RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE);
+ 	user_after = RREG32_SOC15(GC, 0, mmCGTS_USER_TCC_DISABLE);
+ 	WREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE, hw);
+@@ -7556,6 +7588,8 @@
+ 		dev_err(adev->dev, "4700S prime: unexpected TCC readback, stop testing\n");
+ 		return -EIO;
+ 	}
++	if (prime_rc)
++		return prime_rc;
+ 	dev_info(adev->dev, "4700S prime: TCC diagnostic stop before CP unhalt\n");
+ 	return -ECANCELED;
+ }
+@@ -7614,12 +7648,16 @@
+ 
+ 	/* Trigger an invalidation of the L1 instruction caches */
+ 	tmp = RREG32_SOC15(GC, 0, mmCP_PFP_IC_OP_CNTL);
++	if (adev->pdev->device == 0x13fd && tmp == U32_MAX)
++		return -EIO;
+ 	tmp = REG_SET_FIELD(tmp, CP_PFP_IC_OP_CNTL, INVALIDATE_CACHE, 1);
+ 	WREG32_SOC15(GC, 0, mmCP_PFP_IC_OP_CNTL, tmp);
+ 
+ 	/* Wait for invalidation complete */
+ 	for (i = 0; i < usec_timeout; i++) {
+ 		tmp = RREG32_SOC15(GC, 0, mmCP_PFP_IC_OP_CNTL);
++		if (adev->pdev->device == 0x13fd && tmp == U32_MAX)
++			return -EIO;
+ 		if (1 == REG_GET_FIELD(tmp, CP_PFP_IC_OP_CNTL,
+ 			INVALIDATE_CACHE_COMPLETE))
+ 			break;
+@@ -7635,6 +7673,8 @@
+ 		amdgpu_device_flush_hdp(adev, NULL);
+ 
+ 	tmp = RREG32_SOC15(GC, 0, mmCP_PFP_IC_BASE_CNTL);
++	if (adev->pdev->device == 0x13fd && tmp == U32_MAX)
++		return -EIO;
+ 	tmp = REG_SET_FIELD(tmp, CP_PFP_IC_BASE_CNTL, VMID, 0);
+ 	tmp = REG_SET_FIELD(tmp, CP_PFP_IC_BASE_CNTL, CACHE_POLICY, 0);
+ 	tmp = REG_SET_FIELD(tmp, CP_PFP_IC_BASE_CNTL, EXE_DISABLE, 0);
+@@ -7664,7 +7704,9 @@
+ 				return -EINVAL;
+ 			return gfx10_4700s_tcc_bit_test(adev, usec_timeout);
+ 		}
+-		gfx_v10_0_prime_4700s(adev, usec_timeout);
++		r = gfx_v10_0_prime_4700s(adev, usec_timeout);
++		if (r)
++			return r;
+ 		if (prime_map_observe) {
+ 			dev_info(adev->dev, "4700S prime: map diagnostic stop before CP unhalt\n");
+ 			return -ECANCELED;

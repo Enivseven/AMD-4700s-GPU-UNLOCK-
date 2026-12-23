@@ -1,0 +1,68 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -7758,8 +7758,36 @@
+ 		 RREG32_SOC15(GC, 0, mmCP_BUSY_STAT));
+ }
+ 
++static void gfx10_ring86_status(struct amdgpu_device *adev, const char *phase)
++{
++	u32 pfp, ce, gfx, fatal, pfp_done, ce_done;
++
++	if (adev->pdev->device != 0x13fd || !prime_ring_trial || !prime_queue_trace)
++		return;
++
++	pfp = RREG32_SOC15(GC, 0, mmCP_PFP_JT_STAT);
++	ce = RREG32_SOC15(GC, 0, mmCP_CE_JT_STAT);
++	gfx = RREG32_SOC15(GC, 0, mmCP_GFX_ERROR);
++	fatal = RREG32_SOC15(GC, 0, mmCP_FATAL_ERROR);
++	pfp_done = RREG32_SOC15(GC, 0, mmCP_PFP_COMPLETION_STATUS);
++	ce_done = RREG32_SOC15(GC, 0, mmCP_CE_COMPLETION_STATUS);
++	if (pfp == U32_MAX || ce == U32_MAX || gfx == U32_MAX ||
++	    fatal == U32_MAX || pfp_done == U32_MAX || ce_done == U32_MAX) {
++		dev_info(adev->dev, "4700S prime: ring86 %s invalid all-ones jt=%#x/%#x gfx=%#x fatal=%#x completion=%#x/%#x\n",
++			 phase, pfp, ce, gfx, fatal, pfp_done, ce_done);
++		return;
++	}
++	dev_info(adev->dev, "4700S prime: ring86 %s jt=%#x/%#x loaded=%u/%u gfx=%#x rb_l1=%u rptr_l1=%u fatal=%#x completion=%#x/%#x\n",
++		 phase, pfp, ce, (u32)REG_GET_FIELD(pfp, CP_PFP_JT_STAT, JT_LOADED),
++		 (u32)REG_GET_FIELD(ce, CP_CE_JT_STAT, JT_LOADED), gfx,
++		 !!(gfx & CP_GFX_ERROR__RB_FETCHER_UTCL1_ERROR_MASK),
++		 !!(gfx & CP_GFX_ERROR__RDPTR_RPT_UTCL1_ERROR_MASK),
++		 fatal, pfp_done, ce_done);
++}
++
+ static void gfx10_ring80_status(struct amdgpu_device *adev, const char *phase)
+ {
++	gfx10_ring86_status(adev, phase);
+ 	gfx10_ring83_status(adev, phase);
+ 	dev_info(adev->dev, "4700S prime: ring81 %s async=%d rings=%u db=%u idx=%#x ctrl=%#x range=%#x/%#x status=%#x roq123=%#x/%#x/%#x avail2=%#x hqd=%#x mapped=%#x\n",
+ 		 phase, amdgpu_async_gfx_ring, adev->gfx.num_gfx_rings,
+@@ -8466,24 +8494,28 @@
+ 	if (r)
+ 		return r;
+ 
++	gfx10_ring86_status(adev, "pre-upload");
+ 	r = gfx_v10_0_cp_gfx_load_pfp_microcode(adev);
+ 	if (r) {
+ 		dev_err(adev->dev, "(%d) failed to load pfp fw\n", r);
+ 		return r;
+ 	}
+ 
++	gfx10_ring86_status(adev, "post-pfp");
+ 	r = gfx_v10_0_cp_gfx_load_ce_microcode(adev);
+ 	if (r) {
+ 		dev_err(adev->dev, "(%d) failed to load ce fw\n", r);
+ 		return r;
+ 	}
+ 
++	gfx10_ring86_status(adev, "post-ce");
+ 	r = gfx_v10_0_cp_gfx_load_me_microcode(adev);
+ 	if (r) {
+ 		dev_err(adev->dev, "(%d) failed to load me fw\n", r);
+ 		return r;
+ 	}
+ 
++	gfx10_ring86_status(adev, "post-me");
+ 	return 0;
+ }
+ 

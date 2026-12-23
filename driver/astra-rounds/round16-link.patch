@@ -1,0 +1,84 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -6656,6 +6656,12 @@
+ 		WALKER_REG(CPG_UTCL1_CNTL), WALKER_REG(CPG_UTCL1_ERROR),
+ 		WALKER_REG(CP_PFP_IC_BASE_LO), WALKER_REG(CP_PFP_IC_BASE_HI),
+ 		WALKER_REG(CP_PFP_IC_BASE_CNTL),
++		WALKER_REG(GUS_SDP_ARB_FINAL), WALKER_REG(GUS_SDP_QOS_VC_PRIORITY),
++		WALKER_REG(GUS_SDP_TAG_RESERVE0), WALKER_REG(GUS_SDP_TAG_RESERVE1),
++		WALKER_REG(GUS_SDP_VCC_RESERVE0), WALKER_REG(GUS_SDP_VCC_RESERVE1),
++		WALKER_REG(GUS_SDP_VCD_RESERVE0), WALKER_REG(GUS_SDP_VCD_RESERVE1),
++		WALKER_REG(GUS_SDP_REQ_CNTL), WALKER_REG(GUS_MISC),
++		WALKER_REG(GUS_MISC2), WALKER_REG(GUS_ERR_STATUS),
+ 		WALKER_REG(GCEA_SDP_ENABLE), WALKER_REG(GCEA_SDP_REQ_CNTL),
+ 		WALKER_REG(GCEA_SDP_TAG_RESERVE0), WALKER_REG(GCEA_SDP_TAG_RESERVE1),
+ 		WALKER_REG(GCEA_SDP_VCC_RESERVE0), WALKER_REG(GCEA_SDP_VCC_RESERVE1),
+@@ -6739,7 +6745,7 @@
+ 		     gfx10_4700s_tcc_profile(adev) && !amdgpu_sriov_vf(adev) &&
+ 		     !prime_tcc_trial && mode <= 1 && !adev->gfx.kiq[0].ring.sched.ready;
+ 
+-	dev_info(adev->dev, "4700S prime: round=15 probe=%u pair=%u\n", probe, prime_utcl1_pair);
++	dev_info(adev->dev, "4700S prime: round=16 probe=%u pair=%u\n", probe, prime_utcl1_pair);
+ 	if (prime_vm_mode && !probe)
+ 		dev_info(adev->dev, "4700S prime: VM probe skipped (mode, selector, profile, KIQ or conflicting trial)\n");
+ 	if (mode > 3 || !gfx10_4700s_tcc_profile(adev) || nc != 16 ||
+@@ -8609,6 +8615,22 @@
+ 	WREG32_SOC15(GC, 0, mmCPG_PSP_DEBUG, data);
+ }
+ 
++static void gfx10_sdp_state(struct amdgpu_device *adev, const char *phase)
++{
++	u32 status2 = RREG32_SOC15(GC, 0, mmGRBM_STATUS2);
++	u32 status3 = RREG32_SOC15(GC, 0, mmGRBM_STATUS3);
++
++	dev_info(adev->dev,
++		 "4700S prime: link phase=%s status2=%#x status3=%#x ea_en=%#x gus_en=%#x ea_credits=%#x gus_credits=%#x misc=%#x misc2=%#x gus_err=%#x\n",
++		 phase, status2, status3,
++		 RREG32_SOC15(GC, 0, mmGCEA_SDP_ENABLE),
++		 RREG32_SOC15(GC, 0, mmGUS_SDP_ENABLE),
++		 RREG32_SOC15(GC, 0, mmGCEA_SDP_CREDITS),
++		 RREG32_SOC15(GC, 0, mmGUS_SDP_CREDITS),
++		 RREG32_SOC15(GC, 0, mmGUS_MISC), RREG32_SOC15(GC, 0, mmGUS_MISC2),
++		 RREG32_SOC15(GC, 0, mmGUS_ERR_STATUS));
++}
++
+ static int gfx_v10_0_hw_init(struct amdgpu_ip_block *ip_block)
+ {
+ 	int r;
+@@ -8622,15 +8644,19 @@
+ 			    GRBM_SOFT_RESET__SOFT_RESET_CPC_MASK |
+ 			    GRBM_SOFT_RESET__SOFT_RESET_CPG_MASK |
+ 			    GRBM_SOFT_RESET__SOFT_RESET_CPAXI_MASK;
++		gfx10_sdp_state(adev, "before-reset");
+ 		dev_info(adev->dev, "4700S CP debug: forcing GRBM soft reset %#x\n", reset);
+ 		WREG32_SOC15(GC, 0, mmGRBM_SOFT_RESET, reset);
+ 		udelay(50);
+ 		WREG32_SOC15(GC, 0, mmGRBM_SOFT_RESET, 0);
+ 		udelay(50);
++		gfx10_sdp_state(adev, "after-reset");
+ 	}
+ 
+ 	if (!amdgpu_emu_mode)
+ 		gfx_v10_0_init_golden_registers(adev);
++	if (adev->pdev->vendor == 0x1002 && adev->pdev->device == 0x13fd)
++		gfx10_sdp_state(adev, "after-golden");
+ 
+ 	amdgpu_gfx_cleaner_shader_init(adev, adev->gfx.cleaner_shader_size,
+ 				       adev->gfx.cleaner_shader_ptr);
+--- a/gfxhub_v2_0.c
++++ b/gfxhub_v2_0.c
+@@ -391,6 +391,14 @@
+ 	if (i)
+ 		dev_info(adev->dev, "4700S prime: GC FB readable after %u waits\n", i);
+ 
++	dev_info(adev->dev,
++		 "4700S prime: link phase=before-fb status2=%#x status3=%#x ea_en=%#x gus_en=%#x ea_credits=%#x gus_credits=%#x misc=%#x misc2=%#x gus_err=%#x\n",
++		 RREG32_SOC15(GC, 0, mmGRBM_STATUS2), RREG32_SOC15(GC, 0, mmGRBM_STATUS3),
++		 RREG32_SOC15(GC, 0, mmGCEA_SDP_ENABLE), RREG32_SOC15(GC, 0, mmGUS_SDP_ENABLE),
++		 RREG32_SOC15(GC, 0, mmGCEA_SDP_CREDITS), RREG32_SOC15(GC, 0, mmGUS_SDP_CREDITS),
++		 RREG32_SOC15(GC, 0, mmGUS_MISC), RREG32_SOC15(GC, 0, mmGUS_MISC2),
++		 RREG32_SOC15(GC, 0, mmGUS_ERR_STATUS));
++
+ 	WREG32_SOC15(GC, 0, mmGCMC_VM_FB_LOCATION_BASE, base);
+ 	WREG32_SOC15(GC, 0, mmGCMC_VM_FB_LOCATION_TOP, top);
+ 	WREG32_SOC15(GC, 0, mmGCMC_VM_FB_OFFSET, offset);

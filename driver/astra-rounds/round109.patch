@@ -1,0 +1,119 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -10146,7 +10146,7 @@
+ static int gfx10_shader98_once(struct amdgpu_ring *q, struct gfx10_shader94 *s,
+ 			      u32 slot, u64 fence, u32 trial)
+ {
+-	/* Four wave32 groups per dispatch. Store (0x47009500 + lane index) XOR HW_ID1.
++	/* 16, 64, 256, then 1024 wave32 groups. Store (0x47009500 + lane index) XOR HW_ID1.
+ 	 * The shader masks the index to the allocated 32768-word output.
+ 	 */
+ 	static const u32 code[] = {
+@@ -10155,11 +10155,12 @@
+ 		0x4a0202ff, 0x47009500, 0x3a020203, 0xdc708000,
+ 		0x00000102, 0xbf810000
+ 	};
+-	const u32 lanes = 128;
++	static const u32 groups[GFX102_TRIALS] = { 16, 64, 256, 1024 };
++	u32 lanes;
+ 	const u32 bytes = GFX102_BYTES;
+ 	u32 masks[2][2] = {}, group_id = 0, inconsistent = 0, missing = 0, outside = 0;
+ 	struct amdgpu_device *adev = q->adev;
+-	const u32 cookie = 0xa800cafe + trial;
++	const u32 cookie = 0xa900cafe + trial;
+ 	u32 *mem, *out, i, polls, good = 0, guards = 0, value = 0;
+ 	u64 dst;
+ 	int r;
+@@ -10169,6 +10170,7 @@
+ 	    s->gpu < adev->gmc.gart_start || s->gpu > adev->gmc.gart_end ||
+ 	    adev->gmc.gart_end - s->gpu < bytes - 1 || s->gpu > U32_MAX - bytes)
+ 		return -ERANGE;
++	lanes = groups[trial - 1] * 32;
+ 	mem = s->cpu;
+ 	dst = s->gpu + PAGE_SIZE + (trial - 1) * GFX102_STRIDE;
+ 	out = mem + (dst - s->gpu) / sizeof(*mem);
+@@ -10190,8 +10192,8 @@
+ 	    RREG32_SOC15(GC, 0, mmCP_MEC_CNTL) ||
+ 	    RREG32_SOC15(GC, 0, mmCP_ME_CNTL) != 0x15000000)
+ 		return -EIO;
+-	dev_info(adev->dev, "4700S prime: shader108 code=%#llx output=%#llx fence=%#llx lanes=128\n",
+-		 s->gpu, dst, fence);
++	dev_info(adev->dev, "4700S prime: shader109 code=%#llx output=%#llx fence=%#llx lanes=%u\n",
++		 s->gpu, dst, fence, lanes);
+ 	r = amdgpu_ring_alloc(q, 48);
+ 	if (r)
+ 		return r;
+@@ -10226,7 +10228,7 @@
+ 	amdgpu_ring_write(q, (prime_shader_se >> 1) & 1);
+ #undef SH94
+ 	amdgpu_ring_write(q, PACKET3_COMPUTE(PACKET3_DISPATCH_DIRECT, 3));
+-	amdgpu_ring_write(q, 4);
++	amdgpu_ring_write(q, lanes / 32);
+ 	amdgpu_ring_write(q, 1);
+ 	amdgpu_ring_write(q, 1);
+ 	amdgpu_ring_write(q, COMPUTE_DISPATCH_INITIATOR__COMPUTE_SHADER_EN_MASK |
+@@ -10272,8 +10274,8 @@
+ 	for (; i < GFX102_STRIDE / sizeof(*out); i++)
+ 		guards += READ_ONCE(out[i]) != 0xcafedead;
+ 	r = gfx10_kcq93_state(q, "after-dispatch", true);
+-	dev_info(adev->dev, "4700S prime: shader108 trial=%u valid=%u/128 missing=%u inconsistent=%u guard_changes=%u outside=%u masks=%#x/%#x/%#x/%#x first=%#x last=%#x fence=%#x polls=%u check=%d\n",
+-		 trial, good, missing, inconsistent, guards, outside, masks[0][0], masks[0][1], masks[1][0],
++	dev_info(adev->dev, "4700S prime: shader109 trial=%u valid=%u/%u missing=%u inconsistent=%u guard_changes=%u outside=%u masks=%#x/%#x/%#x/%#x first=%#x last=%#x fence=%#x polls=%u check=%d\n",
++		 trial, good, lanes, missing, inconsistent, guards, outside, masks[0][0], masks[0][1], masks[1][0],
+ 		 masks[1][1], READ_ONCE(out[0]), READ_ONCE(out[lanes - 1]), value, polls, r);
+ 	if (value != cookie)
+ 		return -ETIMEDOUT;
+@@ -10283,7 +10285,7 @@
+ static int gfx10_midpoint100(struct amdgpu_ring *q, u32 slot, u64 fence)
+ {
+ 	struct amdgpu_device *adev = q->adev;
+-	const u32 tag = 0xa8f0cafe;
++	const u32 tag = 0xa9f0cafe;
+ 	u32 value = 0, polls;
+ 	int r;
+ 
+@@ -10302,7 +10304,7 @@
+ 	}
+ 	dma_rmb();
+ 	r = gfx10_kcq93_state(q, "midpoint", true);
+-	dev_info(adev->dev, "4700S prime: shader108 midpoint=%#x expected=%#x polls=%u check=%d\n",
++	dev_info(adev->dev, "4700S prime: shader109 midpoint=%#x expected=%#x polls=%u check=%d\n",
+ 		 value, tag, polls, r);
+ 	return value == tag ? r : -ETIMEDOUT;
+ }
+@@ -10323,7 +10325,7 @@
+ 		WREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX, saved);
+ 	}
+ 	mutex_unlock(&adev->grbm_idx_mutex);
+-	dev_info(adev->dev, "4700S prime: shader108 gates trial=%u pg=%#x mgcg=%#x index=%#x spi_static=%#x/%#x/%#x/%#x\n",
++	dev_info(adev->dev, "4700S prime: shader109 gates trial=%u pg=%#x mgcg=%#x index=%#x spi_static=%#x/%#x/%#x/%#x\n",
+ 		 trial, pg, mgcg, saved, spi[0], spi[1], spi[2], spi[3]);
+ }
+ 
+@@ -10349,7 +10351,7 @@
+ 		}
+ 		r = gfx10_shader98_once(q, s, slot, fence, trial);
+ 		gfx10_gates104(adev, trial);
+-		dev_info(adev->dev, "4700S prime: shader108 status trial=%u rc=%d cpc=%#x grbm=%#x se0=%#x se1=%#x spi_wf=%#x\n",
++		dev_info(adev->dev, "4700S prime: shader109 status trial=%u rc=%d cpc=%#x grbm=%#x se0=%#x se1=%#x spi_wf=%#x\n",
+ 			 trial, r, RREG32_SOC15(GC, 0, mmCP_CPC_STATUS),
+ 			 RREG32_SOC15(GC, 0, mmGRBM_STATUS),
+ 			 RREG32_SOC15(GC, 0, mmGRBM_STATUS_SE0),
+@@ -10386,7 +10388,7 @@
+ 		amdgpu_bo_free_kernel(&d->shader.bo, &d->shader.gpu, &d->shader.cpu);
+ 		amdgpu_device_wb_free(adev, d->slot);
+ 		kfree(d);
+-		dev_info(adev->dev, "4700S prime: shader108 deferred cleanup complete\n");
++		dev_info(adev->dev, "4700S prime: shader109 deferred cleanup complete\n");
+ 	}
+ 	mutex_unlock(&gfx10_pending96_lock);
+ }
+@@ -10449,7 +10451,7 @@
+ 		dma_wmb();
+ 		se0 = READ_ONCE(mqd->compute_static_thread_mgmt_se0);
+ 		se1 = READ_ONCE(mqd->compute_static_thread_mgmt_se1);
+-		dev_info(adev->dev, "4700S prime: shader108 MQD se0=%#x se1=%#x\n",
++		dev_info(adev->dev, "4700S prime: shader109 MQD se0=%#x se1=%#x\n",
+ 			 se0, se1);
+ 		if (se0 != mask0 || se1 != mask1) {
+ 			r = -EIO;

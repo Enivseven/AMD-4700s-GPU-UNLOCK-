@@ -1,0 +1,249 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -5329,15 +5329,19 @@
+ static void gfx_v10_0_get_tcc_info(struct amdgpu_device *adev)
+ {
+ 	/* TCCs are global (not instanced). */
+-	uint32_t tcc_disable;
++	u32 tcc_disable, hw, user;
+ 
+ 	if (amdgpu_ip_version(adev, GC_HWIP, 0) >= IP_VERSION(10, 3, 0)) {
+-		tcc_disable = RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE_gc_10_3) |
+-			      RREG32_SOC15(GC, 0, mmCGTS_USER_TCC_DISABLE_gc_10_3);
++		hw = RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE_gc_10_3);
++		user = RREG32_SOC15(GC, 0, mmCGTS_USER_TCC_DISABLE_gc_10_3);
+ 	} else {
+-		tcc_disable = RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE) |
+-			      RREG32_SOC15(GC, 0, mmCGTS_USER_TCC_DISABLE);
++		hw = RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE);
++		user = RREG32_SOC15(GC, 0, mmCGTS_USER_TCC_DISABLE);
+ 	}
++	tcc_disable = hw | user;
++	if (adev->pdev->device == 0x13fd)
++		dev_info(adev->dev, "4700S perf: init gc=%#x tcc_hw=%#x tcc_user=%#x\n",
++			 amdgpu_ip_version(adev, GC_HWIP, 0), hw, user);
+ 
+ 	adev->gfx.config.tcc_disabled_mask =
+ 		REG_GET_FIELD(tcc_disable, CGTS_TCC_DISABLE, TCC_DISABLE) |
+@@ -6252,8 +6256,8 @@
+ 	};
+ 	const unsigned int first = prime_gl2a_upper ? 4 : 0;
+ 	const struct gfx10_prime_counter gl2a[] = {
+-		PRIME_COUNTER(GL2A_PERFCOUNTER0, GL2A_PERF_SEL_REQ_GL2C0 + first),
+-		PRIME_COUNTER(GL2A_PERFCOUNTER1, GL2A_PERF_SEL_REQ_GL2C1 + first),
++		PRIME_COUNTER(GL2A_PERFCOUNTER0, GL2A_PERF_SEL_CYCLE),
++		PRIME_COUNTER(GL2A_PERFCOUNTER1, GL2A_PERF_SEL_BUSY),
+ 		PRIME_COUNTER(GL2A_PERFCOUNTER2, GL2A_PERF_SEL_REQ_GL2C2 + first),
+ 		PRIME_COUNTER(GL2A_PERFCOUNTER3, GL2A_PERF_SEL_REQ_GL2C3 + first),
+ 	};
+@@ -6263,10 +6267,18 @@
+ 	const unsigned int na = gfx_v10_0_prime_gl2a_count(adev);
+ 	struct gfx10_prime_group *groups = NULL, *group;
+ 	unsigned int i, n, j, num = 0, first_arb = 0;
+-	u32 saved_cntl, saved_index = 0, op;
++	u32 saved_cntl, op;
+ 	u32 utcl1 = 0, stalled = 0, tci = 0, l2 = 0;
+ 	bool measure, primed;
+ 
++	if (amdgpu_ip_version(adev, GC_HWIP, 0) < IP_VERSION(10, 3, 0)) {
++		u32 hw = RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE);
++		u32 user = RREG32_SOC15(GC, 0, mmCGTS_USER_TCC_DISABLE);
++
++		dev_info(adev->dev, "4700S perf: preprime tcc_hw=%#x tcc_user=%#x vm_l2=%#x\n",
++			 hw, user, RREG32_SOC15(GC, 0, mmGCVM_L2_STATUS));
++	}
++
+ 	/* Bound discovery data by the mask width and the four Cyan quadrants. */
+ 	if (nc <= 64 && na <= 4)
+ 		groups = kcalloc(1 + nc + na, sizeof(*groups), GFP_KERNEL);
+@@ -6296,7 +6308,6 @@
+ 					    CP_PERFMON_CNTL__SPM_PERFMON_STATE_MASK |
+ 					    CP_PERFMON_CNTL__PERFMON_SAMPLE_ENABLE_MASK));
+ 	if (measure) {
+-		saved_index = RREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX);
+ 		WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_DISABLE_AND_RESET);
+ 		for (n = 0; n < num; n++) {
+ 			group = &groups[n];
+@@ -6310,6 +6321,31 @@
+ 		}
+ 		gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
+ 		WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_START_COUNTING);
++		/* Match the poll workload before requesting PRIME. */
++		for (i = 0; i < timeout; i++) {
++			(void)RREG32_SOC15(GC, 0, mmCP_PFP_IC_OP_CNTL);
++			udelay(1);
++		}
++		WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_STOP_COUNTING |
++			     CP_PERFMON_CNTL__PERFMON_SAMPLE_ENABLE_MASK);
++		for (n = 0; n < num; n++) {
++			group = &groups[n];
++			gfx_v10_0_select_se_sh(adev, 0, 0, group->instance, 0);
++			for (j = 0; j < group->num; j++) {
++				u32 lo = RREG32(base + group->regs[j].lo);
++				u32 hi = RREG32(base + group->regs[j].hi);
++
++				group->count[j] = ((u64)hi << 32) | lo;
++			}
++			if (!n || n >= first_arb)
++				dev_info(adev->dev, "4700S perf: baseline %s[%u] event0=%llu event1=%llu vm_l2=%#x\n",
++					 n ? "gl2a" : "cp", group->instance,
++					 group->count[0], group->count[1],
++					 RREG32_SOC15(GC, 0, mmGCVM_L2_STATUS));
++		}
++		gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
++		WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_DISABLE_AND_RESET);
++		WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_START_COUNTING);
+ 	}
+ 
+ 	op = RREG32_SOC15(GC, 0, mmCP_PFP_IC_OP_CNTL);
+@@ -6346,6 +6382,33 @@
+ 			}
+ 		}
+ 		WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_DISABLE_AND_RESET);
++		/* Separate post-timeout windows. Keep the original frozen counts. */
++		if (!primed && na) {
++			u64 sample[8][4];
++			unsigned int d;
++
++			gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
++			for (d = 0; d < 8; d++) {
++				WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_DISABLE_AND_RESET);
++				WREG32(base + gl2a[2].select, GL2A_PERF_SEL_REQ_STALL_GL2C0 + d);
++				WREG32(base + gl2a[3].select, GL2A_PERF_SEL_RTN_STALL_GL2C0 + d);
++				WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_START_COUNTING);
++				udelay(500);
++				WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_STOP_COUNTING |
++					     CP_PERFMON_CNTL__PERFMON_SAMPLE_ENABLE_MASK);
++				for (j = 0; j < ARRAY_SIZE(gl2a); j++) {
++					u32 lo = RREG32(base + gl2a[j].lo);
++					u32 hi = RREG32(base + gl2a[j].hi);
++
++					sample[d][j] = ((u64)hi << 32) | lo;
++				}
++				WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_DISABLE_AND_RESET);
++			}
++			for (d = 0; d < 8; d++)
++				dev_info(adev->dev,
++					 "4700S perf: post_timeout gl2a0 dest=%u cycle=%llu busy=%llu req_stall=%llu rtn_stall=%llu\n",
++					 d, sample[d][0], sample[d][1], sample[d][2], sample[d][3]);
++		}
+ 		for (n = 0; n < num; n++) {
+ 			group = &groups[n];
+ 			gfx_v10_0_select_se_sh(adev, 0, 0, group->instance, 0);
+@@ -6358,7 +6421,8 @@
+ 			gfx_v10_0_prime_window(adev, 0x2d00, 0x2e80);
+ 			gfx_v10_0_prime_window(adev, 0x50a0, 0x50d0);
+ 		}
+-		WREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX, saved_index);
++		/* Match get_cu_info teardown. Index reads returned zero on 13fd. */
++		gfx_v10_0_select_se_sh(adev, U32_MAX, U32_MAX, U32_MAX, 0);
+ 	}
+ 	mutex_unlock(&adev->grbm_idx_mutex);
+ 
+@@ -6388,8 +6452,8 @@
+ 	for (n = first_arb; n < num; n++) {
+ 		group = &groups[n];
+ 		dev_info(adev->dev,
+-			 "4700S perf: gl2a[%u] req_gl2c%u=%llu req_gl2c%u=%llu req_gl2c%u=%llu req_gl2c%u=%llu\n",
+-			 group->instance, first, group->count[0], first + 1, group->count[1],
++			 "4700S perf: gl2a[%u] cycle=%llu busy=%llu req_gl2c%u=%llu req_gl2c%u=%llu\n",
++			 group->instance, group->count[0], group->count[1],
+ 			 first + 2, group->count[2], first + 3, group->count[3]);
+ 	}
+ 	kfree(groups);
+@@ -7927,6 +7991,60 @@
+ 	WREG32_SOC15(GC, 0, mmCPG_PSP_DEBUG, data);
+ }
+ 
++/* Read the same SE/SA banks as get_cu_info after RLC resume. */
++static void gfx10_4700s_reread_wgp(struct amdgpu_device *adev)
++{
++	u32 se, sa, mode, valid;
++
++	if (adev->pdev->device != 0x13fd)
++		return;
++
++	valid = amdgpu_gfx_create_bitmask(adev->gfx.config.max_cu_per_sh >> 1);
++	mutex_lock(&adev->grbm_idx_mutex);
++	for (se = 0; se < adev->gfx.config.max_shader_engines; se++) {
++		for (sa = 0; sa < adev->gfx.config.max_sh_per_se; sa++) {
++			for (mode = 0; mode < 2; mode++) {
++				u32 idx, cc, user, inactive, requested;
++
++				requested = REG_SET_FIELD(0, GRBM_GFX_INDEX, SE_INDEX, se);
++				requested = REG_SET_FIELD(requested, GRBM_GFX_INDEX, SA_INDEX, sa);
++				if (!mode)
++					requested |= GRBM_GFX_INDEX__INSTANCE_BROADCAST_WRITES_MASK;
++				gfx_v10_0_select_se_sh(adev, se, sa, mode ? 0 : U32_MAX, 0);
++				idx = RREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX);
++				cc = RREG32_SOC15(GC, 0, mmCC_GC_SHADER_ARRAY_CONFIG);
++				user = RREG32_SOC15(GC, 0, mmGC_USER_SHADER_ARRAY_CONFIG);
++				inactive = REG_GET_FIELD(cc, CC_GC_SHADER_ARRAY_CONFIG, INACTIVE_WGPS) |
++					   REG_GET_FIELD(user, GC_USER_SHADER_ARRAY_CONFIG, INACTIVE_WGPS);
++				dev_info(adev->dev,
++					 "4700S perf: post_rlc SE%u SH%u instance=%s requested=%#x readback=%#x cc=%#x user=%#x valid=%#x inactive=%#x active=%#x\n",
++					 se, sa, mode ? "0" : "broadcast", requested, idx,
++					 cc, user, valid, inactive, valid & ~inactive);
++			}
++		}
++	}
++	/* Match get_cu_info teardown. Index reads returned zero on 13fd. */
++	gfx_v10_0_select_se_sh(adev, U32_MAX, U32_MAX, U32_MAX, 0);
++	mutex_unlock(&adev->grbm_idx_mutex);
++}
++
++static void gfx10_mask_snapshot(struct amdgpu_device *adev, const char *phase)
++{
++	if (adev->pdev->device != 0x13fd)
++		return;
++	dev_info(adev->dev,
++		 "4700S perf: phase=%s idx=%#x tcc=%#x/%#x wgp=%#x/%#x rb=%#x/%#x vm_l2=%#x gb_addr=%#x\n",
++		 phase, RREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX),
++		 RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE),
++		 RREG32_SOC15(GC, 0, mmCGTS_USER_TCC_DISABLE),
++		 RREG32_SOC15(GC, 0, mmCC_GC_SHADER_ARRAY_CONFIG),
++		 RREG32_SOC15(GC, 0, mmGC_USER_SHADER_ARRAY_CONFIG),
++		 RREG32_SOC15(GC, 0, mmCC_RB_BACKEND_DISABLE),
++		 RREG32_SOC15(GC, 0, mmGC_USER_RB_BACKEND_DISABLE),
++		 RREG32_SOC15(GC, 0, mmGCVM_L2_STATUS),
++		 RREG32_SOC15(GC, 0, mmGB_ADDR_CONFIG));
++}
++
+ static int gfx_v10_0_hw_init(struct amdgpu_ip_block *ip_block)
+ {
+ 	int r;
+@@ -7940,6 +8058,7 @@
+ 			    GRBM_SOFT_RESET__SOFT_RESET_CPC_MASK |
+ 			    GRBM_SOFT_RESET__SOFT_RESET_CPG_MASK |
+ 			    GRBM_SOFT_RESET__SOFT_RESET_CPAXI_MASK;
++		gfx10_mask_snapshot(adev, "entry");
+ 		dev_info(adev->dev, "4700S CP debug: forcing GRBM soft reset %#x\n", reset);
+ 		WREG32_SOC15(GC, 0, mmGRBM_SOFT_RESET, reset);
+ 		udelay(50);
+@@ -7947,8 +8066,10 @@
+ 		udelay(50);
+ 	}
+ 
++	gfx10_mask_snapshot(adev, "post_reset");
+ 	if (!amdgpu_emu_mode)
+ 		gfx_v10_0_init_golden_registers(adev);
++	gfx10_mask_snapshot(adev, "post_golden");
+ 
+ 	amdgpu_gfx_cleaner_shader_init(adev, adev->gfx.cleaner_shader_size,
+ 				       adev->gfx.cleaner_shader_ptr);
+@@ -7970,6 +8091,7 @@
+ 		gfx_v10_0_setup_grbm_cam_remapping(adev);
+ 
+ 	gfx_v10_0_constants_init(adev);
++	gfx10_mask_snapshot(adev, "post_constants");
+ 
+ 	r = gfx_v10_0_rlc_resume(adev);
+ 	if (r)
+@@ -7984,6 +8106,7 @@
+ 	    amdgpu_ip_version(adev, GC_HWIP, 0) == IP_VERSION(10, 1, 2))
+ 		gfx_v10_0_tcp_harvest(adev);
+ 
++	gfx10_4700s_reread_wgp(adev);
+ 	r = gfx_v10_0_cp_resume(adev);
+ 	if (r)
+ 		return r;

@@ -1,0 +1,89 @@
+Priority,GC offset,Register,4700S second block,BC-250,Evidence,Candidate or action,Basis,4700S diff file,BC-250 diff file
+1,0x1713,mmGCMC_VM_APT_CNTL,omitted,0x00000002,zero inferred,"0x00000002 candidate, preserve bit 0",DIRECT_SYSTEM_EN bit 1. Routing hypothesis only.,0x00000000,0x00000002
+2,0x1709,mmGCMC_VM_NB_LOWER_TOP_OF_DRAM2,omitted,0x80000001,zero inferred,0x70000001,TOM2 at 0x470000000 with enable set. Reference decodes to 0x480000000.,0x00000000,0x80000001
+2,0x170a,mmGCMC_VM_NB_UPPER_TOP_OF_DRAM2,omitted,0x00000004,zero inferred,0x00000004,TOM2 at 0x470000000 with enable set. Reference decodes to 0x480000000.,0x00000000,0x00000004
+3,0x170b,mmGCMC_VM_FB_OFFSET,0x00000460,0x00000450,explicit difference,0x460,Inclusive framebuffer model. BC logical FB differs from physical offset. System aperture uses 256 KiB units by reference arithmetic.,0x00000460,0x00000450
+3,0x1720,mmGCMC_VM_FB_LOCATION_BASE,0x00000460,0x0000f400,explicit difference,0x460,Inclusive framebuffer model. BC logical FB differs from physical offset. System aperture uses 256 KiB units by reference arithmetic.,0x00000460,0x0000f400
+3,0x1721,mmGCMC_VM_FB_LOCATION_TOP,0x00000470,0x0000f41f,explicit difference,0x46f,Inclusive framebuffer model. BC logical FB differs from physical offset. System aperture uses 256 KiB units by reference arithmetic.,0x00000470,0x0000f41f
+3,0x1725,mmGCMC_VM_SYSTEM_APERTURE_LOW_ADDR,omitted,0x003d0000,zero inferred,0x11800 if FB-only,Inclusive framebuffer model. BC logical FB differs from physical offset. System aperture uses 256 KiB units by reference arithmetic.,0x00000000,0x003d0000
+3,0x1726,mmGCMC_VM_SYSTEM_APERTURE_HIGH_ADDR,0x00011c00,0x003d07ff,explicit difference,0x11bff if FB-only,Inclusive framebuffer model. BC logical FB differs from physical offset. System aperture uses 256 KiB units by reference arithmetic.,0x00011c00,0x003d07ff
+4,0x1715,mmGCMC_VM_LOCAL_HBM_ADDRESS_START,omitted,0x00000450,zero inferred,0x460,16 MiB units inferred. Match physical UMA only if local classification is intended.,0x00000000,0x00000450
+4,0x1716,mmGCMC_VM_LOCAL_HBM_ADDRESS_END,0x000fffff,0x0000046f,explicit difference,0x46f,16 MiB units inferred. Match physical UMA only if local classification is intended.,0x000fffff,0x0000046f
+5,0x1704,mmGCMC_VM_NB_MMIOBASE,omitted,0x00008000,zero inferred,MMIO start >> 16,Use actual low memory map. 64 KiB MMIO units inferred from BC. High TOM2 does not determine low boundary.,0x00000000,0x00008000
+5,0x1705,mmGCMC_VM_NB_MMIOLIMIT,omitted,0x0000ffff,zero inferred,Inclusive MMIO end >> 16,Use actual low memory map. 64 KiB MMIO units inferred from BC. High TOM2 does not determine low boundary.,0x00000000,0x0000ffff
+5,0x1706,mmGCMC_VM_NB_PCI_CTRL,omitted,0x00800000,zero inferred,Bit 23 only with verified window,Use actual low memory map. 64 KiB MMIO units inferred from BC. High TOM2 does not determine low boundary.,0x00000000,0x00800000
+5,0x1708,mmGCMC_VM_NB_TOP_OF_DRAM_SLOT1,omitted,0x80000000,zero inferred,Low DRAM exclusive end aligned to 8 MiB,Use actual low memory map. 64 KiB MMIO units inferred from BC. High TOM2 does not determine low boundary.,0x00000000,0x80000000
+6,0x1643,mmGCVM_INVALIDATE_ENG0_REQ,0x02f80000,0x00f80001,explicit difference,Observe only,ENG0 VMID0 request and acknowledgement differ together. ENG17 agrees.,0x02f80000,0x00f80001
+6,0x1655,mmGCVM_INVALIDATE_ENG0_ACK,0x00010000,0x00010001,explicit difference,Observe only,ENG0 VMID0 request and acknowledgement differ together. ENG17 agrees.,0x00010000,0x00010001
+7,0x1631,mmGCVM_INVALIDATE_ENG0_SEM,0x00000001,omitted,zero inferred,Observe only,Semaphore state. Sparse BC entry absent.,0x00000001,0x00000000
+7,0x1632,mmGCVM_INVALIDATE_ENG1_SEM,0x00000001,omitted,zero inferred,Observe only,Semaphore state. Sparse BC entry absent.,0x00000001,0x00000000
+7,0x1633,mmGCVM_INVALIDATE_ENG2_SEM,0x00000001,omitted,zero inferred,Observe only,Semaphore state. Sparse BC entry absent.,0x00000001,0x00000000
+7,0x1634,mmGCVM_INVALIDATE_ENG3_SEM,0x00000001,omitted,zero inferred,Observe only,Semaphore state. Sparse BC entry absent.,0x00000001,0x00000000
+7,0x1635,mmGCVM_INVALIDATE_ENG4_SEM,0x00000001,omitted,zero inferred,Observe only,Semaphore state. Sparse BC entry absent.,0x00000001,0x00000000
+7,0x1636,mmGCVM_INVALIDATE_ENG5_SEM,0x00000001,omitted,zero inferred,Observe only,Semaphore state. Sparse BC entry absent.,0x00000001,0x00000000
+7,0x1637,mmGCVM_INVALIDATE_ENG6_SEM,0x00000001,omitted,zero inferred,Observe only,Semaphore state. Sparse BC entry absent.,0x00000001,0x00000000
+7,0x1638,mmGCVM_INVALIDATE_ENG7_SEM,0x00000001,omitted,zero inferred,Observe only,Semaphore state. Sparse BC entry absent.,0x00000001,0x00000000
+7,0x1639,mmGCVM_INVALIDATE_ENG8_SEM,0x00000001,omitted,zero inferred,Observe only,Semaphore state. Sparse BC entry absent.,0x00000001,0x00000000
+7,0x163a,mmGCVM_INVALIDATE_ENG9_SEM,0x00000001,omitted,zero inferred,Observe only,Semaphore state. Sparse BC entry absent.,0x00000001,0x00000000
+7,0x163b,mmGCVM_INVALIDATE_ENG10_SEM,0x00000001,omitted,zero inferred,Observe only,Semaphore state. Sparse BC entry absent.,0x00000001,0x00000000
+7,0x163c,mmGCVM_INVALIDATE_ENG11_SEM,0x00000001,omitted,zero inferred,Observe only,Semaphore state. Sparse BC entry absent.,0x00000001,0x00000000
+7,0x163d,mmGCVM_INVALIDATE_ENG12_SEM,0x00000001,omitted,zero inferred,Observe only,Semaphore state. Sparse BC entry absent.,0x00000001,0x00000000
+7,0x163e,mmGCVM_INVALIDATE_ENG13_SEM,0x00000001,omitted,zero inferred,Observe only,Semaphore state. Sparse BC entry absent.,0x00000001,0x00000000
+7,0x163f,mmGCVM_INVALIDATE_ENG14_SEM,0x00000001,omitted,zero inferred,Observe only,Semaphore state. Sparse BC entry absent.,0x00000001,0x00000000
+7,0x1640,mmGCVM_INVALIDATE_ENG15_SEM,0x00000001,omitted,zero inferred,Observe only,Semaphore state. Sparse BC entry absent.,0x00000001,0x00000000
+7,0x1641,mmGCVM_INVALIDATE_ENG16_SEM,0x00000001,omitted,zero inferred,Observe only,Semaphore state. Sparse BC entry absent.,0x00000001,0x00000000
+7,0x1642,mmGCVM_INVALIDATE_ENG17_SEM,0x00000001,omitted,zero inferred,Observe only,Semaphore state. Sparse BC entry absent.,0x00000001,0x00000000
+8,0x15e3,mmGCVM_L2_STATUS,omitted,0x00000001,zero inferred,Observe only,L2_BUSY instantaneous sample.,0x00000000,0x00000001
+9,0x15e9,mmGCVM_L2_PROTECTION_FAULT_CNTL2,0x000e0000,0x00060000,explicit difference,Keep driver value,Retry interrupt bit 19 differs.,0x000e0000,0x00060000
+9,0x15ef,mmGCVM_L2_PROTECTION_FAULT_DEFAULT_ADDR_LO32,0x0000402f,0x0007e3ff,explicit difference,Keep driver value,Board-specific fault fallback page.,0x0000402f,0x0007e3ff
+10,0x1621,mmGCVM_CONTEXT1_CNTL,0x00555487,0x007ffe07,explicit difference,Keep driver value,VMIDs 1-15 retry and fault interrupt policy. Context 0 matches.,0x00555487,0x007ffe07
+10,0x1622,mmGCVM_CONTEXT2_CNTL,0x00555487,0x007ffe07,explicit difference,Keep driver value,VMIDs 1-15 retry and fault interrupt policy. Context 0 matches.,0x00555487,0x007ffe07
+10,0x1623,mmGCVM_CONTEXT3_CNTL,0x00555487,0x007ffe07,explicit difference,Keep driver value,VMIDs 1-15 retry and fault interrupt policy. Context 0 matches.,0x00555487,0x007ffe07
+10,0x1624,mmGCVM_CONTEXT4_CNTL,0x00555487,0x007ffe07,explicit difference,Keep driver value,VMIDs 1-15 retry and fault interrupt policy. Context 0 matches.,0x00555487,0x007ffe07
+10,0x1625,mmGCVM_CONTEXT5_CNTL,0x00555487,0x007ffe07,explicit difference,Keep driver value,VMIDs 1-15 retry and fault interrupt policy. Context 0 matches.,0x00555487,0x007ffe07
+10,0x1626,mmGCVM_CONTEXT6_CNTL,0x00555487,0x007ffe07,explicit difference,Keep driver value,VMIDs 1-15 retry and fault interrupt policy. Context 0 matches.,0x00555487,0x007ffe07
+10,0x1627,mmGCVM_CONTEXT7_CNTL,0x00555487,0x007ffe07,explicit difference,Keep driver value,VMIDs 1-15 retry and fault interrupt policy. Context 0 matches.,0x00555487,0x007ffe07
+10,0x1628,mmGCVM_CONTEXT8_CNTL,0x00555487,0x007ffe07,explicit difference,Keep driver value,VMIDs 1-15 retry and fault interrupt policy. Context 0 matches.,0x00555487,0x007ffe07
+10,0x1629,mmGCVM_CONTEXT9_CNTL,0x00555487,0x007ffe07,explicit difference,Keep driver value,VMIDs 1-15 retry and fault interrupt policy. Context 0 matches.,0x00555487,0x007ffe07
+10,0x162a,mmGCVM_CONTEXT10_CNTL,0x00555487,0x007ffe07,explicit difference,Keep driver value,VMIDs 1-15 retry and fault interrupt policy. Context 0 matches.,0x00555487,0x007ffe07
+10,0x162b,mmGCVM_CONTEXT11_CNTL,0x00555487,0x007ffe07,explicit difference,Keep driver value,VMIDs 1-15 retry and fault interrupt policy. Context 0 matches.,0x00555487,0x007ffe07
+10,0x162c,mmGCVM_CONTEXT12_CNTL,0x00555487,0x007ffe07,explicit difference,Keep driver value,VMIDs 1-15 retry and fault interrupt policy. Context 0 matches.,0x00555487,0x007ffe07
+10,0x162d,mmGCVM_CONTEXT13_CNTL,0x00555487,0x007ffe07,explicit difference,Keep driver value,VMIDs 1-15 retry and fault interrupt policy. Context 0 matches.,0x00555487,0x007ffe07
+10,0x162e,mmGCVM_CONTEXT14_CNTL,0x00555487,0x007ffe07,explicit difference,Keep driver value,VMIDs 1-15 retry and fault interrupt policy. Context 0 matches.,0x00555487,0x007ffe07
+10,0x162f,mmGCVM_CONTEXT15_CNTL,0x00555487,0x007ffe07,explicit difference,Keep driver value,VMIDs 1-15 retry and fault interrupt policy. Context 0 matches.,0x00555487,0x007ffe07
+11,0x15ea,mmGCVM_L2_PROTECTION_FAULT_MM_CNTL3,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x15eb,mmGCVM_L2_PROTECTION_FAULT_MM_CNTL4,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x15f2,mmGCVM_L2_CONTEXT1_IDENTITY_APERTURE_LOW_ADDR_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x1667,mmGCVM_INVALIDATE_ENG0_ADDR_RANGE_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x1669,mmGCVM_INVALIDATE_ENG1_ADDR_RANGE_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x166b,mmGCVM_INVALIDATE_ENG2_ADDR_RANGE_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x166d,mmGCVM_INVALIDATE_ENG3_ADDR_RANGE_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x166f,mmGCVM_INVALIDATE_ENG4_ADDR_RANGE_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x1671,mmGCVM_INVALIDATE_ENG5_ADDR_RANGE_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x1673,mmGCVM_INVALIDATE_ENG6_ADDR_RANGE_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x1675,mmGCVM_INVALIDATE_ENG7_ADDR_RANGE_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x1677,mmGCVM_INVALIDATE_ENG8_ADDR_RANGE_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x1679,mmGCVM_INVALIDATE_ENG9_ADDR_RANGE_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x167b,mmGCVM_INVALIDATE_ENG10_ADDR_RANGE_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x167d,mmGCVM_INVALIDATE_ENG11_ADDR_RANGE_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x167f,mmGCVM_INVALIDATE_ENG12_ADDR_RANGE_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x1681,mmGCVM_INVALIDATE_ENG13_ADDR_RANGE_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x1683,mmGCVM_INVALIDATE_ENG14_ADDR_RANGE_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x1685,mmGCVM_INVALIDATE_ENG15_ADDR_RANGE_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x1687,mmGCVM_INVALIDATE_ENG16_ADDR_RANGE_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x1689,mmGCVM_INVALIDATE_ENG17_ADDR_RANGE_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x16cd,mmGCVM_CONTEXT1_PAGE_TABLE_END_ADDR_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x16cf,mmGCVM_CONTEXT2_PAGE_TABLE_END_ADDR_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x16d1,mmGCVM_CONTEXT3_PAGE_TABLE_END_ADDR_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x16d3,mmGCVM_CONTEXT4_PAGE_TABLE_END_ADDR_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x16d5,mmGCVM_CONTEXT5_PAGE_TABLE_END_ADDR_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x16d7,mmGCVM_CONTEXT6_PAGE_TABLE_END_ADDR_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x16d9,mmGCVM_CONTEXT7_PAGE_TABLE_END_ADDR_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x16db,mmGCVM_CONTEXT8_PAGE_TABLE_END_ADDR_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x16dd,mmGCVM_CONTEXT9_PAGE_TABLE_END_ADDR_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x16df,mmGCVM_CONTEXT10_PAGE_TABLE_END_ADDR_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x16e1,mmGCVM_CONTEXT11_PAGE_TABLE_END_ADDR_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x16e3,mmGCVM_CONTEXT12_PAGE_TABLE_END_ADDR_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x16e5,mmGCVM_CONTEXT13_PAGE_TABLE_END_ADDR_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x16e7,mmGCVM_CONTEXT14_PAGE_TABLE_END_ADDR_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff
+11,0x16e9,mmGCVM_CONTEXT15_PAGE_TABLE_END_ADDR_LO32,0xffffffff,0xffffffff,equal,Keep 0xffffffff,Explicit match in both raw captures. Diff file conflicts.,0x00000000,0xffffffff

@@ -1,0 +1,44 @@
+[ 4159.705017] 4700s kernel: Setting dangerous option ip_block_mask - tainting kernel
+[ 4159.733014] 4700s kernel: amdgpu: Virtual CRAT table created for CPU
+[ 4159.733113] 4700s kernel: amdgpu: Topology: Add CPU node
+[ 4159.733137] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: initializing kernel modesetting (IP DISCOVERY 0x1002:0x13FD 0x1022:0x0000 0x00).
+[ 4159.733579] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: register mmio base: 0xFD400000
+[ 4159.733832] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: register mmio size: 524288
+[ 4159.734081] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: detected ip block number 0 <common_v1_0_0> (nv_common)
+[ 4159.734372] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: detected ip block number 1 <gmc_v10_0_0> (gmc_v10_0)
+[ 4159.734613] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: detected ip block number 2 <ih_v5_0_0> (navi10_ih)
+[ 4159.734829] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: detected ip block number 3 <psp_v11_0_8> (psp)
+[ 4159.735072] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: detected ip block number 4 <smu_v11_0_0> (smu)
+[ 4159.735300] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: detected ip block number 5 <gfx_v10_0_0> (gfx_v10_0)
+[ 4159.735517] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: detected ip block number 6 <sdma_v5_0_0> (sdma_v5_0)
+[ 4159.735732] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: disabled ip block: 5 <gfx_v10_0>
+[ 4159.735958] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: disabled ip block: 6 <sdma_v5_0>
+[ 4159.736214] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: Trusted Memory Zone (TMZ) feature disabled as experimental (default)
+[ 4159.736463] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: r49 phase=before-sw memsize=0x100 fb=0x460 msg33=0xffffffff msg64=0xffffffff load=1
+[ 4159.736713] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: No ATOM context; VRAM type/width/vendor remain unknown
+[ 4159.736952] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: vm size is 262144 GB, 4 levels, block size is 9-bit, fragment size is 9-bit
+[ 4159.737189] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: VRAM: 256M 0x0000000460000000 - 0x000000046FFFFFFF (256M used)
+[ 4159.737437] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: GART: 512M 0x0000000000000000 - 0x000000001FFFFFFF
+[ 4159.737652] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: sw_init UMA=0x460000000 size=0x10000000 vram=0x460000000..0x46fffffff offset=0x460000000 gart=0x0..0x1fffffff
+[ 4159.737858] 4700s kernel: [drm] Detected VRAM RAM=256M, BAR=256M
+[ 4159.737879] 4700s kernel: [drm] RAM width 0bits UNKNOWN
+[ 4159.737897] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: amdgpu: 256M of VRAM memory ready
+[ 4159.738127] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: amdgpu: 7720M of GTT memory ready.
+[ 4159.738352] 4700s kernel: [drm] GART: num cpu pages 131072, num gpu pages 131072
+[ 4159.738373] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: GART root=0x46fe00000 pa=0x46fe00000 bytes=0x100000 scratch=0x46ffef000
+[ 4159.738672] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: GC pre-FB poll=0 base=0x460 top=0x46f offset=0x460 grbm=0xa0003028 l2=0x1
+[ 4159.739331] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: link phase=before-fb status2=0x50118008 status3=0x3000c000 ea_en=0x0 gus_en=0x0 ea_credits=0x3f3f3f4f gus_credits=0x100ff misc=0x3c07 misc2=0x17fe gus_err=0x300
+[ 4159.739571] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: gfxhub FB verified base=0x460 top=0x46f offset=0x460
+[ 4159.739783] 4700s kernel: [drm] PCIE GART of 512M enabled (table at 0x000000046FE00000).
+[ 4159.739803] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: r49 phase=after-gmc memsize=0x100 fb=0x460 msg33=0xffffffff msg64=0xffffffff load=1
+[ 4159.740020] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: r49 phase=before-fw memsize=0x100 fb=0x460 msg33=0xffffffff msg64=0xffffffff load=1
+[ 4159.740231] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: 4700S prime: fw_bo load=1 size=0 pfp=0 ret=0 present=0
+[ 4159.740445] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: failed to create kernel buffer for firmware.fw_buf
+[ 4159.740655] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: amdgpu_device_ip_init failed
+[ 4159.740866] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: Fatal error during GPU init
+[ 4159.741099] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: amdgpu: finishing device.
+[ 4159.741312] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: MODE1 reset
+[ 4159.741524] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: GPU mode1 reset
+[ 4159.741747] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: GPU psp mode1 reset
+[ 4159.741954] 4700s kernel: amdgpu 0000:01:00.0: probe with driver amdgpu failed with error -12
+[ 4159.742172] 4700s kernel: amdgpu 0000:01:00.0: amdgpu: amdgpu: ttm finalized

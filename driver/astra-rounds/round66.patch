@@ -1,0 +1,87 @@
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_device.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_device.c
+@@ -1424,6 +1424,45 @@
+ MODULE_PARM_DESC(ipd_13fd_no_vbios,
+ 	"Experimental: skip VBIOS/ATOM only for 1002:13fd with discovery=2; requires firmware-initialized hardware");
+ 
++static bool ipd_13fd_stop_after_early;
++module_param_named(ipd_13fd_stop_after_early, ipd_13fd_stop_after_early, bool, 0444);
++MODULE_PARM_DESC(ipd_13fd_stop_after_early,
++	"4700S: sample GC across early IP init and stop before reset and GMC");
++
++static bool amdgpu_13fd_file_profile(struct amdgpu_device *adev)
++{
++	return ipd_13fd_no_vbios && amdgpu_discovery == 2 &&
++	       adev->pdev->vendor == 0x1002 && adev->pdev->device == 0x13fd;
++}
++
++/* The headless file profile has no POST step to initialize GC. An FB
++ * value of zero can be a reset default. Never accept all-ones MMIO.
++ */
++static int amdgpu_13fd_gc_check(struct amdgpu_device *adev, const char *phase)
++{
++	u32 fb, status, size;
++
++	if (amdgpu_sriov_vf(adev) || amdgpu_passthrough(adev) ||
++	    adev->no_hw_access || !adev->rmmio || adev->rmmio_size < 0x2afb * 4)
++		return -ENODEV;
++
++	size = RREG32(0xde3);
++	fb = RREG32(0x2980);
++	status = RREG32(0x2002);
++	dev_info(adev->dev,
++		 "4700S prime: file66 phase=%s size=%#x fb=%#x status2=%#x\n",
++		 phase, size, fb, status);
++	if (size != 0x100 || fb == U32_MAX || status == U32_MAX ||
++	    (!fb && !status))
++		return -EIO;
++	if (ipd_13fd_stop_after_early)
++		dev_info(adev->dev,
++			 "4700S prime: file66 phase=%s hdr277a=%#x atom277b=%#x misc=%#x credit=%#x\n",
++			 phase, RREG32(0x277a), RREG32(0x277b),
++			 RREG32(0x2702), RREG32(0x2afa));
++	return 0;
++}
++
+ static uint32_t amdgpu_device_get_vbios_flags(struct amdgpu_device *adev)
+ {
+ 	if (ipd_13fd_no_vbios && amdgpu_discovery == 2 &&
+@@ -3189,6 +3228,13 @@
+ 	int i, r;
+ 
+ 	amdgpu_4700s_mailbox_sample(adev, "before-sw");
++	if (amdgpu_13fd_file_profile(adev)) {
++		r = amdgpu_13fd_gc_check(adev, "before-sw");
++		if (r) {
++			dev_err(adev->dev, "4700S prime: file profile lacks readable GC or verified size, stopping before IP software init\n");
++			return r;
++		}
++	}
+ 	r = amdgpu_ras_init(adev);
+ 	if (r)
+ 		return r;
+@@ -4774,10 +4820,24 @@
+ 	 * completed before the need for a different level is detected.
+ 	 */
+ 	amdgpu_set_init_level(adev, AMDGPU_INIT_LEVEL_DEFAULT);
++	if (ipd_13fd_stop_after_early && adev->pdev->vendor == 0x1002 &&
++	    adev->pdev->device == 0x13fd) {
++		if (!amdgpu_13fd_file_profile(adev))
++			return -EINVAL;
++		r = amdgpu_13fd_gc_check(adev, "before-early");
++		if (r == -ENODEV)
++			return r;
++	}
+ 	/* early init functions */
+ 	r = amdgpu_device_ip_early_init(adev);
+ 	if (r)
+ 		return r;
++	if (ipd_13fd_stop_after_early && amdgpu_13fd_file_profile(adev)) {
++		r = amdgpu_13fd_gc_check(adev, "after-early");
++		dev_info(adev->dev, "4700S prime: file66 diagnostic stop rc=%d\n",
++			 r ? r : -ECANCELED);
++		return r ? r : -ECANCELED;
++	}
+ 
+ 	/*
+ 	 * No need to remove conflicting FBs for non-display class devices.

@@ -1,0 +1,64 @@
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_discovery.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_discovery.c
+@@ -115,6 +115,11 @@
+ #include "amdgpu_isp.h"
+ #endif
+ 
++static bool ipd_13fd_trace;
++module_param_named(ipd_13fd_trace, ipd_13fd_trace, bool, 0444);
++MODULE_PARM_DESC(ipd_13fd_trace,
++		 "Trace 1002:13fd native discovery and ignore all-ones readiness samples");
++
+ static bool ipd_13fd_cyan2_profile;
+ module_param_named(ipd_13fd_cyan2_profile, ipd_13fd_cyan2_profile, bool, 0444);
+ MODULE_PARM_DESC(ipd_13fd_cyan2_profile,
+@@ -277,6 +282,9 @@
+ static int amdgpu_discovery_read_binary_from_mem(struct amdgpu_device *adev,
+ 						 uint8_t *binary)
+ {
++	bool trace = ipd_13fd_trace && adev->pdev->vendor == 0x1002 &&
++		     adev->pdev->device == 0x13fd && !amdgpu_sriov_vf(adev);
++	u32 first = 0, unavailable = 0;
+ 	bool sz_valid = true;
+ 	uint64_t vram_size;
+ 	int i, ret = 0;
+@@ -293,13 +301,26 @@
+ 
+ 		for (i = 0; i < 2000; i++) {
+ 			msg = RREG32(mmMP0_SMN_C2PMSG_33);
+-			if (msg & 0x80000000)
++			if (trace && !i)
++				first = msg;
++			if (trace && msg == U32_MAX)
++				unavailable++;
++			else if (msg & BIT(31))
+ 				break;
+ 			msleep(1);
+ 		}
++		if (trace)
++			dev_info(adev->dev,
++				 "4700S prime: native IPD msg33 first=%#x last=%#x polls=%d unavailable=%u ready=%d\n",
++				 first, msg, min(i + 1, 2000), unavailable, i < 2000);
+ 	}
+ 
+ 	vram_size = RREG32(mmRCC_CONFIG_MEMSIZE);
++	if (trace)
++		dev_info(adev->dev,
++			 "4700S prime: native IPD memsize=%#x scratch7=%#x scratch11=%#x scratch12=%#x scratch13=%#x\n",
++			 (u32)vram_size, RREG32(0x53), RREG32(0x57),
++			 RREG32(0x58), RREG32(0x59));
+ 	if (!vram_size || vram_size == U32_MAX)
+ 		sz_valid = false;
+ 	else
+@@ -328,6 +349,11 @@
+ 
+ 			amdgpu_device_vram_access(adev, pos, (uint32_t *)binary,
+ 					adev->discovery.size, false);
++			if (trace)
++				dev_info(adev->dev,
++					 "4700S prime: native IPD pos=%#llx signature=%*ph all_ff=%d\n",
++					 pos, 4, binary,
++					 !memchr_inv(binary, 0xff, adev->discovery.size));
+ 			adev->discovery.reserve_tmr = true;
+ 		}
+ 	} else {

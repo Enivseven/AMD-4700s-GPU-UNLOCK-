@@ -1,0 +1,33 @@
+PASS 54 global and MM writes
+PASS 16 EA views rechecked
+PASS TCC held and restored
+PASS no MODE1 or kernel warning
+before-prime s2=0x10008008 s3=0x0 links=0/0 ea=0x1/0x3f3f3f4f gus=0x3f3fff/0x1 credit45-49=0x20204000,0x2a000010,0x20200000,0x2b000010,0x4040
+after-prime s2=0x10008008 s3=0x0 links=0/0 ea=0x1/0x3f3f3f4f gus=0x3f3fff/0x1 credit45-49=0x20204000,0x2a000010,0x20200000,0x2b000010,0x4040
+0 tag True clocked True selectors 0x3,0x23,0x51,0x7c idle 0,0,0,0 prime 0,0,0,0
+1 tag True clocked True selectors 0x3,0x23,0x51,0x7c idle 0,0,0,0 prime 0,0,0,0
+2 tag True clocked True selectors 0x3,0x23,0x51,0x7c idle 0,0,0,0 prime 0,0,0,0
+3 tag True clocked True selectors 0x3,0x23,0x51,0x7c idle 0,0,0,0 prime 0,0,0,0
+4 tag True clocked True selectors 0x3,0x23,0x51,0x7c idle 0,0,0,0 prime 0,0,0,0
+5 tag True clocked True selectors 0x3,0x23,0x51,0x7c idle 0,0,0,0 prime 0,0,0,0
+6 tag True clocked True selectors 0x3,0x23,0x51,0x7c idle 0,0,0,0 prime 0,0,0,0
+7 tag True clocked True selectors 0x3,0x23,0x51,0x7c idle 0,0,0,0 prime 0,0,0,0
+8 tag True clocked True selectors 0x3,0x23,0x51,0x7c idle 0,0,0,0 prime 0,0,0,0
+9 tag True clocked True selectors 0x3,0x23,0x51,0x7c idle 0,0,0,0 prime 0,0,0,0
+10 tag True clocked True selectors 0x3,0x23,0x51,0x7c idle 0,0,0,0 prime 0,0,0,0
+11 tag True clocked True selectors 0x3,0x23,0x51,0x7c idle 0,0,0,0 prime 0,0,0,0
+12 tag True clocked True selectors 0x3,0x23,0x51,0x7c idle 0,0,0,0 prime 0,0,0,0
+13 tag True clocked True selectors 0x3,0x23,0x51,0x7c idle 0,0,0,0 prime 0,0,0,0
+14 tag True clocked True selectors 0x3,0x23,0x51,0x7c idle 0,0,0,0 prime 0,0,0,0
+15 tag True clocked True selectors 0x3,0x23,0x51,0x7c idle 0,0,0,0 prime 0,0,0,0
+4700S prime: op=0x22 primed=1 waited=19
+4700S prime: iu phase=idle cp=0x0 stalls=0x0 gcr=0x0 status3=0x0 ea_err=0x300
+4700S prime: phase=idle status2=0x10008008 busy=1 rq_pending=0 vm_l2=0x1 domains=0x0 chc=0x0 pending=0 cpg_l1=0x0 tci=0x0 fault=0x0
+4700S prime: iu phase=prime cp=0x0 stalls=0x0 gcr=0x0 status3=0x0 ea_err=0x300
+4700S prime: phase=prime status2=0x10008008 busy=1 rq_pending=0 vm_l2=0x1 domains=0x0 chc=0x0 pending=0 cpg_l1=0x0 tci=0x0 fault=0x0
+4700S perf: window=idle gcvm_ids=90,0 select_rb=0x5a,0x0 gcvm=0,53993619 gcr_utcl2_req=0 gcr_utcl2_ret=0 grbm_count=53993619 grbm_gl2cc_busy=0
+4700S perf: window=prime gcvm_ids=90,0 select_rb=0x5a,0x0 gcvm=0,21497 gcr_utcl2_req=0 gcr_utcl2_ret=0 grbm_count=21497 grbm_gl2cc_busy=11865
+4700S perf: route idle cpg_tciu=0 cpg_gus=0 cpf_tciu=0 cpf_gus=0
+4700S perf: route prime cpg_tciu=256 cpg_gus=0 cpf_tciu=0 cpf_gus=0 rb=0x32,0x23,0x17,0x10
+[11083.505015] 4700s kernel: amdgpu 0000:01:00.0: probe with driver amdgpu failed with error -125
+EA error snapshots ['0x300']

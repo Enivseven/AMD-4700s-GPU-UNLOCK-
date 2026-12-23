@@ -1,0 +1,180 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -6259,6 +6259,7 @@
+ 	unsigned int instance, num;
+ 	u32 saved[4];
+ 	u64 count[4], idle[4];
++	u32 sel_rb[4], ch_status[2];
+ };
+ 
+ /* Capture a single indexed view, including zero values. All offsets are GC segment 1. */
+@@ -6428,7 +6429,7 @@
+ struct gfx10_vm_probe {
+ 	u32 l1_saved[2], l1_rb[2];
+ 	u64 l1[3][2];
+-	u32 cp[4], stalls[4], gcr[4], status3[4];
++	u32 cp[4], stalls[4], gcr[4], status3[4], ea_error[4];
+ 	u32 saved[6], aux[4], sel[2], ctx0;
+ 	u64 counts[3][6], control[4], cpg_control;
+ 	u32 status2[4], fault[4], client[4], tci[4], rb[4], ctl_rb[4];
+@@ -6453,6 +6454,7 @@
+ static void gfx10_vm_status(struct amdgpu_device *adev, struct gfx10_vm_probe *p,
+ 			    unsigned int i)
+ {
++	p->ea_error[i] = RREG32_SOC15(GC, 0, mmGCEA_ERR_STATUS);
+ 	p->cp[i] = RREG32_SOC15(GC, 0, mmCP_STAT);
+ 	p->stalls[i] = RREG32_SOC15(GC, 0, mmCP_STALLED_STAT3);
+ 	p->gcr[i] = RREG32_SOC15(GC, 0, mmGCR_CMD_STATUS);
+@@ -6603,8 +6605,8 @@
+ 		static const char * const phase[] = { "pre", "prepare", "idle", "prime" };
+ 
+ 		dev_info(adev->dev,
+-			 "4700S prime: iu phase=%s cp=%#x stalls=%#x gcr=%#x status3=%#x\n",
+-			 phase[j], p->cp[j], p->stalls[j], p->gcr[j], p->status3[j]);
++			 "4700S prime: iu phase=%s cp=%#x stalls=%#x gcr=%#x status3=%#x ea_err=%#x\n",
++			 phase[j], p->cp[j], p->stalls[j], p->gcr[j], p->status3[j], p->ea_error[j]);
+ 
+ 		dev_info(adev->dev,
+ 			 "4700S prime: phase=%s status2=%#x busy=%u rq_pending=%u vm_l2=%#x domains=%#x chc=%#x pending=%u cpg_l1=%#x tci=%#x fault=%#x\n",
+@@ -6646,6 +6648,10 @@
+ 		WALKER_REG(CPG_UTCL1_CNTL), WALKER_REG(CPG_UTCL1_ERROR),
+ 		WALKER_REG(CP_PFP_IC_BASE_LO), WALKER_REG(CP_PFP_IC_BASE_HI),
+ 		WALKER_REG(CP_PFP_IC_BASE_CNTL),
++		WALKER_REG(GCEA_SDP_ENABLE), WALKER_REG(GCEA_SDP_REQ_CNTL),
++		WALKER_REG(GCEA_GL2C_XBR_CREDITS), WALKER_REG(GCEA_SDP_CREDITS),
++		WALKER_REG(GCEA_DRAM_RD_CLI2GRP_MAP0), WALKER_REG(GCEA_DRAM_RD_GRP2VC_MAP),
++		WALKER_REG(GCEA_RRET_MEM_RESERVE), WALKER_REG(GCEA_GL2C_XBR_MAXBURST),
+ 		WALKER_REG(GCR_GENERAL_CNTL), WALKER_REG(UTCL1_CTRL),
+ 		WALKER_REG(UTCL1_UTCL0_INVREQ_DISABLE),
+ 		WALKER_REG(GCVM_L2_CNTL), WALKER_REG(GCVM_L2_CNTL2),
+@@ -6680,6 +6686,18 @@
+ 		PRIME_COUNTER(CPG_PERFCOUNTER1, CPG_PERF_SEL_CPG_UTCL2IU_XNACK),
+ 		PRIME_COUNTER(CPF_PERFCOUNTER0, CPF_PERF_SEL_GFX_UTCL1_STALL_ON_TRANSLATION),
+ 	};
++	static const struct gfx10_prime_counter cha[] = {
++		PRIME_COUNTER(CHA_PERFCOUNTER0, CHA_PERF_SEL_CYCLE),
++		PRIME_COUNTER(CHA_PERFCOUNTER1, CHA_PERF_SEL_ARB_REQUESTS),
++		PRIME_COUNTER(CHA_PERFCOUNTER2, CHA_PERF_SEL_REQ_INFLIGHT_LEVEL),
++		PRIME_COUNTER(CHA_PERFCOUNTER3, CHA_PERF_SEL_STALL_RET_CONFLICT_CHC0),
++	};
++	static const struct gfx10_prime_counter chc[] = {
++		PRIME_COUNTER(CHC_PERFCOUNTER0, CHC_PERF_SEL_CYCLE),
++		PRIME_COUNTER(CHC_PERFCOUNTER1, CHC_PERF_SEL_REQ),
++		PRIME_COUNTER(CHC_PERFCOUNTER2, CHC_PERF_SEL_TA_CHC_ADDR_STARVE_CYCLES),
++		PRIME_COUNTER(CHC_PERFCOUNTER3, CHC_PERF_SEL_TA_CHC_DATA_STARVE_CYCLES),
++	};
+ 	static const struct gfx10_prime_counter gl2c[] = {
+ 		PRIME_COUNTER(GL2C_PERFCOUNTER0, GL2C_PERF_SEL_REQ),
+ 		PRIME_COUNTER(GL2C_PERFCOUNTER1, GL2C_PERF_SEL_CYCLE),
+@@ -6698,7 +6716,7 @@
+ 	const unsigned int nc = adev->gfx.config.max_texture_channel_caches;
+ 	const unsigned int na = gfx_v10_0_prime_gl2a_count(adev);
+ 	struct gfx10_prime_group *groups = NULL, *group;
+-	unsigned int i, n, j, num = 0, first_arb = 0;
++	unsigned int i, n, j, num = 0, first_arb = 0, first_ch = 0;
+ 	u32 saved_cntl, op;
+ 	u32 utcl1 = 0, stalled = 0, tci = 0, l2 = 0;
+ 	bool measure, primed;
+@@ -6710,7 +6728,7 @@
+ 		     gfx10_4700s_tcc_profile(adev) && !amdgpu_sriov_vf(adev) &&
+ 		     !prime_tcc_trial && mode <= 1 && !adev->gfx.kiq[0].ring.sched.ready;
+ 
+-	dev_info(adev->dev, "4700S prime: round=13 probe=%u pair=%u\n", probe, prime_utcl1_pair);
++	dev_info(adev->dev, "4700S prime: round=14 probe=%u pair=%u\n", probe, prime_utcl1_pair);
+ 	if (prime_vm_mode && !probe)
+ 		dev_info(adev->dev, "4700S prime: VM probe skipped (mode, selector, profile, KIQ or conflicting trial)\n");
+ 	if (mode > 3 || !gfx10_4700s_tcc_profile(adev) || nc != 16 ||
+@@ -6730,7 +6748,7 @@
+ 
+ 	/* Bound discovery data by the mask width and the four Cyan quadrants. */
+ 	if (nc <= 64 && na <= 4)
+-		groups = kcalloc(1 + nc + na, sizeof(*groups), GFP_KERNEL);
++		groups = kcalloc(1 + nc + na + 5, sizeof(*groups), GFP_KERNEL);
+ 	if (groups) {
+ 		groups[num].regs = cp;
+ 		groups[num++].num = ARRAY_SIZE(cp);
+@@ -6749,6 +6767,17 @@
+ 			group->regs = gl2a;
+ 			group->num = ARRAY_SIZE(gl2a);
+ 		}
++		first_ch = num;
++		if (probe && na == 4) {
++			groups[num].regs = cha;
++			groups[num++].num = ARRAY_SIZE(cha);
++			for (i = 0; i < 4; i++) {
++				group = &groups[num++];
++				group->instance = i;
++				group->regs = chc;
++				group->num = ARRAY_SIZE(chc);
++			}
++		}
+ 	}
+ 
+ 	mutex_lock(&adev->grbm_idx_mutex);
+@@ -6769,6 +6798,8 @@
+ 
+ 				group->saved[j] = RREG32(reg);
+ 				WREG32(reg, group->regs[j].event);
++				if (n >= first_ch)
++					group->sel_rb[j] = RREG32(reg);
+ 			}
+ 		}
+ 		gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
+@@ -6779,6 +6810,8 @@
+ 			for (n = 0; n < num; n++) {
+ 				group = &groups[n];
+ 				gfx_v10_0_select_se_sh(adev, 0, 0, group->instance, 0);
++				if (group->regs == chc)
++					group->ch_status[0] = RREG32_SOC15(GC, 0, mmCHC_STATUS);
+ 				for (j = 0; j < group->num; j++)
+ 					group->idle[j] = gfx10_vm_read(adev, base, &group->regs[j]);
+ 			}
+@@ -6817,6 +6850,8 @@
+ 		for (n = 0; n < num; n++) {
+ 			group = &groups[n];
+ 			gfx_v10_0_select_se_sh(adev, 0, 0, group->instance, 0);
++			if (group->regs == chc)
++				group->ch_status[1] = RREG32_SOC15(GC, 0, mmCHC_STATUS);
+ 			for (j = 0; j < group->num; j++) {
+ 				u32 lo = RREG32(base + group->regs[j].lo);
+ 				u32 hi = RREG32(base + group->regs[j].hi);
+@@ -6826,8 +6861,9 @@
+ 		}
+ 		gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
+ 		WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_DISABLE_AND_RESET);
+-		for (n = 0; n < num; n++) {
+-			group = &groups[n];
++		/* Reverse the saves even when indexed views alias. */
++		for (n = num; n > 0; n--) {
++			group = &groups[n - 1];
+ 			gfx_v10_0_select_se_sh(adev, 0, 0, group->instance, 0);
+ 			for (j = 0; j < group->num; j++)
+ 				WREG32(base + group->regs[j].select, group->saved[j]);
+@@ -6872,7 +6908,17 @@
+ 		gfx10_vm_report(adev, &vm);
+ 		dev_info(adev->dev, "4700S perf: idle xack=%llu xnack=%llu utcl1_stall=%llu\n",
+ 			 groups[0].idle[0], groups[0].idle[1], groups[0].idle[2]);
+-		for (n = 1; n < num; n++) {
++		for (n = first_ch; n < num; n++) {
++			group = &groups[n];
++			dev_info(adev->dev,
++				 "4700S perf: %s[%u] rb=%#x,%#x,%#x,%#x idle=%llu,%llu,%llu,%llu prime=%llu,%llu,%llu,%llu chc_status=%#x/%#x\n",
++				 group->regs == cha ? "cha" : "chc", group->instance,
++				 group->sel_rb[0], group->sel_rb[1], group->sel_rb[2], group->sel_rb[3],
++				 group->idle[0], group->idle[1], group->idle[2], group->idle[3],
++				 group->count[0], group->count[1], group->count[2], group->count[3],
++				 group->ch_status[0], group->ch_status[1]);
++		}
++		for (n = 1; n < first_ch; n++) {
+ 			group = &groups[n];
+ 			dev_info(adev->dev, "4700S perf: idle %s[%u] slots=%llu,%llu,%llu,%llu\n",
+ 				 n < first_arb ? "gl2c" : "gl2a", group->instance,
+@@ -6889,7 +6935,7 @@
+ 			 group->count[2], group->count[3],
+ 			 (unsigned int)!!(disabled & BIT_ULL(group->instance)));
+ 	}
+-	for (n = first_arb; n < num; n++) {
++	for (n = first_arb; n < first_ch; n++) {
+ 		group = &groups[n];
+ 		dev_info(adev->dev,
+ 			 "4700S perf: gl2a[%u] req_gl2c%u=%llu req_gl2c%u=%llu req_gl2c%u=%llu req_gl2c%u=%llu\n",

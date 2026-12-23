@@ -1,0 +1,83 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -10132,6 +10132,10 @@
+ 	return r;
+ }
+ 
++static bool prime_wide_mqd;
++module_param_named(prime_wide_mqd, prime_wide_mqd, bool, 0444);
++MODULE_PARM_DESC(prime_wide_mqd, "13fd compute diagnostic: permit all 10 CU bits per SA in the MQD");
++#define GFX123_MQD ((u32)(GENMASK(9, 0) | GENMASK(25, 16)))
+ static bool prime_compute_bind;
+ module_param_named(prime_compute_bind, prime_compute_bind, bool, 0444);
+ MODULE_PARM_DESC(prime_compute_bind, "13fd only: hold a tested KCQ for fixed kernel workloads");
+@@ -10626,8 +10630,11 @@
+ 		 * fences. Never count an aborted fence as a successful job.
+ 		 */
+ 		flush_workqueue(sched->submit_wq);
+-		if (r && atomic_read(&q->fence_drv.last_seq) != q->fence_drv.sync_seq)
++		if (r && atomic_read(&q->fence_drv.last_seq) != q->fence_drv.sync_seq) {
++			gfx10_hqd121(q, "before-abort", true, shader->last_ib_vmid);
++			dev_err(q->adev->dev, "4700S prime: hardware fence pending, software cancellation only, cold boot before further trials\n");
+ 			amdgpu_fence_driver_force_completion(q);
++		}
+ 		drm_sched_entity_destroy(&entity);
+ 		flush_workqueue(sched->submit_wq);
+ 		if (!r && atomic_read(&sched->credit_count))
+@@ -10791,6 +10798,10 @@
+ 		return -EPERM;
+ 	if (kstrtouint(buf, 10, &target) || target > 40)
+ 		return -EINVAL;
++	if (target && !prime_wide_mqd &&
++	    !(gfx10_array110((target - 1) / 20) &
++	      BIT((target - 1) % 10 + (((target - 1) / 10) % 2) * 16)))
++		return -ERANGE;
+ 	mutex_lock(&compute122_lock);
+ 	d = compute122_ctx;
+ 	r = -ENODEV;
+@@ -10798,8 +10809,8 @@
+ 		goto out;
+ 	adev = d->adev;
+ 	q = d->shader.owner;
+-	dev_info(dev, "4700S prime: bound122 begin target=%u seq=%u\n",
+-		 target, q->fence_drv.sync_seq);
++	dev_info(dev, "4700S prime: bound122 begin target=%u seq=%u wide=%u\n",
++		 target, q->fence_drv.sync_seq, prime_wide_mqd);
+ 	r = gfx10_hqd121(q, "bound", true, d->shader.last_ib_vmid);
+ 	if (r)
+ 		goto finish;
+@@ -10819,7 +10830,9 @@
+ 		 target, q->fence_drv.sync_seq, r);
+ out:
+ 	mutex_unlock(&compute122_lock);
+-	return r ? r : count;
++	if (r)
++		return r;
++	return count;
+ }
+ static DEVICE_ATTR_WO(compute_test);
+ 
+@@ -10914,12 +10927,20 @@
+ 		goto free_slot;
+ 	if (prime_shader_trial) {
+ 		struct v10_compute_mqd *mqd = q->mqd_ptr;
+-		const u32 mask0 = gfx10_array110(0), mask1 = gfx10_array110(1);
++		const u32 mask0 = prime_wide_mqd ? GFX123_MQD : gfx10_array110(0);
++		const u32 mask1 = prime_wide_mqd ? GFX123_MQD : gfx10_array110(1);
+ 		u32 se0, se1;
+ 
+-		/* Restrict only this diagnostic KCQ before MAP_QUEUES.
+-		 * Experimental single-CU request. Verify placement from HW_ID1.
++		/* Allow the requested IB masks in the mapped queue. Dispatches
++		 * still select the baseline or a single bit, validated by HW_ID1.
+ 		 */
++		if (prime_wide_mqd && (!prime_compute_bind ||
++		    adev->gfx.config.max_shader_engines != 2 ||
++		    adev->gfx.config.max_sh_per_se != 2 ||
++		    adev->gfx.config.max_cu_per_sh != 10)) {
++			r = -EINVAL;
++			goto free_slot;
++		}
+ 		WRITE_ONCE(mqd->compute_static_thread_mgmt_se0, mask0);
+ 		WRITE_ONCE(mqd->compute_static_thread_mgmt_se1, mask1);
+ 		dma_wmb();

@@ -1,0 +1,158 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -6904,6 +6904,50 @@
+ 	}
+ }
+ 
++struct gfx10_ea_link {
++	struct {
++		u32 credit[16], err[16], en[16], status2;
++		u64 start_ns, end_ns;
++	} link[4];
++};
++
++/* Called with grbm_idx_mutex held and view 0 selected. No GCEA writes.
++ * Credit readback is configuration evidence, not an outstanding count.
++ */
++static void gfx10_ea_link_sample(struct amdgpu_device *adev,
++				 struct gfx10_ea_link *ea, unsigned int phase)
++{
++	unsigned int i;
++
++	ea->link[phase].start_ns = ktime_get_ns();
++	ea->link[phase].status2 = RREG32_SOC15(GC, 0, mmGRBM_STATUS2);
++	for (i = 0; i < 16; i++) {
++		gfx_v10_0_select_se_sh(adev, 0, 0, i, 0);
++		ea->link[phase].credit[i] = RREG32_SOC15(GC, 0, mmGCEA_SDP_CREDITS);
++		ea->link[phase].err[i] = RREG32_SOC15(GC, 0, mmGCEA_ERR_STATUS);
++		ea->link[phase].en[i] = RREG32_SOC15(GC, 0, mmGCEA_SDP_ENABLE);
++	}
++	gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
++	ea->link[phase].end_ns = ktime_get_ns();
++}
++
++static void gfx10_ea_link_report(struct amdgpu_device *adev,
++				 const struct gfx10_ea_link *ea)
++{
++	static const char * const names[] = { "baseline", "armed", "post", "late" };
++	unsigned int p, i;
++
++	for (p = 0; p < ARRAY_SIZE(names); p++) {
++		dev_info(adev->dev, "4700S prime: ea44 phase=%s ns=%llu..%llu status2=%#x\n",
++			 names[p], ea->link[p].start_ns, ea->link[p].end_ns,
++			 ea->link[p].status2);
++		for (i = 0; i < 16; i++)
++			dev_info(adev->dev, "4700S perf: ea44 phase=%s view=%u credit=%#x err=%#x en=%#x\n",
++				 names[p], i, ea->link[p].credit[i],
++				 ea->link[p].err[i], ea->link[p].en[i]);
++	}
++}
++
+ static void gfx_v10_0_prime_4700s(struct amdgpu_device *adev, unsigned int timeout)
+ {
+ 	static const struct gfx10_prime_counter cp[] = {
+@@ -6949,13 +6993,14 @@
+ 	u32 mode = prime_gl2_mode;
+ 	struct gfx10_vm_probe vm = {};
+ 	struct gfx10_ea_probe *ea = NULL;
++	struct gfx10_ea_link *link = NULL;
+ 	bool probe = prime_vm_mode && prime_vm_mode <= 3 &&
+ 		     prime_utcl1_pair < ARRAY_SIZE(gfx10_l1_events) &&
+ 		     prime_vm_event0 <= 90 && prime_vm_event1 <= 90 &&
+ 		     gfx10_4700s_tcc_profile(adev) && !amdgpu_sriov_vf(adev) &&
+ 		     !prime_tcc_trial && mode <= 1 && !adev->gfx.kiq[0].ring.sched.ready;
+ 
+-	dev_info(adev->dev, "4700S prime: round=42 probe=%u pair=%u\n", probe, prime_utcl1_pair);
++	dev_info(adev->dev, "4700S prime: round=44 probe=%u pair=%u\n", probe, prime_utcl1_pair);
+ 	if (prime_vm_mode && !probe)
+ 		dev_info(adev->dev, "4700S prime: VM probe skipped (mode, selector, profile, KIQ or conflicting trial)\n");
+ 	if (mode > 3 || !gfx10_4700s_tcc_profile(adev) || nc != 16 ||
+@@ -7009,6 +7054,8 @@
+ 
+ 	if (groups && probe && mode == 1 && nc == 16 && na == 4)
+ 		ea = kzalloc(sizeof(*ea), GFP_KERNEL);
++	if (gfx10_4700s_tcc_profile(adev) && nc == 16 && !amdgpu_sriov_vf(adev))
++		link = kzalloc(sizeof(*link), GFP_KERNEL);
+ 	mutex_lock(&adev->grbm_idx_mutex);
+ 	saved_cntl = RREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL);
+ 	measure = groups && !(saved_cntl & (CP_PERFMON_CNTL__PERFMON_STATE_MASK |
+@@ -7121,28 +7168,31 @@
+ 			gfx10_prime_monitor(adev,
+ 				     CP_PERFMON_STATE_DISABLE_AND_RESET);
+ 		}
+-		gfx10_prime_monitor(adev, CP_PERFMON_STATE_START_COUNTING);
++		if (link)
++			gfx10_ea_link_sample(adev, link, 0);
+ 	}
+ 
+-	op = RREG32_SOC15(GC, 0, mmCP_PFP_IC_OP_CNTL);
+ 	{
+ 		u32 saved_index = RREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX);
+ 		unsigned int g;
+ 		/* caller already holds grbm_idx_mutex */
+ 		for (g = 0; g < 16; g++) {
+-			u32 rb0;
+ 			gfx_v10_0_select_se_sh(adev, 0, 0, g, 0);
+ 			WREG32_SOC15(GC, 0, mmGCEA_SDP_BACKDOOR_CMDCREDITS1, 0x3f000000);
+ 			WREG32_SOC15(GC, 0, mmGCEA_SDP_BACKDOOR_DATACREDITS1, 0x3f000000);
+ 			WREG32_SOC15(GC, 0, mmGCEA_SDP_BACKDOOR_MISCCREDITS, 0x1f800000);
+ 			WREG32_SOC15(GC, 0, mmGCEA_SDP_CREDITS, 0x3f3f3f4f);
+-			rb0 = RREG32_SOC15(GC, 0, mmGCEA_SDP_CREDITS);
+-			if (g < 4)
+-				dev_info(adev->dev, "4700S gcea[%u] credits=%#x\n", g, rb0);
++			(void)RREG32_SOC15(GC, 0, mmGCEA_SDP_CREDITS);
+ 		}
+ 		gfx_v10_0_select_se_sh(adev, 0xffffffff, 0xffffffff, 0xffffffff, 0);
+ 		WREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX, saved_index);
+ 	}
++	if (measure) {
++		if (link)
++			gfx10_ea_link_sample(adev, link, 1);
++		gfx10_prime_monitor(adev, CP_PERFMON_STATE_START_COUNTING);
++	}
++	op = RREG32_SOC15(GC, 0, mmCP_PFP_IC_OP_CNTL);
+ 	op = REG_SET_FIELD(op, CP_PFP_IC_OP_CNTL, PRIME_ICACHE, 1);
+ 	WREG32_SOC15(GC, 0, mmCP_PFP_IC_OP_CNTL, op);
+ 	for (i = 0; i < timeout; i++) {
+@@ -7156,6 +7206,8 @@
+ 		gfx10_prime_monitor(adev,
+ 			     CP_PERFMON_STATE_STOP_COUNTING |
+ 			     CP_PERFMON_CNTL__PERFMON_SAMPLE_ENABLE_MASK);
++	if (measure && link)
++		gfx10_ea_link_sample(adev, link, 2);
+ 	if (!primed) {
+ 		utcl1 = RREG32_SOC15(GC, 0, mmCPG_UTCL1_STATUS);
+ 		stalled = RREG32_SOC15(GC, 0, mmCP_STALLED_STAT3);
+@@ -7218,6 +7270,10 @@
+ 				gfx10_prime_monitor(adev, CP_PERFMON_STATE_DISABLE_AND_RESET);
+ 			}
+ 		}
++		if (link) {
++			gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
++			gfx10_ea_link_sample(adev, link, 3);
++		}
+ 		/* Reverse the saves even when indexed views alias. */
+ 		for (n = num; n > 0; n--) {
+ 			group = &groups[n - 1];
+@@ -7247,6 +7303,12 @@
+ 	}
+ 	mutex_unlock(&adev->grbm_idx_mutex);
+ 
++	if (measure && link)
++		gfx10_ea_link_report(adev, link);
++	else
++		dev_info(adev->dev, "4700S prime: ea44 unavailable measure=%u allocated=%u\n",
++			 measure, !!link);
++	kfree(link);
+ 	if (measure && ea)
+ 		gfx10_ea_report(adev, ea, primed);
+ 	kfree(ea);
+@@ -7421,7 +7483,7 @@
+ 	target = prime_tcc_window ? hw & ~CGTS_TCC_DISABLE__TCC_DISABLE_MASK :
+ 		 hw & ~BIT(CGTS_TCC_DISABLE__TCC_DISABLE__SHIFT);
+ 	dev_info(adev->dev, "4700S perf: round=%u tcc before=%#x target=%#x user=%#x\n",
+-		 prime_tcc_window ? 42 : 35, hw, target, user);
++		 prime_tcc_window ? 44 : 35, hw, target, user);
+ 	WREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE, target);
+ 	immediate = RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE);
+ 	udelay(10);

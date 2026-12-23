@@ -1,0 +1,11 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -10215,7 +10215,7 @@
+ 	if (!r)
+ 		r = amdgpu_vm_bo_map(adev, s->va, GFX119_VA + GFX112_IB_START,
+ 				     GFX112_IB_START, GFX102_BYTES - GFX112_IB_START,
+-				     AMDGPU_VM_PAGE_READABLE);
++				     AMDGPU_VM_PAGE_READABLE | AMDGPU_VM_PAGE_EXECUTABLE);
+ 	if (!r)
+ 		r = amdgpu_vm_bo_update(adev, s->va, false);
+ 	if (!r)

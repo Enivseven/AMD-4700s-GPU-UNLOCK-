@@ -1,0 +1,38 @@
+# AMD 4700S Integrated GPU Bring-Up
+
+> Open research, 7-byte C03 BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver source (Rounds 1–133 + RLC WGP wake), and step-by-step documentation that brings up all 20 WGP locations of the AMD 4700S integrated Cyan Skillfish RDNA1 GPU (`1002:13fd`).
+
+## Start Here
+- [README.md](README.md): Project status, proven Round 133 results (880,000/880,000 verified vector sums across 20 WGPs), and repository map
+- [AGENTS.md](AGENTS.md): Ground-truth reference tables, hard safety traps, optimal AI reading order, and ranked next experiments
+- [docs/STEP_BY_STEP_GUIDE.md](docs/STEP_BY_STEP_GUIDE.md): Gradual Stage 0–5 reproduction guide with checkpoints
+- [docs/ARCHITECTURE_AND_TIMELINE.md](docs/ARCHITECTURE_AND_TIMELINE.md): Technical narrative from stock C03 to all 20 WGP locations verified
+
+## BIOS Mod
+- [bios/README.md](bios/README.md): Exact 7-byte C03 diff, SHA-256 checksums, flashing warnings, and redistribution note
+- [bios/patch_c03_uma256.py](bios/patch_c03_uma256.py): Reproducible patcher generating clean `C03-256MB-UMA-13fd.bin`
+
+## Runtime SMU Wake
+- [smu-wake/README.md](smu-wake/README.md): How to open the volatile C03 gate, run the handshake, and install donor firmware tables
+- [smu-wake/wake_credits_driver.py](smu-wake/wake_credits_driver.py): Verified C03 wake + fabric credit programming script
+- [smu-wake/scripts/run_c03_runtime_unlock.py](smu-wake/scripts/run_c03_runtime_unlock.py): Volatile C03 gate opener
+- [smu-wake/run.sh](smu-wake/run.sh): End-to-end runtime wake and optional module loader
+
+## Driver & WGP Wake
+- [driver/README.md](driver/README.md): Driver evolution, module params, and patch guide
+- [driver/rlc-wgp-wake/HANDOFF_FOR_ASTRA.md](driver/rlc-wgp-wake/HANDOFF_FOR_ASTRA.md): Initial `target 902` RLC wake unlock and logs
+- [driver/rlc-wgp-wake/rlc-wgp-wake.patch](driver/rlc-wgp-wake/rlc-wgp-wake.patch): Minimal 129-line diff vs Round 129
+- [driver/astra-rounds/ROUND132.md](driver/astra-rounds/ROUND132.md): Controlled `wake132` (`910–913`) & ramp design + userspace early-return sites
+- [driver/astra-rounds/ROUND133.md](driver/astra-rounds/ROUND133.md): All 20 WGP locations verified (880,000 sums) + contiguous 20-bit mask discovery
+- [driver/astra-rounds/round133.patch](driver/astra-rounds/round133.patch): Round 132 -> 133 contiguous mask patch
+- [driver/astra-rounds/round133-audit.py](driver/astra-rounds/round133-audit.py): Independent audit verifying 20 distinct `(SE, raw_code)` locations
+- [driver/astra-rounds/Findings.md](driver/astra-rounds/Findings.md): Full cumulative findings across Astra rounds
+- [driver/latest-amdgpu-source/round133-vs-cyan2-base.patch](driver/latest-amdgpu-source/round133-vs-cyan2-base.patch): Full unified diff of 17 modified Round 133 `amdgpu` files vs cyan2 base
+
+## Deep-Dive Research Docs
+- [docs/README.md](docs/README.md): Index of technical reports, UEFI/SMU audits, and key logs
+- [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md): Comprehensive offline + hardware investigation report
+- [docs/GPU_INITIALIZATION.md](docs/GPU_INITIALIZATION.md): GPU initialization sequence analysis
+- [docs/SMU_PSP_ANALYSIS.md](docs/SMU_PSP_ANALYSIS.md): SMU/PSP firmware and mailbox analysis (large; grep selectively)
+- [docs/REGISTER_MAP.md](docs/REGISTER_MAP.md): Key register offsets and meanings
+- [docs/PCB_COMPARISON.md](docs/PCB_COMPARISON.md): 4700S vs BC-250 PCB/VRM comparison

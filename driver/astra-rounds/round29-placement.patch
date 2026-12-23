@@ -1,0 +1,141 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -6613,10 +6613,14 @@
+ 	gfx10_prime_monitor(adev, CP_PERFMON_STATE_DISABLE_AND_RESET);
+ }
+ 
++static unsigned int prime_pfp_pages;
++module_param_named(prime_pfp_pages, prime_pfp_pages, uint, 0444);
++MODULE_PARM_DESC(prime_pfp_pages, "4700S: place diagnostic PFP image 1 or 21 GPU pages into its own BO");
++
+ static void gfx10_vm_report(struct amdgpu_device *adev, struct gfx10_vm_probe *p)
+ {
+ 	unsigned int j;
+-	u64 pfp = adev->gfx.pfp.pfp_fw_gpu_addr;
++	u64 pfp = adev->gfx.pfp.pfp_fw_gpu_addr + (u64)prime_pfp_pages * AMDGPU_GPU_PAGE_SIZE;
+ 
+ 	dev_info(adev->dev,
+ 		 "4700S prime: ctx0=%#x depth=%u pfp=%#llx gart=%#llx..%#llx in_gart=%u\n",
+@@ -6797,7 +6801,7 @@
+ 		     gfx10_4700s_tcc_profile(adev) && !amdgpu_sriov_vf(adev) &&
+ 		     !prime_tcc_trial && mode <= 1 && !adev->gfx.kiq[0].ring.sched.ready;
+ 
+-	dev_info(adev->dev, "4700S prime: round=28 probe=%u pair=%u\n", probe, prime_utcl1_pair);
++	dev_info(adev->dev, "4700S prime: round=29 probe=%u pair=%u\n", probe, prime_utcl1_pair);
+ 	if (prime_vm_mode && !probe)
+ 		dev_info(adev->dev, "4700S prime: VM probe skipped (mode, selector, profile, KIQ or conflicting trial)\n");
+ 	if (mode > 3 || !gfx10_4700s_tcc_profile(adev) || nc != 16 ||
+@@ -7160,18 +7164,21 @@
+ }
+ 
+ static int gfx10_copy_local_fw(struct amdgpu_device *adev, struct amdgpu_bo *bo,
+-			       u64 addr, const void *src, unsigned int len, const char *name)
++			       u64 addr, unsigned int offset, const void *src, unsigned int len, const char *name)
+ {
+ 	bool io;
+ 	u8 *dst;
+ 	u8 check[128];
+ 	unsigned int pos, bytes;
+ 
+-	if (!gfx10_local_fw_valid(adev, bo, addr) || !len || len > amdgpu_bo_size(bo))
++	if (!gfx10_local_fw_valid(adev, bo, addr) || !len ||
++	    !IS_ALIGNED(offset, AMDGPU_GPU_PAGE_SIZE) ||
++	    (u64)offset + len > amdgpu_bo_size(bo))
+ 		return -ERANGE;
+ 	dst = ttm_kmap_obj_virtual(&bo->kmap, &io);
+ 	if (!dst)
+ 		return -ENODEV;
++	dst += offset;
+ 	if (io)
+ 		memcpy_toio((void __iomem *)dst, src, len);
+ 	else
+@@ -7187,7 +7194,7 @@
+ 			return -EIO;
+ 	}
+ 	dev_info(adev->dev, "4700S prime: local %s verified addr=%#llx bytes=%u io=%u\n",
+-		 name, addr, len, io);
++		 name, addr + offset, len, io);
+ 	return 0;
+ }
+ 
+@@ -7200,7 +7207,8 @@
+ 	int r;
+ 	const struct gfx_firmware_header_v1_0 *pfp_hdr;
+ 	const __le32 *fw_data;
+-	unsigned int i, fw_size;
++	unsigned int i, fw_size, offset = 0;
++	u64 ic_addr;
+ 	uint32_t tmp;
+ 	uint32_t usec_timeout = 50000;  /* wait for 50ms */
+ 
+@@ -7213,7 +7221,14 @@
+ 		le32_to_cpu(pfp_hdr->header.ucode_array_offset_bytes));
+ 	fw_size = le32_to_cpu(pfp_hdr->header.ucode_size_bytes);
+ 
+-	r = amdgpu_bo_create_reserved(adev, pfp_hdr->header.ucode_size_bytes,
++	if (prime_pfp_pages && gfx10_4700s_tcc_profile(adev)) {
++		if (!prime_map_observe || prime_local_fw != 1 ||
++		    (prime_pfp_pages != 1 && prime_pfp_pages != 21) ||
++		    fw_size != 263168)
++			return -EINVAL;
++		offset = prime_pfp_pages * AMDGPU_GPU_PAGE_SIZE;
++	}
++	r = amdgpu_bo_create_reserved(adev, (u64)fw_size + offset,
+ 				      PAGE_SIZE, gfx10_local_fw(adev, true) ?
+ 				      AMDGPU_GEM_DOMAIN_VRAM : AMDGPU_GEM_DOMAIN_GTT,
+ 				      &adev->gfx.pfp.pfp_fw_obj,
+@@ -7227,7 +7242,7 @@
+ 
+ 	if (gfx10_local_fw(adev, true))
+ 		r = gfx10_copy_local_fw(adev, adev->gfx.pfp.pfp_fw_obj,
+-					adev->gfx.pfp.pfp_fw_gpu_addr, fw_data, fw_size, "PFP");
++					adev->gfx.pfp.pfp_fw_gpu_addr, offset, fw_data, fw_size, "PFP");
+ 	else
+ 		memcpy(adev->gfx.pfp.pfp_fw_ptr, fw_data, fw_size);
+ 
+@@ -7267,17 +7282,23 @@
+ 	tmp = REG_SET_FIELD(tmp, CP_PFP_IC_BASE_CNTL, EXE_DISABLE, 0);
+ 	tmp = REG_SET_FIELD(tmp, CP_PFP_IC_BASE_CNTL, ADDRESS_CLAMP, 1);
+ 	WREG32_SOC15(GC, 0, mmCP_PFP_IC_BASE_CNTL, tmp);
+-	WREG32_SOC15(GC, 0, mmCP_PFP_IC_BASE_LO,
+-		adev->gfx.pfp.pfp_fw_gpu_addr & 0xFFFFF000);
++	ic_addr = adev->gfx.pfp.pfp_fw_gpu_addr + offset;
++	WREG32_SOC15(GC, 0, mmCP_PFP_IC_BASE_LO, ic_addr & 0xFFFFF000);
+ 	WREG32_SOC15(GC, 0, mmCP_PFP_IC_BASE_HI,
+-		upper_32_bits(adev->gfx.pfp.pfp_fw_gpu_addr));
++		upper_32_bits(ic_addr));
+ 	if (adev->pdev->device == 0x13fd) {
+ 		if (prime_map_observe &&
+ 		    (!gfx10_local_fw(adev, true) ||
+-		     adev->gfx.pfp.pfp_fw_gpu_addr != 0x46fd80000ULL ||
++		     (!offset && ic_addr != 0x46fd80000ULL) ||
++		     (offset && ic_addr == 0x46fd80000ULL) ||
++		     RREG32_SOC15(GC, 0, mmCP_PFP_IC_BASE_LO) != lower_32_bits(ic_addr) ||
++		     RREG32_SOC15(GC, 0, mmCP_PFP_IC_BASE_HI) != upper_32_bits(ic_addr) ||
+ 		     RREG32_SOC15(GC, 0, mmCP_STAT) ||
+ 		     RREG32_SOC15(GC, 0, mmCP_ME_CNTL) != 0x15000000))
+ 			return -EBUSY;
++		if (offset)
++			dev_info(adev->dev, "4700S prime: placement bo=%#llx offset=%#x ic=%#llx\n",
++				 adev->gfx.pfp.pfp_fw_gpu_addr, offset, ic_addr);
+ 		gfx_v10_0_prime_4700s(adev, usec_timeout);
+ 		if (prime_map_observe) {
+ 			dev_info(adev->dev, "4700S prime: map diagnostic stop before CP unhalt\n");
+@@ -7328,7 +7349,7 @@
+ 
+ 	if (gfx10_local_fw(adev, false))
+ 		r = gfx10_copy_local_fw(adev, adev->gfx.ce.ce_fw_obj,
+-					adev->gfx.ce.ce_fw_gpu_addr, fw_data, fw_size, "CE");
++					adev->gfx.ce.ce_fw_gpu_addr, 0, fw_data, fw_size, "CE");
+ 	else
+ 		memcpy(adev->gfx.ce.ce_fw_ptr, fw_data, fw_size);
+ 
+@@ -7415,7 +7436,7 @@
+ 
+ 	if (gfx10_local_fw(adev, false))
+ 		r = gfx10_copy_local_fw(adev, adev->gfx.me.me_fw_obj,
+-					adev->gfx.me.me_fw_gpu_addr, fw_data, fw_size, "ME");
++					adev->gfx.me.me_fw_gpu_addr, 0, fw_data, fw_size, "ME");
+ 	else
+ 		memcpy(adev->gfx.me.me_fw_ptr, fw_data, fw_size);
+ 

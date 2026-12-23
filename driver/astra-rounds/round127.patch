@@ -1,0 +1,62 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -10607,6 +10607,41 @@
+ 	return value == tag ? r : -ETIMEDOUT;
+ }
+ 
++/* Instance numbers are raw GRBM views, not proven physical CU IDs. */
++static void gfx10_tcp127(struct amdgpu_device *adev, u32 target, const char *phase)
++{
++	u32 saved, i, v[8][9];
++
++	mutex_lock(&adev->grbm_idx_mutex);
++	saved = RREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX);
++	if (saved != U32_MAX) {
++		for (i = 0; i < ARRAY_SIZE(v); i++) {
++			gfx_v10_0_select_se_sh(adev, i / 4, (i / 2) % 2, i % 2, 0);
++			v[i][0] = RREG32_SOC15(GC, 0, mmTCP_STATUS);
++			v[i][1] = RREG32_SOC15(GC, 0, mmTCP_UTCL0_STATUS);
++			v[i][2] = RREG32_SOC15(GC, 0, mmTCP_CREDIT);
++			v[i][3] = RREG32_SOC15(GC, 0, mmTCP_CNTL);
++			v[i][4] = RREG32_SOC15(GC, 0, mmTCP_UTCL0_CNTL1);
++			v[i][5] = RREG32_SOC15(GC, 0, mmTCP_UTCL0_CNTL2);
++			v[i][6] = RREG32_SOC15(GC, 0, mmGL1C_STATUS);
++			v[i][7] = RREG32_SOC15(GC, 0, mmGCRD_SA_TARGETS_DISABLE);
++			v[i][8] = RREG32_SOC15(GC, 0, mmUTCL1_UTCL0_INVREQ_DISABLE);
++		}
++		WREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX, saved);
++	}
++	mutex_unlock(&adev->grbm_idx_mutex);
++	if (saved == U32_MAX) {
++		dev_info(adev->dev, "4700S prime: tcp127 target=%u phase=%s index unavailable\n",
++			 target, phase);
++		return;
++	}
++	for (i = 0; i < ARRAY_SIZE(v); i++)
++		dev_info(adev->dev, "4700S prime: tcp127 target=%u phase=%s se=%u sa=%u inst=%u tcp=%#x l0=%#x credit=%#x cntl=%#x l0cfg=%#x,%#x gl1c=%#x gcrd_disable=%#x inv_disable=%#x\n",
++			 target, phase, i / 4, (i / 2) % 2, i % 2,
++			 v[i][0], v[i][1], v[i][2], v[i][3], v[i][4],
++			 v[i][5], v[i][6], v[i][7], v[i][8]);
++}
++
+ static void gfx10_gates104(struct amdgpu_device *adev, u32 trial)
+ {
+ 	u32 saved, i, spi[4] = { U32_MAX, U32_MAX, U32_MAX, U32_MAX };
+@@ -10666,6 +10701,8 @@
+ 		return -EINVAL;
+ 	}
+ 	/* Each job has its own output region and guard page. */
++	if (s->target >= 42)
++		gfx10_tcp127(adev, s->target, "pre");
+ 	gfx10_gates104(adev, 0);
+ 	for (trial = 1; trial <= (s->target >= 42 ? 1 : GFX102_TRIALS); trial++) {
+ 		if (trial == 3) {
+@@ -10674,6 +10711,8 @@
+ 				return r;
+ 		}
+ 		r = gfx10_shader98_once(q, s, trial, entity);
++		if (s->target >= 42)
++			gfx10_tcp127(adev, s->target, r ? "error" : "post");
+ 		gfx10_gates104(adev, trial);
+ 		dev_info(adev->dev, "4700S prime: shader119 status trial=%u rc=%d cpc=%#x grbm=%#x se0=%#x se1=%#x spi_wf=%#x\n",
+ 			 trial, r, RREG32_SOC15(GC, 0, mmCP_CPC_STATUS),

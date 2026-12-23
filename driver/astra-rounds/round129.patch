@@ -1,0 +1,60 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -10132,6 +10132,10 @@
+ 	return r;
+ }
+ 
++static bool prime_pair129;
++module_param_named(prime_pair129, prime_pair129, bool, 0444);
++MODULE_PARM_DESC(prime_pair129, "13fd single-wave diagnostic: select both bits in requested WGP");
++
+ static bool prime_wide_mqd;
+ module_param_named(prime_wide_mqd, prime_wide_mqd, bool, 0444);
+ MODULE_PARM_DESC(prime_wide_mqd, "13fd compute diagnostic: permit all 10 CU bits per SA in the MQD");
+@@ -10418,6 +10422,11 @@
+ 		u32 idx = single ? position : s->target - 1;
+ 		u32 bit = BIT(idx % 10 + ((idx / 10) % 2) * 16);
+ 
++		if (single && prime_pair129) {
++			bit = 3U << ((idx % 10 & ~1U) + ((idx / 10) % 2) * 16);
++			dev_info(adev->dev, "4700S prime: pair129 target=%u se=%u mask=%#x\n",
++				 s->target, idx / 20, bit);
++		}
+ 		IB112(idx < 20 ? bit : 0);
+ 		IB112(idx >= 20 ? bit : 0);
+ 	} else {
+@@ -10647,6 +10656,7 @@
+ 	u32 saved, i, spi[4] = { U32_MAX, U32_MAX, U32_MAX, U32_MAX };
+ 	u32 lb[4] = { U32_MAX, U32_MAX, U32_MAX, U32_MAX };
+ 	u32 active[4] = {}, counts[4] = {};
++	u32 state[4][7];
+ 	u32 pg = RREG32_SOC15(GC, 0, mmRLC_PG_CNTL);
+ 	u32 mgcg = RREG32_SOC15(GC, 0, mmRLC_CGTT_MGCG_OVERRIDE);
+ 
+@@ -10655,6 +10665,13 @@
+ 	if (saved != U32_MAX) {
+ 		for (i = 0; i < 4; i++) {
+ 			gfx_v10_0_select_se_sh(adev, i / 2, i % 2, U32_MAX, 0);
++			state[i][0] = RREG32_SOC15(GC, 0, mmCC_GC_SHADER_ARRAY_CONFIG);
++			state[i][1] = RREG32_SOC15(GC, 0, mmGC_USER_SHADER_ARRAY_CONFIG);
++			state[i][2] = RREG32_SOC15(GC, 0, mmSPI_RESOURCE_RESERVE_EN_CU_0);
++			state[i][3] = RREG32_SOC15(GC, 0, mmSPI_RESOURCE_RESERVE_EN_CU_1);
++			state[i][4] = RREG32_SOC15(GC, 0, mmSPI_RESOURCE_RESERVE_EN_CU_2);
++			state[i][5] = RREG32_SOC15(GC, 0, mmSPI_RESOURCE_RESERVE_EN_CU_3);
++			state[i][6] = RREG32_SOC15(GC, 0, mmSPI_CSQ_WF_ACTIVE_COUNT_1);
+ 			spi[i] = RREG32_SOC15(GC, 0, mmSPI_PG_ENABLE_STATIC_WGP_MASK);
+ 			lb[i] = RREG32_SOC15(GC, 0, mmSPI_LB_WGP_MASK);
+ 			active[i] = RREG32_SOC15(GC, 0, mmSPI_CSQ_WF_ACTIVE_STATUS);
+@@ -10663,6 +10680,12 @@
+ 		WREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX, saved);
+ 	}
+ 	mutex_unlock(&adev->grbm_idx_mutex);
++	if (saved != U32_MAX) {
++		for (i = 0; i < ARRAY_SIZE(state); i++)
++			dev_info(adev->dev, "4700S prime: spi129 trial=%u se=%u sa=%u cc=%#x user=%#x reserve=%#x/%#x/%#x/%#x count1=%#x\n",
++				 trial, i / 2, i % 2, state[i][0], state[i][1],
++				 state[i][2], state[i][3], state[i][4], state[i][5], state[i][6]);
++	}
+ 	if (saved != U32_MAX)
+ 		dev_info(adev->dev, "4700S prime: spi125 trial=%u active=%#x/%#x/%#x/%#x count0=%#x/%#x/%#x/%#x\n",
+ 			 trial, active[0], active[1], active[2], active[3],

@@ -1,0 +1,215 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -6258,7 +6258,7 @@
+ 	const struct gfx10_prime_counter *regs;
+ 	unsigned int instance, num;
+ 	u32 saved[4];
+-	u64 count[4];
++	u64 count[4], idle[4];
+ };
+ 
+ /* Capture a single indexed view, including zero values. All offsets are GC segment 1. */
+@@ -6412,8 +6412,9 @@
+ 
+ struct gfx10_vm_probe {
+ 	u32 saved[6], aux[4], sel[2], ctx0;
+-	u64 counts[2][6];
+-	u32 req[2], ack[2], chc[3], l2[3], vc5, chcg, range_lo, range_hi;
++	u64 counts[3][6], control[4], cpg_control;
++	u32 status2[4], fault[4], client[4], tci[4], rb[4], ctl_rb[4];
++	u32 req[2], ack[2], chc[4], l2[4], vc5, chcg, range_lo, range_hi;
+ 	bool hdp_skip;
+ };
+ 
+@@ -6431,46 +6432,93 @@
+ 	mmGCVML2_PERFCOUNTER2_0_MODE, mmGCVML2_PERFCOUNTER2_1_MODE,
+ };
+ 
++static void gfx10_vm_status(struct amdgpu_device *adev, struct gfx10_vm_probe *p,
++			    unsigned int i)
++{
++	p->status2[i] = RREG32_SOC15(GC, 0, mmGRBM_STATUS2);
++	p->l2[i] = RREG32_SOC15(GC, 0, mmGCVM_L2_STATUS);
++	p->chc[i] = RREG32_SOC15(GC, 0, mmCHC_STATUS);
++	p->client[i] = RREG32_SOC15(GC, 0, mmCPG_UTCL1_STATUS);
++	p->tci[i] = RREG32_SOC15(GC, 0, mmTCI_STATUS);
++	p->fault[i] = RREG32_SOC15(GC, 0, mmGCVM_L2_PROTECTION_FAULT_STATUS);
++}
++
++static u64 gfx10_vm_read(struct amdgpu_device *adev, u32 base,
++			 const struct gfx10_prime_counter *reg)
++{
++	u32 lo = RREG32(base + reg->lo);
++	u32 hi = RREG32(base + reg->hi);
++
++	return ((u64)hi << 32) | lo;
++}
++
+ /* Frozen counters, global index 0. No result mux on the direct pair. */
+ static void gfx10_vm_sample(struct amdgpu_device *adev, u32 base,
+ 			    struct gfx10_vm_probe *p, unsigned int window)
+ {
+ 	unsigned int j;
+ 
+-	p->chc[window + 1] = RREG32_SOC15(GC, 0, mmCHC_STATUS);
+-	p->l2[window + 1] = RREG32_SOC15(GC, 0, mmGCVM_L2_STATUS);
+-	for (j = 0; j < ARRAY_SIZE(gfx10_vm_regs); j++) {
+-		u32 lo = RREG32(base + gfx10_vm_regs[j].lo);
+-		u32 hi = RREG32(base + gfx10_vm_regs[j].hi);
++	gfx10_vm_status(adev, p, window + 1);
++	for (j = 0; j < ARRAY_SIZE(gfx10_vm_regs); j++)
++		p->counts[window][j] = gfx10_vm_read(adev, base, &gfx10_vm_regs[j]);
++}
+ 
+-		p->counts[window][j] = ((u64)hi << 32) | lo;
++/* Same polling traffic as the timeout path, without writing IC_OP_CNTL. */
++static void gfx10_vm_wait(struct amdgpu_device *adev, unsigned int timeout)
++{
++	unsigned int i;
++
++	WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_START_COUNTING);
++	for (i = 0; i < timeout; i++) {
++		(void)RREG32_SOC15(GC, 0, mmCP_PFP_IC_OP_CNTL);
++		udelay(1);
+ 	}
++	WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_STOP_COUNTING |
++		     CP_PERFMON_CNTL__PERFMON_SAMPLE_ENABLE_MASK);
+ }
+ 
+ static void gfx10_vm_prepare(struct amdgpu_device *adev, u32 base,
+ 			     struct gfx10_vm_probe *p)
+ {
+-	unsigned int j;
++	static const struct gfx10_prime_counter ref =
++		PRIME_COUNTER(CPG_PERFCOUNTER0, CPG_PERF_SEL_ALWAYS_COUNT);
+ 	const u32 events[] = { prime_vm_event0, prime_vm_event1 };
++	u32 cp_sel = RREG32(base + ref.select);
++	unsigned int j;
+ 
+ 	for (j = 0; j < ARRAY_SIZE(gfx10_vm_aux); j++) {
+ 		p->aux[j] = RREG32(base + gfx10_vm_aux[j]);
+-		/* Unused secondary selectors disabled, compare modes zero. */
+ 		WREG32(base + gfx10_vm_aux[j], j < 2 ? 0xfffff : 0);
+ 	}
++	/* Event 0 is an empirical McVmL2 control. Only CPG names ALWAYS_COUNT. */
+ 	for (j = 0; j < ARRAY_SIZE(gfx10_vm_regs); j++) {
+ 		u32 reg = base + gfx10_vm_regs[j].select;
+ 
+ 		p->saved[j] = RREG32(reg);
++		WREG32(reg, j < 2 ? 0 : j < 4 ? GCR_PERF_SEL_NONE : GRBM_PERF_SEL_COUNT);
++		if (j < 2 || j >= 4)
++			p->ctl_rb[j < 2 ? j : j - 2] = RREG32(reg);
++	}
++	WREG32(base + ref.select, ref.event);
++	gfx10_vm_wait(adev, 1000);
++	p->cpg_control = gfx10_vm_read(adev, base, &ref);
++	for (j = 0; j < 4; j++)
++		p->control[j] = gfx10_vm_read(adev, base, &gfx10_vm_regs[j < 2 ? j : j + 2]);
++	WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_DISABLE_AND_RESET);
++	WREG32(base + ref.select, cp_sel);
++	for (j = 0; j < ARRAY_SIZE(gfx10_vm_regs); j++) {
++		u32 reg = base + gfx10_vm_regs[j].select;
++
+ 		WREG32(reg, j < 2 ? events[j] : gfx10_vm_regs[j].event);
+ 		if (j < 2)
+ 			p->sel[j] = RREG32(reg);
++		else
++			p->rb[j - 2] = RREG32(reg);
+ 	}
+ 	p->ctx0 = RREG32_SOC15(GC, 0, mmGCVM_CONTEXT0_CNTL);
+ 	p->vc5 = RREG32_SOC15(GC, 0, mmCH_VC5_ENABLE);
+ 	p->chcg = RREG32_SOC15(GC, 0, mmCHCG_CTRL);
+-	p->chc[0] = RREG32_SOC15(GC, 0, mmCHC_STATUS);
+-	p->l2[0] = RREG32_SOC15(GC, 0, mmGCVM_L2_STATUS);
++	gfx10_vm_status(adev, p, 0);
+ 	p->range_lo = RREG32_SOC15(GC, 0, mmGCVM_INVALIDATE_ENG17_ADDR_RANGE_LO32);
+ 	p->range_hi = RREG32_SOC15(GC, 0, mmGCVM_INVALIDATE_ENG17_ADDR_RANGE_HI32);
+ 	p->req[0] = RREG32_SOC15(GC, 0, mmGCVM_INVALIDATE_ENG17_REQ);
+@@ -6515,18 +6563,29 @@
+ 		 prime_vm_mode, p->hdp_skip, p->range_hi, p->range_lo, p->req[0],
+ 		 p->req[1], p->ack[0], p->ack[1], p->ack[1] & 1);
+ 	dev_info(adev->dev,
+-		 "4700S prime: vc5=%#x chcg=%#x chc=%#x/%#x/%#x pending=%u/%u/%u vm_l2=%#x/%#x/%#x\n",
+-		 p->vc5, p->chcg, p->chc[0], p->chc[1], p->chc[2],
+-		 (u32)REG_GET_FIELD(p->chc[0], CHC_STATUS, NUM_REQ_PENDING_FROM_L2),
+-		 (u32)REG_GET_FIELD(p->chc[1], CHC_STATUS, NUM_REQ_PENDING_FROM_L2),
+-		 (u32)REG_GET_FIELD(p->chc[2], CHC_STATUS, NUM_REQ_PENDING_FROM_L2),
+-		 p->l2[0], p->l2[1], p->l2[2]);
+-	for (j = 0; j < 2; j++) {
++		 "4700S perf: control gcvm0_rb=%#x,%#x grbm_rb=%#x,%#x gcvm_zero=%llu,%llu grbm_count=%llu,%llu cpg_always=%llu gcr_run_rb=%#x,%#x grbm_run_rb=%#x,%#x\n",
++		 p->ctl_rb[0], p->ctl_rb[1], p->ctl_rb[2], p->ctl_rb[3],
++		 p->control[0], p->control[1], p->control[2], p->control[3],
++		 p->cpg_control, p->rb[0], p->rb[1], p->rb[2], p->rb[3]);
++	dev_info(adev->dev, "4700S prime: vc5=%#x chcg=%#x\n", p->vc5, p->chcg);
++	for (j = 0; j < ARRAY_SIZE(p->status2); j++) {
++		static const char * const phase[] = { "pre", "prepare", "idle", "prime" };
++
++		dev_info(adev->dev,
++			 "4700S prime: phase=%s status2=%#x busy=%u rq_pending=%u vm_l2=%#x domains=%#x chc=%#x pending=%u cpg_l1=%#x tci=%#x fault=%#x\n",
++			 phase[j], p->status2[j],
++			 (u32)REG_GET_FIELD(p->status2[j], GRBM_STATUS2, UTCL2_BUSY),
++			 (u32)REG_GET_FIELD(p->status2[j], GRBM_STATUS2, UTCL2_RQ_PENDING),
++			 p->l2[j], (u32)REG_GET_FIELD(p->l2[j], GCVM_L2_STATUS, CONTEXT_DOMAIN_BUSY),
++			 p->chc[j], (u32)REG_GET_FIELD(p->chc[j], CHC_STATUS, NUM_REQ_PENDING_FROM_L2),
++			 p->client[j], p->tci[j], p->fault[j]);
++	}
++	for (j = 0; j < ARRAY_SIZE(p->counts); j++) {
+ 		const u64 *v = p->counts[j];
+ 
+ 		dev_info(adev->dev,
+ 			 "4700S perf: window=%s gcvm_ids=%u,%u select_rb=%#x,%#x gcvm=%llu,%llu gcr_utcl2_req=%llu gcr_utcl2_ret=%llu grbm_count=%llu grbm_utcl2_busy=%llu\n",
+-			 j ? "prime" : "prepare", prime_vm_event0, prime_vm_event1,
++			 j == 0 ? "prepare" : j == 1 ? "idle" : "prime", prime_vm_event0, prime_vm_event1,
+ 			 p->sel[0], p->sel[1], v[0], v[1], v[2], v[3], v[4], v[5]);
+ 	}
+ }
+@@ -6628,8 +6687,20 @@
+ 			}
+ 		}
+ 		gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
+-		if (probe)
++		if (probe) {
+ 			gfx10_vm_prepare(adev, base, &vm);
++			gfx10_vm_wait(adev, timeout);
++			gfx10_vm_sample(adev, base, &vm, 1);
++			for (n = 0; n < num; n++) {
++				group = &groups[n];
++				gfx_v10_0_select_se_sh(adev, 0, 0, group->instance, 0);
++				for (j = 0; j < group->num; j++)
++					group->idle[j] = gfx10_vm_read(adev, base, &group->regs[j]);
++			}
++			gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
++			WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL,
++				     CP_PERFMON_STATE_DISABLE_AND_RESET);
++		}
+ 		WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_START_COUNTING);
+ 	}
+ 
+@@ -6656,7 +6727,7 @@
+ 
+ 	if (measure) {
+ 		if (probe)
+-			gfx10_vm_sample(adev, base, &vm, 1);
++			gfx10_vm_sample(adev, base, &vm, 2);
+ 		/* Read every frozen instance before resetting any of them. */
+ 		for (n = 0; n < num; n++) {
+ 			group = &groups[n];
+@@ -6708,8 +6779,17 @@
+ 		return;
+ 	}
+ 
+-	if (probe)
++	if (probe) {
+ 		gfx10_vm_report(adev, &vm);
++		dev_info(adev->dev, "4700S perf: idle xack=%llu xnack=%llu utcl1_stall=%llu\n",
++			 groups[0].idle[0], groups[0].idle[1], groups[0].idle[2]);
++		for (n = 1; n < num; n++) {
++			group = &groups[n];
++			dev_info(adev->dev, "4700S perf: idle %s[%u] slots=%llu,%llu,%llu,%llu\n",
++				 n < first_arb ? "gl2c" : "gl2a", group->instance,
++				 group->idle[0], group->idle[1], group->idle[2], group->idle[3]);
++		}
++	}
+ 	dev_info(adev->dev, "4700S perf: xack=%llu xnack=%llu utcl1_stall=%llu\n",
+ 		 groups[0].count[0], groups[0].count[1], groups[0].count[2]);
+ 	for (n = 1; n < first_arb; n++) {

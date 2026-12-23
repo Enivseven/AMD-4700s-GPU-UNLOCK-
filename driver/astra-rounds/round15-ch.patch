@@ -1,0 +1,121 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -6259,7 +6259,7 @@
+ 	unsigned int instance, num;
+ 	u32 saved[4];
+ 	u64 count[4], idle[4];
+-	u32 sel_rb[4], ch_status[2];
++	u32 sel_rb[4], ch_status[2], tag_rb;
+ };
+ 
+ /* Capture a single indexed view, including zero values. All offsets are GC segment 1. */
+@@ -6430,6 +6430,7 @@
+ 	u32 l1_saved[2], l1_rb[2];
+ 	u64 l1[3][2];
+ 	u32 cp[4], stalls[4], gcr[4], status3[4], ea_error[4];
++	u32 ea_en[4], gus_en[4], ea_credits[4], gus_credits[4];
+ 	u32 saved[6], aux[4], sel[2], ctx0;
+ 	u64 counts[3][6], control[4], cpg_control;
+ 	u32 status2[4], fault[4], client[4], tci[4], rb[4], ctl_rb[4];
+@@ -6454,6 +6455,10 @@
+ static void gfx10_vm_status(struct amdgpu_device *adev, struct gfx10_vm_probe *p,
+ 			    unsigned int i)
+ {
++	p->ea_en[i] = RREG32_SOC15(GC, 0, mmGCEA_SDP_ENABLE);
++	p->gus_en[i] = RREG32_SOC15(GC, 0, mmGUS_SDP_ENABLE);
++	p->ea_credits[i] = RREG32_SOC15(GC, 0, mmGCEA_SDP_CREDITS);
++	p->gus_credits[i] = RREG32_SOC15(GC, 0, mmGUS_SDP_CREDITS);
+ 	p->ea_error[i] = RREG32_SOC15(GC, 0, mmGCEA_ERR_STATUS);
+ 	p->cp[i] = RREG32_SOC15(GC, 0, mmCP_STAT);
+ 	p->stalls[i] = RREG32_SOC15(GC, 0, mmCP_STALLED_STAT3);
+@@ -6605,6 +6610,9 @@
+ 		static const char * const phase[] = { "pre", "prepare", "idle", "prime" };
+ 
+ 		dev_info(adev->dev,
++			 "4700S prime: sdp phase=%s ea_en=%#x gus_en=%#x ea_credits=%#x gus_credits=%#x\n",
++			 phase[j], p->ea_en[j], p->gus_en[j], p->ea_credits[j], p->gus_credits[j]);
++		dev_info(adev->dev,
+ 			 "4700S prime: iu phase=%s cp=%#x stalls=%#x gcr=%#x status3=%#x ea_err=%#x\n",
+ 			 phase[j], p->cp[j], p->stalls[j], p->gcr[j], p->status3[j], p->ea_error[j]);
+ 
+@@ -6649,6 +6657,9 @@
+ 		WALKER_REG(CP_PFP_IC_BASE_LO), WALKER_REG(CP_PFP_IC_BASE_HI),
+ 		WALKER_REG(CP_PFP_IC_BASE_CNTL),
+ 		WALKER_REG(GCEA_SDP_ENABLE), WALKER_REG(GCEA_SDP_REQ_CNTL),
++		WALKER_REG(GCEA_SDP_TAG_RESERVE0), WALKER_REG(GCEA_SDP_TAG_RESERVE1),
++		WALKER_REG(GCEA_SDP_VCC_RESERVE0), WALKER_REG(GCEA_SDP_VCC_RESERVE1),
++		WALKER_REG(GCEA_SDP_VCD_RESERVE0), WALKER_REG(GCEA_SDP_VCD_RESERVE1),
+ 		WALKER_REG(GCEA_GL2C_XBR_CREDITS), WALKER_REG(GCEA_SDP_CREDITS),
+ 		WALKER_REG(GCEA_DRAM_RD_CLI2GRP_MAP0), WALKER_REG(GCEA_DRAM_RD_GRP2VC_MAP),
+ 		WALKER_REG(GCEA_RRET_MEM_RESERVE), WALKER_REG(GCEA_GL2C_XBR_MAXBURST),
+@@ -6688,15 +6699,15 @@
+ 	};
+ 	static const struct gfx10_prime_counter cha[] = {
+ 		PRIME_COUNTER(CHA_PERFCOUNTER0, CHA_PERF_SEL_CYCLE),
+-		PRIME_COUNTER(CHA_PERFCOUNTER1, CHA_PERF_SEL_ARB_REQUESTS),
++		PRIME_COUNTER(CHA_PERFCOUNTER1, CHA_PERF_SEL_REQUEST_CHC0),
+ 		PRIME_COUNTER(CHA_PERFCOUNTER2, CHA_PERF_SEL_REQ_INFLIGHT_LEVEL),
+-		PRIME_COUNTER(CHA_PERFCOUNTER3, CHA_PERF_SEL_STALL_RET_CONFLICT_CHC0),
++		PRIME_COUNTER(CHA_PERFCOUNTER3, CHA_PERF_SEL_REQUEST_CHC2),
+ 	};
+ 	static const struct gfx10_prime_counter chc[] = {
+ 		PRIME_COUNTER(CHC_PERFCOUNTER0, CHC_PERF_SEL_CYCLE),
+ 		PRIME_COUNTER(CHC_PERFCOUNTER1, CHC_PERF_SEL_REQ),
+-		PRIME_COUNTER(CHC_PERFCOUNTER2, CHC_PERF_SEL_TA_CHC_ADDR_STARVE_CYCLES),
+-		PRIME_COUNTER(CHC_PERFCOUNTER3, CHC_PERF_SEL_TA_CHC_DATA_STARVE_CYCLES),
++		PRIME_COUNTER(CHC_PERFCOUNTER2, CHC_PERF_SEL_CORE_REG_SCLK_VLD),
++		PRIME_COUNTER(CHC_PERFCOUNTER3, CHC_PERF_SEL_CYCLE),
+ 	};
+ 	static const struct gfx10_prime_counter gl2c[] = {
+ 		PRIME_COUNTER(GL2C_PERFCOUNTER0, GL2C_PERF_SEL_REQ),
+@@ -6728,7 +6739,7 @@
+ 		     gfx10_4700s_tcc_profile(adev) && !amdgpu_sriov_vf(adev) &&
+ 		     !prime_tcc_trial && mode <= 1 && !adev->gfx.kiq[0].ring.sched.ready;
+ 
+-	dev_info(adev->dev, "4700S prime: round=14 probe=%u pair=%u\n", probe, prime_utcl1_pair);
++	dev_info(adev->dev, "4700S prime: round=15 probe=%u pair=%u\n", probe, prime_utcl1_pair);
+ 	if (prime_vm_mode && !probe)
+ 		dev_info(adev->dev, "4700S prime: VM probe skipped (mode, selector, profile, KIQ or conflicting trial)\n");
+ 	if (mode > 3 || !gfx10_4700s_tcc_profile(adev) || nc != 16 ||
+@@ -6802,6 +6813,30 @@
+ 					group->sel_rb[j] = RREG32(reg);
+ 			}
+ 		}
++		/* While stopped, mark SELECT3 with four legal event IDs.
++		 * Read all views before putting every lane back on CYCLE.
++		 * Distinct select storage alone cannot prove distinct status banks.
++		 */
++		if (first_ch < num) {
++			u32 reg = base + mmCHC_PERFCOUNTER3_SELECT;
++
++			for (n = first_ch + 1; n < num; n++) {
++				group = &groups[n];
++				gfx_v10_0_select_se_sh(adev, 0, 0, group->instance, 0);
++				WREG32(reg, CHC_PERF_SEL_TA_CHC_ADDR_STARVE_CYCLES + group->instance);
++			}
++			for (n = first_ch + 1; n < num; n++) {
++				group = &groups[n];
++				gfx_v10_0_select_se_sh(adev, 0, 0, group->instance, 0);
++				group->tag_rb = RREG32(reg);
++			}
++			for (n = first_ch + 1; n < num; n++) {
++				group = &groups[n];
++				gfx_v10_0_select_se_sh(adev, 0, 0, group->instance, 0);
++				WREG32(reg, CHC_PERF_SEL_CYCLE);
++				group->sel_rb[3] = RREG32(reg);
++			}
++		}
+ 		gfx_v10_0_select_se_sh(adev, 0, 0, 0, 0);
+ 		if (probe) {
+ 			gfx10_vm_prepare(adev, base, &vm);
+@@ -6910,6 +6945,10 @@
+ 			 groups[0].idle[0], groups[0].idle[1], groups[0].idle[2]);
+ 		for (n = first_ch; n < num; n++) {
+ 			group = &groups[n];
++			if (group->regs == chc)
++				dev_info(adev->dev, "4700S perf: alias chc[%u] expected=%#x observed=%#x\n",
++					 group->instance, CHC_PERF_SEL_TA_CHC_ADDR_STARVE_CYCLES + group->instance,
++					 group->tag_rb);
+ 			dev_info(adev->dev,
+ 				 "4700S perf: %s[%u] rb=%#x,%#x,%#x,%#x idle=%llu,%llu,%llu,%llu prime=%llu,%llu,%llu,%llu chc_status=%#x/%#x\n",
+ 				 group->regs == cha ? "cha" : "chc", group->instance,

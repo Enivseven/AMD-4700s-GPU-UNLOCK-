@@ -1,0 +1,155 @@
+
+drwxr-xr-x. 3 root root 0 Dec 21 14:36 /sys/bus/pci/devices/0000:01:00.0/ip_discovery
+drwxr-xr-x. 3 root root 0 Dec 21 14:36 /sys/bus/pci/devices/0000:01:00.0/ip_discovery/die
+lrwxrwxrwx. 1 root root 0 Dec 21 14:36 /sys/bus/pci/devices/0000:01:00.0/ip_discovery/die/0/GC -> 11
+lrwxrwxrwx. 1 root root 0 Dec 21 14:36 /sys/bus/pci/devices/0000:01:00.0/ip_discovery/die/0/MP0 -> 255
+lrwxrwxrwx. 1 root root 0 Dec 21 14:36 /sys/bus/pci/devices/0000:01:00.0/ip_discovery/die/0/MP1 -> 1
+/sys/bus/pci/devices/0000:01:00.0/ip_discovery/die/0/GC/0/major
+10
+/sys/bus/pci/devices/0000:01:00.0/ip_discovery/die/0/GC/0/minor
+1
+/sys/bus/pci/devices/0000:01:00.0/ip_discovery/die/0/GC/0/revision
+3
+/sys/bus/pci/devices/0000:01:00.0/ip_discovery/die/0/GC/0/base_addr
+0x00001260
+0x0000A000
+0x02402C00
+/sys/bus/pci/devices/0000:01:00.0/ip_discovery/die/0/MP0/0/major
+11
+/sys/bus/pci/devices/0000:01:00.0/ip_discovery/die/0/MP0/0/minor
+0
+/sys/bus/pci/devices/0000:01:00.0/ip_discovery/die/0/MP0/0/revision
+8
+/sys/bus/pci/devices/0000:01:00.0/ip_discovery/die/0/MP0/0/base_addr
+0x00016000
+0x00DC0000
+0x00E00000
+0x00E40000
+/sys/bus/pci/devices/0000:01:00.0/ip_discovery/die/0/MP1/0/major
+11
+/sys/bus/pci/devices/0000:01:00.0/ip_discovery/die/0/MP1/0/minor
+0
+/sys/bus/pci/devices/0000:01:00.0/ip_discovery/die/0/MP1/0/revision
+8
+/sys/bus/pci/devices/0000:01:00.0/ip_discovery/die/0/MP1/0/base_addr
+0x00016000
+0x00DC0000
+0x00E00000
+0x00E40000
+0000000000005680 T __pfx_amdgpu_device_resume
+0000000000005690 T amdgpu_device_resume
+0000000000005a00 T __pfx_amdgpu_device_has_job_running
+0000000000005a10 T amdgpu_device_has_job_running
+0000000000005a90 T __pfx_amdgpu_device_should_recover_gpu
+0000000000005aa0 T amdgpu_device_should_recover_gpu
+
+/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000000005920 <amdgpu_device_resume+0x290>:
+    5920:	00 00                	add    %al,(%rax)
+    5922:	00 e9                	add    %ch,%cl
+    5924:	e6 fd                	out    %al,$0xfd
+    5926:	ff                   	(bad)
+    5927:	ff 48 89             	decl   -0x77(%rax)
+    592a:	ef                   	out    %eax,(%dx)
+    592b:	be 01 00 00 00       	mov    $0x1,%esi
+    5930:	e8 00 00 00 00       	call   5935 <amdgpu_device_resume+0x2a5>
+    5935:	48 89 ef             	mov    %rbp,%rdi
+    5938:	e8 00 00 00 00       	call   593d <amdgpu_device_resume+0x2ad>
+    593d:	84 c0                	test   %al,%al
+    593f:	0f 84 b7 fd ff ff    	je     56fc <amdgpu_device_resume+0x6c>
+    5945:	eb ba                	jmp    5901 <amdgpu_device_resume+0x271>
+    5947:	be 01 00 00 00       	mov    $0x1,%esi
+    594c:	48 89 ef             	mov    %rbp,%rdi
+    594f:	e8 00 00 00 00       	call   5954 <amdgpu_device_resume+0x2c4>
+    5954:	89 c2                	mov    %eax,%edx
+    5956:	85 c0                	test   %eax,%eax
+    5958:	0f 84 65 fd ff ff    	je     56c3 <amdgpu_device_resume+0x33>
+    595e:	e9 15 ff ff ff       	jmp    5878 <amdgpu_device_resume+0x1e8>
+    5963:	f6 83 68 c2 05 00 04 	testb  $0x4,0x5c268(%rbx)
+    596a:	0f 84 08 ff ff ff    	je     5878 <amdgpu_device_resume+0x1e8>
+    5970:	e9 6a ff ff ff       	jmp    58df <amdgpu_device_resume+0x24f>
+    5975:	f6 83 68 c2 05 00 04 	testb  $0x4,0x5c268(%rbx)
+
+/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+00000000000056dc <amdgpu_device_resume+0x4c>:
+    56dc:	01 00                	add    %eax,(%rax)
+    56de:	00 80 bb b4 c9 05    	add    %al,0x5c9b4bb(%rax)
+    56e4:	00 00                	add    %al,(%rax)
+    56e6:	0f 85 3c 02 00 00    	jne    5928 <amdgpu_device_resume+0x298>
+    56ec:	48 89 ef             	mov    %rbp,%rdi
+    56ef:	e8 00 00 00 00       	call   56f4 <amdgpu_device_resume+0x64>
+    56f4:	84 c0                	test   %al,%al
+    56f6:	0f 85 05 02 00 00    	jne    5901 <amdgpu_device_resume+0x271>
+    56fc:	48 89 ef             	mov    %rbp,%rdi
+    56ff:	e8 4c c6 ff ff       	call   1d50 <amdgpu_device_ip_resume_phase1>
+    5704:	89 c2                	mov    %eax,%edx
+    5706:	85 c0                	test   %eax,%eax
+    5708:	0f 85 00 00 00 00    	jne    570e <amdgpu_device_resume+0x7e>
+    570e:	48 89 ef             	mov    %rbp,%rdi
+    5711:	e8 7a ca ff ff       	call   2190 <amdgpu_device_fw_loading>
+    5716:	89 c2                	mov    %eax,%edx
+    5718:	85 c0                	test   %eax,%eax
+    571a:	0f 85 00 00 00 00    	jne    5720 <amdgpu_device_resume+0x90>
+    5720:	48 89 ef             	mov    %rbp,%rdi
+    5723:	e8 b8 c7 ff ff       	call   1ee0 <amdgpu_device_ip_resume_phase2>
+    5728:	48                   	rex.W
+    5729:	89                   	.byte 0x89
+0000000000001a5f R_X86_64_PLT32    __sw_hweight32-0x0000000000000004
+0000000000001a76 R_X86_64_PLT32    __sw_hweight32-0x0000000000000004
+00000000000056f0 R_X86_64_PLT32    amdgpu_device_need_post-0x0000000000000004
+000000000000570a R_X86_64_PC32     .text+0x0000000000b045e9
+000000000000571c R_X86_64_PC32     .text+0x0000000000b045e9
+0000000000005931 R_X86_64_PLT32    amdgpu_dpm_gfx_state_change-0x0000000000000004
+0000000000005939 R_X86_64_PLT32    amdgpu_device_need_post-0x0000000000000004
+0000000000005950 R_X86_64_PLT32    amdgpu_virt_request_full_gpu-0x0000000000000004
+113-AMDRBN-003
+0
+1
+108
+11
+12
+128
+14
+150
+170
+24
+255
+271
+272
+274
+28
+3
+34
+35
+36
+37
+4
+40
+41
+42
+43
+45
+46
+47
+49
+5
+6
+70
+80
+ACP
+ATHUB
+CLKA
+CLKB
+DAZ
+DBGU_IO
+DBGU_NBIO
+DF
+DFX

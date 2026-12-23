@@ -1,0 +1,91 @@
+make: Entering directory '/usr/src/kernels/6.19.10-300.fc44.x86_64'
+make[1]: Entering directory '/home/user/.cache/4700s-round4.XBDwQHE5/r94.GXgRB3/amd/amdgpu'
+warning: the compiler differs from the one used to build the kernel
+  The kernel was built by: gcc (GCC) 16.0.1 20260321 (Red Hat 16.0.1-0)
+  You are using:           gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3)
+  CC [M]  gfx_v10_0.o
+In file included from ././../amdgpu/nbio_v6_1.h:27,
+                 from ././../amdgpu/soc15.h:27,
+                 from ././../amdgpu/amdgpu_gfx.h:34,
+                 from ././../include/kgd_kfd_interface.h:35,
+                 from amdgpu.h:61,
+                 from gfx_v10_0.c:30:
+gfx_v10_0.c: In function ‘gfx10_shader94_run’:
+././../include/asic_reg/gc/gc_10_1_0_offset.h:4543:104: error: invalid suffix ‘_BASE_IDX’ on integer constant
+ 4543 | #define mmCOMPUTE_START_X                                                                              0x1ba4
+      |                                                                                                        ^~~~~~
+././../amdgpu/soc15_common.h:36:76: note: in definition of macro ‘SOC15_REG_OFFSET’
+   36 | #define SOC15_REG_OFFSET(ip, inst, reg) (adev->reg_offset[ip##_HWIP][inst][reg##_BASE_IDX] + reg)
+      |                                                                            ^~~
+gfx_v10_0.c:10182:9: note: in expansion of macro ‘SH94’
+10182 |         SH94(mmCOMPUTE_START_X, 6);
+      |         ^~~~
+gfx_v10_0.c:10182:14: note: in expansion of macro ‘mmCOMPUTE_START_X’
+10182 |         SH94(mmCOMPUTE_START_X, 6);
+      |              ^~~~~~~~~~~~~~~~~
+././../include/asic_reg/gc/gc_10_1_0_offset.h:4559:104: error: invalid suffix ‘_BASE_IDX’ on integer constant
+ 4559 | #define mmCOMPUTE_PGM_LO                                                                               0x1bac
+      |                                                                                                        ^~~~~~
+././../amdgpu/soc15_common.h:36:76: note: in definition of macro ‘SOC15_REG_OFFSET’
+   36 | #define SOC15_REG_OFFSET(ip, inst, reg) (adev->reg_offset[ip##_HWIP][inst][reg##_BASE_IDX] + reg)
+      |                                                                            ^~~
+gfx_v10_0.c:10189:9: note: in expansion of macro ‘SH94’
+10189 |         SH94(mmCOMPUTE_PGM_LO, 2);
+      |         ^~~~
+gfx_v10_0.c:10189:14: note: in expansion of macro ‘mmCOMPUTE_PGM_LO’
+10189 |         SH94(mmCOMPUTE_PGM_LO, 2);
+      |              ^~~~~~~~~~~~~~~~
+././../include/asic_reg/gc/gc_10_1_0_offset.h:4571:104: error: invalid suffix ‘_BASE_IDX’ on integer constant
+ 4571 | #define mmCOMPUTE_PGM_RSRC1                                                                            0x1bb2
+      |                                                                                                        ^~~~~~
+././../amdgpu/soc15_common.h:36:76: note: in definition of macro ‘SOC15_REG_OFFSET’
+   36 | #define SOC15_REG_OFFSET(ip, inst, reg) (adev->reg_offset[ip##_HWIP][inst][reg##_BASE_IDX] + reg)
+      |                                                                            ^~~
+gfx_v10_0.c:10192:9: note: in expansion of macro ‘SH94’
+10192 |         SH94(mmCOMPUTE_PGM_RSRC1, 2);
+      |         ^~~~
+gfx_v10_0.c:10192:14: note: in expansion of macro ‘mmCOMPUTE_PGM_RSRC1’
+10192 |         SH94(mmCOMPUTE_PGM_RSRC1, 2);
+      |              ^~~~~~~~~~~~~~~~~~~
+././../include/asic_reg/gc/gc_10_1_0_offset.h:4629:104: error: invalid suffix ‘_BASE_IDX’ on integer constant
+ 4629 | #define mmCOMPUTE_PGM_RSRC3                                                                            0x1bc8
+      |                                                                                                        ^~~~~~
+././../amdgpu/soc15_common.h:36:76: note: in definition of macro ‘SOC15_REG_OFFSET’
+   36 | #define SOC15_REG_OFFSET(ip, inst, reg) (adev->reg_offset[ip##_HWIP][inst][reg##_BASE_IDX] + reg)
+      |                                                                            ^~~
+gfx_v10_0.c:10195:9: note: in expansion of macro ‘SH94’
+10195 |         SH94(mmCOMPUTE_PGM_RSRC3, 1);
+      |         ^~~~
+gfx_v10_0.c:10195:14: note: in expansion of macro ‘mmCOMPUTE_PGM_RSRC3’
+10195 |         SH94(mmCOMPUTE_PGM_RSRC3, 1);
+      |              ^~~~~~~~~~~~~~~~~~~
+././../include/asic_reg/gc/gc_10_1_0_offset.h:4577:104: error: invalid suffix ‘_BASE_IDX’ on integer constant
+ 4577 | #define mmCOMPUTE_RESOURCE_LIMITS                                                                      0x1bb5
+      |                                                                                                        ^~~~~~
+././../amdgpu/soc15_common.h:36:76: note: in definition of macro ‘SOC15_REG_OFFSET’
+   36 | #define SOC15_REG_OFFSET(ip, inst, reg) (adev->reg_offset[ip##_HWIP][inst][reg##_BASE_IDX] + reg)
+      |                                                                            ^~~
+gfx_v10_0.c:10197:9: note: in expansion of macro ‘SH94’
+10197 |         SH94(mmCOMPUTE_RESOURCE_LIMITS, 1);
+      |         ^~~~
+gfx_v10_0.c:10197:14: note: in expansion of macro ‘mmCOMPUTE_RESOURCE_LIMITS’
+10197 |         SH94(mmCOMPUTE_RESOURCE_LIMITS, 1);
+      |              ^~~~~~~~~~~~~~~~~~~~~~~~~
+././../include/asic_reg/gc/gc_10_1_0_offset.h:4643:104: error: invalid suffix ‘_BASE_IDX’ on integer constant
+ 4643 | #define mmCOMPUTE_USER_DATA_0                                                                          0x1be0
+      |                                                                                                        ^~~~~~
+././../amdgpu/soc15_common.h:36:76: note: in definition of macro ‘SOC15_REG_OFFSET’
+   36 | #define SOC15_REG_OFFSET(ip, inst, reg) (adev->reg_offset[ip##_HWIP][inst][reg##_BASE_IDX] + reg)
+      |                                                                            ^~~
+gfx_v10_0.c:10199:9: note: in expansion of macro ‘SH94’
+10199 |         SH94(mmCOMPUTE_USER_DATA_0, 2);
+      |         ^~~~
+gfx_v10_0.c:10199:14: note: in expansion of macro ‘mmCOMPUTE_USER_DATA_0’
+10199 |         SH94(mmCOMPUTE_USER_DATA_0, 2);
+      |              ^~~~~~~~~~~~~~~~~~~~~
+make[3]: *** [/usr/src/kernels/6.19.10-300.fc44.x86_64/scripts/Makefile.build:289: gfx_v10_0.o] Error 1
+make[2]: *** [/usr/src/kernels/6.19.10-300.fc44.x86_64/Makefile:2095: .] Error 2
+make[1]: *** [/usr/src/kernels/6.19.10-300.fc44.x86_64/Makefile:248: __sub-make] Error 2
+make[1]: Leaving directory '/home/user/.cache/4700s-round4.XBDwQHE5/r94.GXgRB3/amd/amdgpu'
+make: *** [Makefile:248: __sub-make] Error 2
+make: Leaving directory '/usr/src/kernels/6.19.10-300.fc44.x86_64'

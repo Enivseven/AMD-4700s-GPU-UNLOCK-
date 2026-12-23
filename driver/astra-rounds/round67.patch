@@ -1,0 +1,18 @@
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_device.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_device.c
+@@ -3779,6 +3779,15 @@
+ 	 * in the APU is to trigger a GPU reset, but this should be done during
+ 	 * the unload phase to avoid adding boot latency and screen flicker.
+ 	 */
++	/* This diagnostic always exits before IP software initialization.
++	 * There is no firmware load to unwind and no initialized GPU to reset.
++	 * Never suppress the normal APU reset for another device or profile.
++	 */
++	if (ipd_13fd_stop_after_early && amdgpu_13fd_file_profile(adev)) {
++		dev_info(adev->dev, "4700S prime: file67 early diagnostic cleanup, no APU reset\n");
++		return 0;
++	}
++
+ 	if ((adev->flags & AMD_IS_APU) && !adev->gmc.is_app_apu) {
+ 		r = amdgpu_asic_reset(adev);
+ 		if (r)

@@ -1,0 +1,81 @@
+--- a/gfx_v10_0.c
++++ b/gfx_v10_0.c
+@@ -6267,7 +6267,7 @@
+ 	const unsigned int na = gfx_v10_0_prime_gl2a_count(adev);
+ 	struct gfx10_prime_group *groups = NULL, *group;
+ 	unsigned int i, n, j, num = 0, first_arb = 0;
+-	u32 saved_cntl, saved_index = 0, op;
++	u32 saved_cntl, op;
+ 	u32 utcl1 = 0, stalled = 0, tci = 0, l2 = 0;
+ 	bool measure, primed;
+ 
+@@ -6308,7 +6308,6 @@
+ 					    CP_PERFMON_CNTL__SPM_PERFMON_STATE_MASK |
+ 					    CP_PERFMON_CNTL__PERFMON_SAMPLE_ENABLE_MASK));
+ 	if (measure) {
+-		saved_index = RREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX);
+ 		WREG32_SOC15(GC, 0, mmCP_PERFMON_CNTL, CP_PERFMON_STATE_DISABLE_AND_RESET);
+ 		for (n = 0; n < num; n++) {
+ 			group = &groups[n];
+@@ -6422,7 +6421,8 @@
+ 			gfx_v10_0_prime_window(adev, 0x2d00, 0x2e80);
+ 			gfx_v10_0_prime_window(adev, 0x50a0, 0x50d0);
+ 		}
+-		WREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX, saved_index);
++		/* Match get_cu_info teardown. Index reads returned zero on 13fd. */
++		gfx_v10_0_select_se_sh(adev, U32_MAX, U32_MAX, U32_MAX, 0);
+ 	}
+ 	mutex_unlock(&adev->grbm_idx_mutex);
+ 
+@@ -7991,6 +7991,43 @@
+ 	WREG32_SOC15(GC, 0, mmCPG_PSP_DEBUG, data);
+ }
+ 
++/* Read the same SE/SA banks as get_cu_info after RLC resume. */
++static void gfx10_4700s_reread_wgp(struct amdgpu_device *adev)
++{
++	u32 se, sa, mode, valid;
++
++	if (adev->pdev->device != 0x13fd)
++		return;
++
++	valid = amdgpu_gfx_create_bitmask(adev->gfx.config.max_cu_per_sh >> 1);
++	mutex_lock(&adev->grbm_idx_mutex);
++	for (se = 0; se < adev->gfx.config.max_shader_engines; se++) {
++		for (sa = 0; sa < adev->gfx.config.max_sh_per_se; sa++) {
++			for (mode = 0; mode < 2; mode++) {
++				u32 idx, cc, user, inactive, requested;
++
++				requested = REG_SET_FIELD(0, GRBM_GFX_INDEX, SE_INDEX, se);
++				requested = REG_SET_FIELD(requested, GRBM_GFX_INDEX, SA_INDEX, sa);
++				if (!mode)
++					requested |= GRBM_GFX_INDEX__INSTANCE_BROADCAST_WRITES_MASK;
++				gfx_v10_0_select_se_sh(adev, se, sa, mode ? 0 : U32_MAX, 0);
++				idx = RREG32_SOC15(GC, 0, mmGRBM_GFX_INDEX);
++				cc = RREG32_SOC15(GC, 0, mmCC_GC_SHADER_ARRAY_CONFIG);
++				user = RREG32_SOC15(GC, 0, mmGC_USER_SHADER_ARRAY_CONFIG);
++				inactive = REG_GET_FIELD(cc, CC_GC_SHADER_ARRAY_CONFIG, INACTIVE_WGPS) |
++					   REG_GET_FIELD(user, GC_USER_SHADER_ARRAY_CONFIG, INACTIVE_WGPS);
++				dev_info(adev->dev,
++					 "4700S perf: post_rlc SE%u SH%u instance=%s requested=%#x readback=%#x cc=%#x user=%#x valid=%#x inactive=%#x active=%#x\n",
++					 se, sa, mode ? "0" : "broadcast", requested, idx,
++					 cc, user, valid, inactive, valid & ~inactive);
++			}
++		}
++	}
++	/* Match get_cu_info teardown. Index reads returned zero on 13fd. */
++	gfx_v10_0_select_se_sh(adev, U32_MAX, U32_MAX, U32_MAX, 0);
++	mutex_unlock(&adev->grbm_idx_mutex);
++}
++
+ static void gfx10_mask_snapshot(struct amdgpu_device *adev, const char *phase)
+ {
+ 	if (adev->pdev->device != 0x13fd)
+@@ -8069,6 +8106,7 @@
+ 	    amdgpu_ip_version(adev, GC_HWIP, 0) == IP_VERSION(10, 1, 2))
+ 		gfx_v10_0_tcp_harvest(adev);
+ 
++	gfx10_4700s_reread_wgp(adev);
+ 	r = gfx_v10_0_cp_resume(adev);
+ 	if (r)
+ 		return r;

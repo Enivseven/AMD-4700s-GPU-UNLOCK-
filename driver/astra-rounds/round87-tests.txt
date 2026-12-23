@@ -1,0 +1,7 @@
+PFP version=0x94 offset=65536 size=128 dwords
+R84 window success: 1 prime, 0 writes. Normal path and stop cases passed.
+R87 window success: 1 prime, 130 writes. Normal path and stop cases passed.
+PASS 21 invalid register cases, active, inactive, ignored clear, occupied CE, wrong mode
+pfp PASS matching, zero, all ones, restore failure, select failure, busy, wrong version, truncated image
+ce PASS matching, zero, all ones, restore failure, select failure, busy, wrong version, truncated image
+me PASS matching, zero, all ones, restore failure, select failure, busy, wrong version, truncated image
