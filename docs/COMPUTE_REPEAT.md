@@ -89,10 +89,19 @@ The driver generates register arithmetic inside a fixed load/store sequence. Use
 
 All 36 jobs completed. Fences progressed from 9 to 81 without logged GPU page faults or guard changes. The driver still uses one serialized queue. Duplicate debugfs registration and an unsupported fullscreen power-profile request remain open. This interface does not provide general shader submission, Mesa, Vulkan, ROCm or OpenCL.
 
-## Round 146 — FP32 candidate, hardware verification pending
+## Round 146 — FP32 candidate and offline checks
 
 The [incremental patch](../patches/round146-from-round143.patch) adds an experimental FP32 ioctl to cyan_compute 1.3. The [Python client](../tools/cyan_compute.py) accepts add, subtract, multiply, minimum and maximum, using the same accumulator and 16-step limit as the integer path. The kernel checks queue completion, input integrity, placement and guards. The [userspace test](../tools/check_fp32.py) checks numerical results against a reference rounded to binary32 after each operation.
 
 The kernel module compiled. Across integer and FP32 cases, 45 generated shader slots matched LLVM byte for byte. The validator passed 2,560 length and selector checks. A simulated ioctl exercised the Python client with a CPU implementation. These are offline checks only.
 
-The next hardware test covers 11 numerical programs and four additional jobs alternating integer and FP32 arithmetic at one shader address. It requires the updated diagnostic driver. NaN, infinity, subnormal handling and full IEEE 754 compliance remain outside the verified scope.
+The hardware test covers 11 numerical programs and four additional jobs alternating integer and FP32 arithmetic at one shader address. It requires the updated diagnostic driver. NaN, infinity, subnormal handling and full IEEE 754 compliance remain outside the verified scope.
+
+## Rounds 146 and 147 — FP32 hardware results
+
+The experimental cyan_compute 1.3 render node completed 29 FP32 jobs and two integer jobs. All 14,658 requested FP32 results matched the CPU reference bit for bit. Fences progressed from 9 to 71. The logs showed no GPU page faults, incomplete jobs or guard changes.
+
+- The [FP32 test](../tools/check_fp32.py) checked addition, subtraction, multiplication, minimum, maximum and multi-step programs, including a 16-step case. Seven malformed requests were rejected. Two additional pairs of integer and floating-point jobs exercised shader changes at the same address.
+- The [vector test](../tools/check_fp_vectors.py) checked 4,001 products and 4,001 squared differences. The GPU ran eight dispatches per calculation. Python summed the returned elements on the CPU. Each final batch contained 417 requested elements and 95 padding elements.
+
+The tests cover selected finite inputs and round the reference to binary32 after each instruction. They do not establish full IEEE 754 compliance, support for subnormals or performance under sustained load. The driver uses one serialized diagnostic queue. Duplicate debugfs registration and an unsupported fullscreen power-profile request still appear during initialization.
