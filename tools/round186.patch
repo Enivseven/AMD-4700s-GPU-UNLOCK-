@@ -1,0 +1,62 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -12435,7 +12435,7 @@
+ static int gfx10_kgq181_state(struct amdgpu_ring *g, const char *phase, bool live)
+ {
+ 	struct amdgpu_device *adev = g->adev;
+-	u32 active, mapped, lo, hi, rp, wp, vm, fault;
++	u32 active, mapped, lo, hi, rp, wp, vm, fault, db, status, dq;
+ 	int i;
+ 
+ 	mutex_lock(&adev->srbm_mutex);
+@@ -12443,8 +12443,12 @@
+ 	for (i = 0; i < 1000; i++) {
+ 		active = RREG32_SOC15(GC, 0, mmCP_GFX_HQD_ACTIVE);
+ 		mapped = RREG32_SOC15(GC, 0, mmCP_GFX_HQD_MAPPED);
+-		if (active == U32_MAX || mapped == U32_MAX ||
+-		    ((active & 1) == live && (mapped & 1) == live))
++		/* The GFX1013 reference reports ACTIVE=1, MAPPED=0 on
++		 * either side of a verified draw. Require both clear on
++		 * teardown, but judge live work by its own completions.
++		 */
++		if (active > 1 || mapped > 1 ||
++		    (live ? active == 1 : (!active && !mapped)))
+ 			break;
+ 		udelay(1);
+ 	}
+@@ -12453,12 +12457,23 @@
+ 	rp = RREG32_SOC15(GC, 0, mmCP_GFX_HQD_RPTR);
+ 	wp = RREG32_SOC15(GC, 0, mmCP_GFX_HQD_WPTR);
+ 	vm = RREG32_SOC15(GC, 0, mmCP_GFX_HQD_VMID);
++	db = RREG32_SOC15(GC, 0, mmCP_RB_DOORBELL_CONTROL);
++	status = RREG32_SOC15(GC, 0, mmCP_GFX_HQD_HQ_STATUS0);
++	dq = RREG32_SOC15(GC, 0, mmCP_GFX_HQD_DEQUEUE_REQUEST);
+ 	nv_grbm_select(adev, 0, 0, 0, 0);
+ 	mutex_unlock(&adev->srbm_mutex);
+ 	fault = RREG32_SOC15(GC, 0, mmGCVM_L2_PROTECTION_FAULT_STATUS);
+ 	dev_info(adev->dev, "4700S prime: kgq181 %s active=%#x mapped=%#x base=%#x:%#x vm=%#x rp=%#x wp=%#x sw=%#llx fault=%#x polls=%d\n",
+ 		 phase, active, mapped, hi, lo, vm, rp, wp, (u64)g->wptr, fault, i);
+-	if (fault || active == U32_MAX || mapped == U32_MAX || i == 1000)
++	dev_info(adev->dev, "4700S prime: kgq186 %s db=%#x status=%#x dq=%#x cp=%#x cpf=%#x\n",
++		 phase, db, status, dq, RREG32_SOC15(GC, 0, mmCP_STAT),
++		 RREG32_SOC15(GC, 0, mmCP_CPF_STATUS));
++	if (fault || active > 1 || mapped > 1 || i == 1000)
++		return -EIO;
++	if (live && (dq || status == U32_MAX || db == U32_MAX ||
++		     !(db & CP_RB_DOORBELL_CONTROL__DOORBELL_EN_MASK) ||
++		     REG_GET_FIELD(db, CP_RB_DOORBELL_CONTROL, DOORBELL_OFFSET) !=
++		     g->doorbell_index))
+ 		return -EIO;
+ 	if (live && (vm || (((u64)hi << 32) | lo) != (g->gpu_addr >> 8)))
+ 		return -EIO;
+@@ -12510,8 +12525,8 @@
+ }
+ 
+ /* A completed KIQ marker is not sufficient. Verify the descriptor and
+- * the empty ring while halted. Require MAPPED after CP start and before
+- * the first graphics packet, as a separate observation.
++ * the empty ring while halted. Check the live queue again after CP
++ * startup before the first graphics packet.
+  */
+ static int gfx10_kgq185_halted(struct amdgpu_ring *g)
+ {

@@ -650,3 +650,18 @@ The 4700S reported an active, unmapped RB0 on the first diagnostic load after a 
 The CP status sampled **after** the unmap attempt was 0x84008000 (CP_BUSY, CE_BUSY and PFP_BUSY). This does not establish what was busy before unmap. The original graphics ring base was already visible before mapping, so the base alone cannot prove the new descriptor loaded.
 
 The upstream asynchronous path starts graphics after the KIQ mapping step. The [Round 185 change](../tools/round185.patch), applied after Round 184, verifies the queue descriptor address, ring address and size, pointer destinations, doorbell, VMID and empty pointers before startup. It records MAPPED while halted and requires it after startup before sending the scratch packet. The [result checker](../tools/round185-check.py) also requires the indirect write, interrupt, unmap and compute queue recheck. The [synthetic cases](../tools/round185-fixture.py) exercise both halted MAPPED values and reject a missing live mapping. Round 185 has no hardware result yet.
+
+## Round 185 results and Round 186 reference correction
+
+The 4700S passed the halted descriptor checks. The graphics base, MQD, read and write pointer destinations matched the requested addresses. CE and ME primed in 17 and 18 polls. CP_ME_CNTL and CP_STAT reached zero. The test stopped before submitting the scratch packet because ACTIVE was one and MAPPED was zero after graphics startup. The unmap marker and halt timed out. A fresh boot is required after that result.
+
+On the working BC-250, [read-only snapshots](../tools/round186-reference.py) bracketed a successful offscreen Vulkan draw. Both queue selectors were zero and async_gfx_ring was enabled. The draw checked 4,096 pixels and guards with 768 triangle pixels and zero errors.
+
+| BC-250 sample | ACTIVE | MAPPED | WPTR | HQ_STATUS0 |
+| --- | ---: | ---: | ---: | ---: |
+| Before draw | 1 | 0 | 0x800 | 0x40000000 |
+| After draw | 1 | 0 | 0x900 | 0x40000000 |
+
+These samples cannot tell whether MAPPED changes during execution. They do show that requiring it to be one before submission would reject the healthy reference.
+
+The [Round 186 patch](../tools/round186.patch) applies after Round 185. It checks ACTIVE, descriptor addresses, doorbell selection, dequeue state, VMID and faults while logging MAPPED. It still requires both queue bits clear before mapping and after unmapping. The [checker](../tools/round186-check.py) requires graphics scratch, fence, indirect write, interrupt, guard, teardown and compute recheck evidence. [Synthetic tests](../tools/round186-fixture.py) cover both live MAPPED values. The new 4700S hardware test is pending.
