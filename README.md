@@ -4,6 +4,10 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
+**Round 159 verified Lane Shift, a small arcade game for the experimental compute driver.** A scripted player crashed, restarted and cleared eight waves on the 4700S. [How to play and what was tested](docs/COMPUTE_REPEAT.md#round-159--lane-shift)
+
+![Lane Shift gameplay recording](docs/lane-shift.png)
+
 **Round 158 verified live GPU frames through SDL2 in headless mode.** All 24 scaled frames matched the reference. The host handles presentation. [Viewer, timing and controls](docs/COMPUTE_REPEAT.md#round-158--live-sdl-viewer)
 
 **Rounds 156–157 verified four triangles per compute dispatch.** The GPU resolves depth and writes the visible color. All 638,976 pixels matched across 52 offscreen scenes. [Hardware results](docs/COMPUTE_REPEAT.md#round-156--four-face-shader-verified-on-hardware) and [recording details](docs/COMPUTE_REPEAT.md#round-157--intersecting-panels)

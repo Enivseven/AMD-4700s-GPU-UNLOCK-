@@ -237,3 +237,21 @@ To repeat the headless comparison, use the original animated PNG.
 ```sh
 SDL_VIDEODRIVER=dummy python3 tools/viewer.py /dev/dri/renderD130 --scale 3 --check docs/weave.png
 ```
+
+## Round 159 — Lane Shift
+
+[Lane Shift](../tools/lane_shift.py) is a five-lane arcade game built for the experimental cyan_compute 1.7 driver. Move the upward-pointing ship into an open lane before the three obstacles reach the bottom. Clear eight waves to win. Each game frame uses one compute dispatch for the four colored triangles. The CPU runs the game logic, draws the grid and score, and sends the image to the host SDL2 software renderer.
+
+The [recorded run](lane-shift.png) used a scripted player on the 4700S with two WGPs. The ship collided, restarted and won. All 442,368 GPU pixels across 36 frames matched independent software calculations. All 36 scaled SDL buffers matched at 384×288. The saved animation was decoded and checked. Its playback includes pauses at the loss and win screens.
+
+The driver retains its cooldown. The game advances roughly three steps per second. Testing used SDL's headless display. A separate synthetic keyboard test paused for cooling after two frames. After cooling, the six-frame rerun passed movement, restart, pause, resume and quit checks. Physical keyboard and monitor output remain unverified.
+
+### Play
+
+Use a graphical session with Python 3, Pillow, SDL2 and the experimental render node. Replace the example node if needed. The standalone script relies on the operator to monitor cooling.
+
+```sh
+python3 tools/lane_shift.py /dev/dri/renderD130
+```
+
+Move with the left and right arrows or A and D. Press P to pause or resume, R to restart and Escape to quit.
