@@ -165,3 +165,17 @@ python3 rotate_triangle.py /dev/dri/renderD130 rotation.png
 ```
 
 Coordinates are integers in half-pixel units from 0 to 256 horizontally and 0 to 192 vertically. The signed edge determinant must be at least 256. Sampling uses odd coordinates in both dimensions and includes points on the edges. This single-triangle test does not implement a shared-edge rule for meshes.
+
+## Round 154 — rotating tetrahedron
+
+The [recording](solid154.png) shows 24 distinct views of a tetrahedron at 128×96. Three GPU matrix dispatches transformed the vertices for eight poses each. Each pose then used four GPU triangle dispatches, including hidden faces. All 96 RGBA buffers matched the CPU reference across 1,179,648 pixel samples. The test completed 99 jobs through fence 255.
+
+The CPU builds fixed-point rotation matrices, projects the transformed vertices, and chooses the nearest GPU color at each pixel using exact integer depth comparisons. Equal depths prefer the front face, then the first face in submission order. A second check draws only front faces of the convex solid and compares the resulting bytes. The recording was decoded and checked frame by frame.
+
+The [demo](../tools/solid.py) runs on the Round 153 compute driver with Python 3 and Pillow. From the tools directory, use the device node corresponding to cyan_compute 1.6.
+
+```sh
+python3 solid.py /dev/dri/renderD130 solid.png
+```
+
+This uses two WGPs and deliberate pauses between submissions. Playback at 100 ms per frame is for viewing. Native graphics, GPU depth testing and real-time presentation remain unverified.
