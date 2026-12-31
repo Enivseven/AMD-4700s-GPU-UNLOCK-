@@ -1,0 +1,270 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -10162,7 +10162,43 @@
+ 	return (prime_shader_sa & 1) | ((prime_shader_sa & 2) << 15);
+ }
+ 
++#include <drm/drm_drv.h>
++#include <drm/drm_file.h>
++#include <drm/drm_ioctl.h>
++
++static bool prime_render136;
++module_param_named(prime_render136, prime_render136, bool, 0444);
++struct cyan_add136 {
++	__u32 version, count;
++	__u32 x[512], y[512], result[512];
++};
++#define DRM_CYAN_ADD 0
++#define DRM_IOCTL_CYAN_ADD DRM_IOWR(DRM_COMMAND_BASE + DRM_CYAN_ADD, struct cyan_add136)
++
++struct cyan_math140 {
++	struct cyan_add136 vectors;
++	__u32 op;
++};
++#define DRM_CYAN_MATH 1
++#define DRM_IOCTL_CYAN_MATH DRM_IOWR(DRM_COMMAND_BASE + DRM_CYAN_MATH, struct cyan_math140)
++
++static u32 cyan_expected140(u32 op, u32 x, u32 y)
++{
++	switch (op) {
++	case 1: return x - y;
++	case 2: return x * y;
++	case 3: return x ^ y;
++	case 4: return x & y;
++	case 5: return x | y;
++	case 6: return min(x, y);
++	case 7: return max(x, y);
++	default: return x + y;
++	}
++}
++
+ struct gfx10_shader94 {
++	u32 op140;
++	struct cyan_add136 *request136;
+ 	struct amdgpu_bo *bo;
+ 	void *cpu;
+ 	u64 gpu, pd;
+@@ -10322,6 +10358,12 @@
+ 		0xbf8c3f70, 0x4a080b04, 0x7e0a0203, 0xdc748000,
+ 		0x00000402, 0xbf810000,
+ 	};
++	/* gfx1010 v4 = op(v4,v5). Keep slots 4..8 for diagnostics and 13..15 for prefetch. */
++	static const u32 slots141[] = { 0, 1, 2, 3, 9, 10, 11, 12 };
++	static const u32 math140[][2] = {
++		{ 0x4c080b04 }, { 0xd5690004, 0x00020b04 }, { 0x3a080b04 },
++		{ 0x36080b04 }, { 0x38080b04 }, { 0x26080b04 }, { 0x28080b04 },
++	};
+ 	static const u32 alu126[] = {
+ 		0xb903f817, 0x4a020002, 0x34040283, 0x4a0604ff,
+ 		0x41000, 0x4a080702, 0x7e0a0203, 0xbf810000,
+@@ -10393,6 +10435,21 @@
+ 		memcpy(mem + 384, report126, sizeof(report126));
+ 		memcpy(mem + 448, load126, sizeof(load126));
+ 		memcpy(mem + 512, store126, sizeof(store126));
++		BUILD_BUG_ON(ARRAY_SIZE(slots141) != ARRAY_SIZE(math140) + 1);
++		BUILD_BUG_ON(16 * 256 > PAGE_SIZE);
++		for (t = 0; t < ARRAY_SIZE(math140); t++) {
++			u32 *prog = mem + 64 * slots141[t + 1];
++			u32 words = math140[t][1] ? 2 : 1;
++
++			memcpy(prog, code, 13 * sizeof(u32));
++			memcpy(prog + 13, math140[t], words * sizeof(u32));
++			memcpy(prog + 13 + words, code + 14, sizeof(code) - 14 * sizeof(u32));
++		}
++		if (s->op140) {
++			if (!s->request136 || s->op140 > ARRAY_SIZE(math140))
++				return -EINVAL;
++			entry = GFX119_VA + slots141[s->op140] * 256;
++		}
+ 		for (; i < bytes / sizeof(*mem); i++)
+ 			mem[i] = 0xcafedead;
+ 		for (t = 0; t < GFX102_TRIALS; t++) {
+@@ -10403,6 +10460,14 @@
+ 				v[2 * i + 1] = 0x7f4a7c15U * (i ^ 0x1357U) + t;
+ 			}
+ 		}
++		if (s->request136) {
++			if (lanes != 512 || s->target)
++				return -EINVAL;
++			for (i = 0; i < lanes; i++) {
++				in[2 * i] = s->request136->x[i];
++				in[2 * i + 1] = s->request136->y[i];
++			}
++		}
+ 		dma_wmb();
+ 		amdgpu_device_flush_hdp(adev, NULL);
+ 		amdgpu_gmc_flush_gpu_tlb(adev, 0, AMDGPU_GFXHUB(0), 0);
+@@ -10591,11 +10656,16 @@
+ 		u32 wgp = REG_GET_FIELD(id, SQ_WAVE_HW_ID1, WGP_ID);
+ 		u32 simd = REG_GET_FIELD(id, SQ_WAVE_HW_ID1, SIMD_ID);
+ 
++		if (s->request136) {
++			x = s->request136->x[i];
++			y = s->request136->y[i];
++			s->request136->result[i] = sum;
++		}
+ 		if (id == 0xcafedead) {
+ 			missing++;
+ 			continue;
+ 		}
+-		if (sum != x + y || READ_ONCE(in[2 * i]) != x ||
++		if (sum != cyan_expected140(s->op140, x, y) || READ_ONCE(in[2 * i]) != x ||
+ 		    READ_ONCE(in[2 * i + 1]) != y) {
+ 			wrong++;
+ 			continue;
+@@ -10641,7 +10711,8 @@
+ 	r = gfx10_hqd121(q, "after-dispatch", true, vmid);
+ 	dev_info(adev->dev, "4700S prime: shader119 trial=%u valid=%u/%u missing=%u inconsistent=%u guard_changes=%u outside=%u masks=%#x/%#x/%#x/%#x first=%#x last=%#x seq=%u check=%d wrong=%u\n",
+ 		 trial, good, lanes, missing, inconsistent, guards, outside, masks[0][0], masks[0][1], masks[1][0],
+-		 masks[1][1], READ_ONCE(out[0]), READ_ONCE(out[2 * (lanes - 1)]), completed, r, wrong);
++		 masks[1][1], s->request136 ? 0 : READ_ONCE(out[0]),
++		 s->request136 ? 0 : READ_ONCE(out[2 * (lanes - 1)]), completed, r, wrong);
+ 	return r || good != lanes || guards ? -EIO : 0;
+ }
+ 
+@@ -10783,7 +10854,7 @@
+ 	if (s->target >= 42)
+ 		gfx10_tcp127(adev, s->target, "pre");
+ 	gfx10_gates104(adev, 0);
+-	for (trial = 1; trial <= (s->target >= 42 && !gfx10_ramp132(s->target) ? 1 : GFX102_TRIALS); trial++) {
++	for (trial = 1; trial <= (s->request136 || (s->target >= 42 && !gfx10_ramp132(s->target)) ? 1 : GFX102_TRIALS); trial++) {
+ 		if (trial == 3) {
+ 			r = gfx10_midpoint100(q, slot, fence, s->last_ib_vmid);
+ 			if (r)
+@@ -11166,9 +11237,122 @@
+ }
+ static DEVICE_ATTR_WO(compute_test);
+ 
++/* Diagnostic ABI only. No user packets, GPU addresses, GEM or mmap. */
++static struct drm_device *render136;
++static unsigned long next136;
++
++static int cyan_run140(struct drm_device *dev, void *data, u32 op)
++{
++	struct cyan_add136 *a = data;
++	struct gfx10_deferred96 *d;
++	struct amdgpu_ring *q;
++	struct amdgpu_device *adev;
++	int idx, r = -ENODEV, put;
++
++	if (op > 7 || a->version != 1 || a->count != 512)
++		return -EINVAL;
++	if (!drm_dev_enter(dev, &idx))
++		return -ENODEV;
++	mutex_lock(&compute122_lock);
++	d = compute122_ctx;
++	if (!d || dev != READ_ONCE(render136) || d->adev->dev != dev->dev ||
++	    compute122_failed || d->shader.wake132 != 913)
++		goto out;
++	if (next136 && time_before(jiffies, next136)) {
++		r = -EAGAIN;
++		goto out;
++	}
++	adev = d->adev;
++	q = d->shader.owner;
++	r = gfx10_hqd121(q, "render", true, d->shader.last_ib_vmid);
++	if (!r)
++		r = amdgpu_irq_get(adev, q->fence_drv.irq_src, q->fence_drv.irq_type);
++	if (!r) {
++		d->shader.target = 0;
++		d->shader.op140 = op;
++		d->shader.request136 = a;
++		q->sched.ready = true;
++		r = gfx10_sched119(q, &d->shader, d->slot, adev->wb.gpu_addr + 4ULL * d->slot);
++		q->sched.ready = false;
++		d->shader.request136 = NULL;
++		d->shader.op140 = 0;
++		put = amdgpu_irq_put(adev, q->fence_drv.irq_src, q->fence_drv.irq_type);
++		if (!r)
++			r = put;
++	}
++	next136 = jiffies + msecs_to_jiffies(250);
++	compute122_failed = !!r;
++	dev_info(adev->dev, "4700S prime: render136 seq=%u rc=%d op=%u\n",
++		 q->fence_drv.sync_seq, r, op);
++out:
++	mutex_unlock(&compute122_lock);
++	drm_dev_exit(idx);
++	return r;
++}
++
++static int cyan_add136_ioctl(struct drm_device *dev, void *data, struct drm_file *file)
++{
++	return cyan_run140(dev, data, 0);
++}
++
++static int cyan_math140_ioctl(struct drm_device *dev, void *data, struct drm_file *file)
++{
++	struct cyan_math140 *a = data;
++
++	return cyan_run140(dev, &a->vectors, a->op);
++}
++
++static int cyan_open136(struct drm_device *dev, struct drm_file *file)
++{
++	return drm_is_render_client(file) ? 0 : -EACCES;
++}
++
++static long cyan_ioctl136(struct file *file, unsigned int cmd, unsigned long arg)
++{
++	if (cmd != DRM_IOCTL_VERSION && cmd != DRM_IOCTL_CYAN_ADD && cmd != DRM_IOCTL_CYAN_MATH)
++		return -ENOTTY;
++	return drm_ioctl(file, cmd, arg);
++}
++
++static const struct drm_ioctl_desc cyan_cmds136[] = {
++	DRM_IOCTL_DEF_DRV(CYAN_ADD, cyan_add136_ioctl, DRM_RENDER_ALLOW),
++	DRM_IOCTL_DEF_DRV(CYAN_MATH, cyan_math140_ioctl, DRM_RENDER_ALLOW),
++};
++static const struct file_operations cyan_fops136 = {
++	.fop_flags = FOP_UNSIGNED_OFFSET,
++	.owner = THIS_MODULE,
++	.open = drm_open,
++	.release = drm_release,
++	.unlocked_ioctl = cyan_ioctl136,
++};
++static const struct drm_driver cyan_driver136 = {
++	.driver_features = DRIVER_RENDER,
++	.open = cyan_open136,
++	.fops = &cyan_fops136,
++	.ioctls = cyan_cmds136,
++	.num_ioctls = ARRAY_SIZE(cyan_cmds136),
++	.name = "cyan_compute",
++	.minor = 1,
++	.desc = "4700S diagnostic compute",
++	.major = 1,
++};
++
+ int compute122_register(struct amdgpu_device *adev)
+ {
+-	return device_create_file(adev->dev, &dev_attr_compute_test);
++	struct drm_device *dev;
++	int r = device_create_file(adev->dev, &dev_attr_compute_test);
++
++	if (r || !prime_render136)
++		return r;
++	dev = drm_dev_alloc(&cyan_driver136, adev->dev);
++	if (IS_ERR(dev))
++		return PTR_ERR(dev);
++	r = drm_dev_register(dev, 0);
++	if (r)
++		drm_dev_put(dev);
++	else
++		WRITE_ONCE(render136, dev);
++	return r;
+ }
+ 
+ void compute122_stop(struct amdgpu_device *adev)
+@@ -11178,6 +11362,12 @@
+ 	bool issued = false;
+ 	int r, check, stop;
+ 
++	struct drm_device *dev = xchg(&render136, NULL);
++
++	if (dev) {
++		drm_dev_unplug(dev);
++		drm_dev_put(dev);
++	}
+ 	device_remove_file(adev->dev, &dev_attr_compute_test);
+ 	mutex_lock(&compute122_lock);
+ 	d = compute122_ctx;

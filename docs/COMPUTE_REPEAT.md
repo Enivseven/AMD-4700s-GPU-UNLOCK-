@@ -52,6 +52,16 @@ The userspace test ran 512 lanes per operation, first in forward order and then 
 
 The maximum entry started at offset 0xf00 in a 4 KiB executable page. Both faults named SQC instruction fetch and the first address of the following non-executable output page. The status was 0x00701281 with no walker or mapping error. This suggests prefetch across the page boundary. Correct arithmetic alone cannot confirm that diagnosis.
 
-The Round 141 candidate moves the entry points to 256-byte slots 0, 1, 2, 3, 9, 10, 11 and 12. Slots 4 through 8 remain dedicated to diagnostics. The final three slots provide padding. Output permissions remain unchanged. Hardware verification is pending. Avoid the maximum operation on the Round 140 build.
+The Round 141 candidate moves the entry points to 256-byte slots 0, 1, 2, 3, 9, 10, 11 and 12. Slots 4 through 8 remain dedicated to diagnostics. The final three slots provide padding. Output permissions remain unchanged. The follow-up results appear below. Avoid the maximum operation on the Round 140 build.
 
 The [updated Python client](../tools/cyan_compute.py) retains the original addition ioctl and checks the driver minor version before requesting other operations. The new interface selects fixed shaders. It does not expose arbitrary GPU programs.
+
+## Rounds 141 and 142 — eight operations passed
+
+On a fresh boot, the revised shader layout passed 16 jobs with 8,192 correct unsigned 32-bit outputs. Addition, subtraction, multiplication, XOR, AND, OR, minimum and maximum each ran twice. Fences advanced from 9 to 41. No GPU page faults, guard changes or incomplete jobs appeared. Both maximum jobs ran cleanly with the output page still non-executable. This supports the prefetch explanation, though the test did not directly trace instruction fetches.
+
+A second application chained multiply, add, XOR and maximum on 777 elements. Each stage returned its result to Python for the next submission. All 777 final values matched an independent CPU calculation. The eight additional jobs reached fence 57 without logged faults. Duplicate debugfs registration and an unsupported fullscreen power-profile request still appear during initialization.
+
+The [driver patch](../patches/round141-from-round133.patch) requires the experimental Round 133 gfx_v10_0.c with the persistent compute queue already present. The input file SHA-256 is `a3202c2902becb6840187004111b1472cdd90d79caaa2570f89d3f0ce99229ce`. The output file SHA-256 is `f33c0e8f964613def3a97af76b691f08357a46e7d2fcadf0aa3b9b4288b72156`.
+
+The [operation test](../tools/check_math.py) and [chain test](../tools/check_chain.py) take the cyan_compute 1.1 render-node path as their argument. Use the corrected layout for these tests. The interface still supports only fixed operations on a serialized queue. Mesa, Vulkan, ROCm and OpenCL workloads remain unverified.

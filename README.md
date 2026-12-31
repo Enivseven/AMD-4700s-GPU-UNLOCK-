@@ -4,7 +4,7 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
-**Round 140 tested eight integer operations.** All 8,192 outputs matched. Both maximum jobs triggered GPU instruction faults, so the hardware audit failed. [Diagnosis and proposed fix](docs/COMPUTE_REPEAT.md#round-140--eight-integer-operations-and-two-instruction-faults)
+**Rounds 141–142 passed 24 GPU jobs without logged page faults.** All eight integer operations passed twice, and 777 chained results matched the CPU reference. [Results and driver patch](docs/COMPUTE_REPEAT.md#rounds-141-and-142--eight-operations-passed)
 
 **Rounds 138–139 passed 48 more GPU jobs.** Two processes shared the diagnostic queue, and the [Python client](tools/cyan_compute.py) handled arrays up to 4,096 elements. [Test details](docs/COMPUTE_REPEAT.md)
 
@@ -37,7 +37,7 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 | C03 GPU voltage / clock scaling (DPM / SMU ramp) | ⬜ Not yet working (`Q3_0x37` rejected `0xfe`, `Q0_0x0C` returns `0`) |
 | Sustained heavy full-die load (1,024 groups across all 20 WGPs) | ⚠️ Disabled (earlier `target 41` hard-dropped the board) |
 | 3D GFX ring (games / OpenGL / Vulkan graphics) | ⬜ Not yet enabled |
-| Diagnostic DRM render node | ✅ Fixed vector addition from userspace |
+| Diagnostic DRM render node | ✅ Eight fixed integer operations from userspace |
 | ROCm / OpenCL / Mesa / PRIME | ⬜ Unverified |
 
 > **Display note:** The 4700S has no onboard video outputs. You need a discrete PCIe GPU for display. Once standard graphics submission and the 3D GFX ring are working, Linux **PRIME render offload** (`DRI_PRIME=1`) can render on the 4700S GPU and display through the discrete PCIe card.
