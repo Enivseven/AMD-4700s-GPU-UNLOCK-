@@ -4,7 +4,9 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
-**Round 170 recorded 108 matching frames across three headless replays.** The system shut down uncleanly after the last frame. Only 103 kernel completion records survived, so stability remains unresolved. [Evidence and limits](docs/COMPUTE_REPEAT.md#round-170--repeated-replay-and-interrupted-capture)
+**Round 171 added remote heartbeat logging.** A second machine recorded all 32 samples during an idle test. The cause of the freeze remains open. [Diagnostics and limits](docs/COMPUTE_REPEAT.md#round-171--freeze-diagnostics)
+
+**Round 170 recorded 108 matching frames across three headless replays.** A freeze was reported with the monitor still on. The next boot detected an unclean shutdown. Only 103 kernel completion records survived, so stability remains unresolved. [Evidence and limits](docs/COMPUTE_REPEAT.md#round-170--repeated-replay-and-interrupted-capture)
 
 **Round 169 reached 6.30 FPS for a 12-frame textured burst.** The driver automatically restored the normal cooldown and the next 24 frames ran at 3.51 FPS. All 36 frames matched. [Timing and limits](docs/COMPUTE_REPEAT.md#round-169--bounded-texture-trial)
 

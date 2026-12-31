@@ -429,3 +429,13 @@ Three separate headless replays each ran 12 textured frames at the trial setting
 The machine shut down uncleanly before the final kernel log export finished. The application records survived. The previous boot journal provided 103 complete submissions through fence 287. The final five submissions lack independent kernel verification. The last thermal sample came after the last frame. Sampled CPU Tctl peaked at 68.75°C and the monitored fan stayed at or above 1,748 RPM. No saved panic or thermal shutdown record identified a cause. These sensors cannot rule out a power or VRM issue.
 
 The new [checkpoint helper](../tools/frame_checkpoint.py) checks scheduler, shader and fence records together and syncs each accepted frame to a private local file. It passed an offline replay of all 103 surviving kernel records. It has yet to run live. This is a partial capture, and sustained stability remains unresolved.
+
+## Round 171 — freeze diagnostics
+
+The monitor reportedly stayed on during the freeze. Nouveau drove the display, while the 4700S ran the headless replay. The guard session closed about 47 ms after the last application frame, and the thermal logger sampled the host about 0.88 seconds after that frame. No display-driver fault appeared near the end of the surviving journal. These records establish some host activity after rendering. They leave the timing and cause of the freeze unresolved.
+
+In this driver tree, both the enable and disable branches of the workload profile code print “failed to disable” on failure (amdgpu_gfx.c lines 2287–2293 and 2327–2333). The idle timeout is 1,000 ms (amdgpu_gfx.h line 61). The same warning appeared during earlier completed runs. It cannot identify which branch ran by itself.
+
+The [heartbeat helper](../tools/host_pulse.py) streams only sequence numbers and elapsed milliseconds. For the idle test, a second machine ran the receiver over SSH and saved 32 consecutive samples with the largest gap measuring 250 ms. Local tests detected a broken stream, a sequence gap and a three-second timeout. No GPU workload was run during this check.
+
+If the screen freezes while new samples continue arriving at normal intervals, userspace and the network are still making progress. If samples stop, check the network and receiver independently before drawing conclusions about power or a host lockup.
