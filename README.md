@@ -165,10 +165,4 @@ This repository is intentionally structured for both human readers and AI/LLM to
 | [`docs/`](docs/README.md) | Step-by-step guide, architecture timeline, deep-dive reports, UEFI/SMU audits, and key logs |
 | [`tools/`](tools/README.md) | Runtime RPC probes and offline UEFI/APCB/ABL/PSP/Xtensa analysis scripts |
 
----
 
-## Privacy & Safety Notice
-
-- All personal information (usernames, passwords, local/Tailscale IPs, MAC addresses, machine/boot/disk UUIDs, personal hostnames, and serial numbers) has been scrubbed from this repository.
-- Board-specific NVRAM (`0x000000–0x01ffff`) is **not** present in `bios/C03-256MB-UMA-13fd.bin`.
-- **Experimental hardware research:** BIOS flashing and volatile SMU/kernel register writes carry risk of system crashes or a non-booting board. Keep a discrete GPU, external SPI programmer, and verified backups ready.
