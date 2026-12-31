@@ -2,9 +2,11 @@
 
 Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver source, and step-by-step documentation for bringing up the disabled integrated **Cyan Skillfish RDNA1 GPU (`1002:13fd`)** inside the **AMD 4700S Desktop Kit**.
 
-**Round 156 is ready for hardware testing.** The four-face compute shader passed offline checks. [Design and test plan](docs/COMPUTE_REPEAT.md#round-156--four-face-shader-staged-for-hardware)
-
 ## Current Status (Verified on Real Hardware)
+
+**Rounds 156–157 verified four triangles per compute dispatch.** The GPU resolves depth and writes the visible color. All 638,976 pixels matched across 52 offscreen scenes. [Hardware results](docs/COMPUTE_REPEAT.md#round-156--four-face-shader-verified-on-hardware) and [recording details](docs/COMPUTE_REPEAT.md#round-157--intersecting-panels)
+
+![Two intersecting panels rendered by the 4700S](docs/weave.png)
 
 **Round 155 verified GPU depth comparisons.** Two intersecting triangles and 24 tetrahedron views passed 61,056 visibility comparisons. The CPU still interpolates depth and assembles the final colors. [Results and limits](docs/COMPUTE_REPEAT.md#round-155--gpu-depth-comparisons)
 
