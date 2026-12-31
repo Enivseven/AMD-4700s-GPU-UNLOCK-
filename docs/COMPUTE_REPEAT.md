@@ -43,3 +43,15 @@ with Device(sys.argv[1]) as gpu:
 ```
 
 This interface provides unsigned 32-bit vector addition only. It requires the separately built experimental kernel module. There is no CPU fallback.
+
+## Round 140 — eight integer operations and two instruction faults
+
+The experimental cyan_compute 1.1 driver adds subtraction, low 32-bit multiplication, XOR, AND, OR, unsigned minimum and unsigned maximum alongside addition. Each operation has a separate shader entry point. LLVM assembled all eight gfx1010 instruction sequences independently and the bytes matched the driver.
+
+The userspace test ran 512 lanes per operation, first in forward order and then in reverse. All 8,192 outputs matched the CPU reference. All 16 jobs completed, with intact guards and a final fence of 41. **The hardware audit failed.** Both maximum jobs produced GFXHUB instruction permission faults on VMID 7. The other 14 jobs had no logged page faults.
+
+The maximum entry started at offset 0xf00 in a 4 KiB executable page. Both faults named SQC instruction fetch and the first address of the following non-executable output page. The status was 0x00701281 with no walker or mapping error. This suggests prefetch across the page boundary. Correct arithmetic alone cannot confirm that diagnosis.
+
+The Round 141 candidate moves the entry points to 256-byte slots 0, 1, 2, 3, 9, 10, 11 and 12. Slots 4 through 8 remain dedicated to diagnostics. The final three slots provide padding. Output permissions remain unchanged. Hardware verification is pending. Avoid the maximum operation on the Round 140 build.
+
+The [updated Python client](../tools/cyan_compute.py) retains the original addition ioctl and checks the driver minor version before requesting other operations. The new interface selects fixed shaders. It does not expose arbitrary GPU programs.

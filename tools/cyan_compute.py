@@ -14,6 +14,11 @@ class Add(c.Structure):
     _fields_ = [('version',c.c_uint32),('count',c.c_uint32)] + [
         (k,c.c_uint32*512) for k in ('x','y','result')]
 
+class Math(Add):
+    _fields_ = [('op',c.c_uint32)]
+
+OPS = ('add','sub','mul','xor','and','or','min','max')
+
 def request(number, payload):
     return 0xc0006400 | number | (c.sizeof(payload)<<16)
 
@@ -25,6 +30,7 @@ class Device:
             name = c.create_string_buffer(64)
             v = Version(name_len=63,name=c.addressof(name))
             fcntl.ioctl(self.fd,request(0,v),v,True)
+            self.minor = v.minor
             if name.value != b'cyan_compute' or v.major != 1:
                 raise ValueError('Expected cyan_compute v1')
         except BaseException:
@@ -44,11 +50,18 @@ class Device:
 
     def add(self,x,y):
         """Return uint32 sums for up to 4096 elements, padding the last hardware job."""
+        return self.apply('add',x,y)
+
+    def apply(self,operation,x,y):
+        """Apply one unsigned 32-bit operation elementwise. Arithmetic wraps."""
+        op=OPS.index(operation)
+        if op and self.minor<1:
+            raise NotImplementedError('Operation requires cyan_compute 1.1')
         if len(x)!=len(y) or len(x)>4096:
             raise ValueError('Expected equal lengths up to 4096')
         result=[]
         for start in range(0,len(x),512):
-            a=Add(version=1,count=512)
+            a=Math(version=1,count=512,op=op) if op else Add(version=1,count=512)
             n=min(512,len(x)-start)
             a.x[:n]=x[start:start+n]
             a.y[:n]=y[start:start+n]
@@ -56,7 +69,7 @@ class Device:
             deadline=time.monotonic()+5
             while True:
                 try:
-                    fcntl.ioctl(self.fd,request(0x40,a),a,True)
+                    fcntl.ioctl(self.fd,request(0x41 if op else 0x40,a),a,True)
                     break
                 except OSError as exc:
                     if exc.errno!=errno.EAGAIN or time.monotonic()>=deadline:

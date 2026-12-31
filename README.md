@@ -4,6 +4,8 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
+**Round 140 tested eight integer operations.** All 8,192 outputs matched. Both maximum jobs triggered GPU instruction faults, so the hardware audit failed. [Diagnosis and proposed fix](docs/COMPUTE_REPEAT.md#round-140--eight-integer-operations-and-two-instruction-faults)
+
 **Rounds 138–139 passed 48 more GPU jobs.** Two processes shared the diagnostic queue, and the [Python client](tools/cyan_compute.py) handled arrays up to 4,096 elements. [Test details](docs/COMPUTE_REPEAT.md)
 
 **Round 137 verified userspace GPU compute.** An unprivileged client submitted eight jobs through a diagnostic DRM render node. All 4,096 sums passed. [Evidence and limitations](docs/COMPUTE_REPEAT.md#round-137--first-verified-userspace-compute)
