@@ -1,0 +1,146 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -12502,7 +12502,111 @@
+ 	return value == tag ? 0 : -ETIMEDOUT;
+ }
+ 
++static bool prime_ib184;
++module_param_named(prime_ib184, prime_ib184, bool, 0444);
++MODULE_PARM_DESC(prime_ib184, "13fd probe-only KGQ indirect WRITE_DATA and interrupt test");
++
++static DECLARE_COMPLETION(gfx184_done);
++static struct amdgpu_ring *gfx184_owner;
++
++/* KCQ is drained. Use the unused second half of its first IB page.
++ * The pinned BO and eight-dword WB allocation survive uncertain teardown.
++ * VMID zero consumes the GART address, not the compute process VA.
++ */
++static int gfx10_ib184(struct amdgpu_ring *g, struct gfx10_shader94 *s,
++		       u32 slot, u64 addr)
++{
++	struct amdgpu_device *adev = g->adev;
++	struct amdgpu_irq_src *src = &adev->gfx.eop_irq;
++	const unsigned int type = AMDGPU_CP_IRQ_GFX_ME0_PIPE0_EOP;
++	const u32 offset = GFX112_IB_START + 2048;
++	const u32 marker = 0x1840babe, tag = 0x1840f00d;
++	struct amdgpu_ib ib = { .length_dw = 8 };
++	struct amdgpu_job *job = NULL;
++	u32 before, enabled, after, data, fence, guard, i;
++	unsigned long left;
++	int r, put;
++
++	if (!s->bo || !s->cpu || !s->gpu || !s->owner || s->owner->adev != adev ||
++	    !g->funcs->emit_ib || g->sched.ready || g->me || g->pipe || g->queue ||
++	    !adev->irq.installed || !adev->irq.ih.enabled ||
++	    !g->fence_drv.initialized || g->fence_drv.irq_src != src ||
++	    g->fence_drv.irq_type != type || (slot & 7) ||
++	    addr != adev->wb.gpu_addr + (u64)slot * 4 ||
++	    addr < adev->gmc.gart_start || addr > adev->gmc.gart_end - 31 ||
++	    !IS_ALIGNED(s->gpu, PAGE_SIZE) || s->gpu < adev->gmc.gart_start ||
++	    s->gpu > adev->gmc.gart_end - (GFX102_BYTES - 1))
++		return -EINVAL;
++	ib.gpu_addr = s->gpu + offset;
++	ib.ptr = (u32 *)s->cpu + offset / 4;
++	for (i = 0; i < ib.length_dw; i++)
++		if (READ_ONCE(ib.ptr[i]) != 0xcafedead)
++			return -EBUSY;
++
++	mutex_lock(&gfx114_mutex);
++	before = RREG32_SOC15(GC, 0, mmCP_INT_CNTL_RING0);
++	if (before == U32_MAX || READ_ONCE(gfx184_owner)) {
++		r = -EBUSY;
++		goto unlock;
++	}
++	r = amdgpu_irq_get(adev, src, type);
++	if (r)
++		goto unlock;
++	enabled = RREG32_SOC15(GC, 0, mmCP_INT_CNTL_RING0);
++	if (enabled == U32_MAX ||
++	    !(enabled & CP_INT_CNTL_RING0__TIME_STAMP_INT_ENABLE_MASK)) {
++		r = -EIO;
++		goto release;
++	}
++
++	r = amdgpu_ring_alloc(g, 4 + 8);
++	if (r)
++		goto release;
++	ib.ptr[0] = PACKET3(PACKET3_WRITE_DATA, 3);
++	ib.ptr[1] = WRITE_DATA_DST_SEL(5) | WR_CONFIRM;
++	ib.ptr[2] = lower_32_bits(addr + 16);
++	ib.ptr[3] = upper_32_bits(addr + 16);
++	ib.ptr[4] = marker;
++	ib.ptr[5] = PACKET3(PACKET3_NOP, 1);
++	ib.ptr[6] = 0;
++	ib.ptr[7] = 0;
++	WRITE_ONCE(adev->wb.wb[slot], cpu_to_le32(~tag));
++	WRITE_ONCE(adev->wb.wb[slot + 4], cpu_to_le32(~marker));
++	WRITE_ONCE(adev->wb.wb[slot + 5], cpu_to_le32(0x1840face));
++	dma_wmb();
++	amdgpu_device_flush_hdp(adev, NULL);
++	reinit_completion(&gfx184_done);
++	WRITE_ONCE(gfx184_owner, g);
++	amdgpu_ring_emit_ib(g, job, &ib, 0);
++	amdgpu_ring_emit_fence(g, addr, tag, AMDGPU_FENCE_FLAG_INT);
++	amdgpu_ring_commit(g);
++	left = wait_for_completion_timeout(&gfx184_done, msecs_to_jiffies(500));
++	WRITE_ONCE(gfx184_owner, NULL);
++	dma_rmb();
++	data = le32_to_cpu(READ_ONCE(adev->wb.wb[slot + 4]));
++	fence = le32_to_cpu(READ_ONCE(adev->wb.wb[slot]));
++	guard = le32_to_cpu(READ_ONCE(adev->wb.wb[slot + 5]));
++	r = gfx10_kgq181_state(g, "ib184", true);
++	if (!left)
++		r = -ETIMEDOUT;
++	else if (data != marker || fence != tag || guard != 0x1840face)
++		r = -EIO;
++	dev_info(adev->dev, "4700S prime: ib184 data=%#x fence=%#x guard=%#x irq=%u rc=%d\n",
++		 data, fence, guard, !!left, r);
++release:
++	put = amdgpu_irq_put(adev, src, type);
++	after = RREG32_SOC15(GC, 0, mmCP_INT_CNTL_RING0);
++	if (!r && (put || after != before))
++		r = -EIO;
++	dev_info(adev->dev, "4700S prime: ib184 int=%#x/%#x/%#x put=%d rc=%d\n",
++		 before, enabled, after, put, r);
++unlock:
++	mutex_unlock(&gfx114_mutex);
++	return r;
++}
++
+ static int gfx10_kgq181_trial(struct amdgpu_device *adev, u32 slot, u64 addr,
++			     struct gfx10_shader94 *shader,
+ 			     bool *uncertain)
+ {
+ 	struct amdgpu_ring *g = &adev->gfx.gfx_ring[0];
+@@ -12596,6 +12700,8 @@
+ 		r = -ETIMEDOUT;
+ 	dev_info(adev->dev, "4700S prime: kgq181 fence=%#x polls=%u rc=%d\n",
+ 		 value, i, r);
++	if (!r && prime_ib184)
++		r = gfx10_ib184(g, shader, slot, addr);
+ unmap:
+ 	unload = gfx10_kgq181_packet(g, false, &removed);
+ 	check = gfx10_kgq181_state(g, "unmapped", false);
+@@ -12730,7 +12836,7 @@
+ 		if (!prime_shader_trial || d->shader.owner != q || !d->shader.last_ib_vmid)
+ 			r = -EINVAL;
+ 		else
+-			r = gfx10_kgq181_trial(adev, slot, addr, &uncertain);
++			r = gfx10_kgq181_trial(adev, slot, addr, &d->shader, &uncertain);
+ 		dev_info(adev->dev, "4700S prime: kgq181 completed=%d uncertain=%u\n",
+ 			 r, uncertain);
+ 		if (uncertain)
+@@ -15074,9 +15180,11 @@
+ 
+ 	switch (me_id) {
+ 	case 0:
+-		if (pipe_id == 0)
++		if (pipe_id == 0) {
+ 			amdgpu_fence_process(&adev->gfx.gfx_ring[0]);
+-		else
++			if (unlikely(!queue_id && READ_ONCE(gfx184_owner) == &adev->gfx.gfx_ring[0]))
++				complete(&gfx184_done);
++		} else
+ 			amdgpu_fence_process(&adev->gfx.gfx_ring[1]);
+ 		break;
+ 	case 1:

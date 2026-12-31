@@ -626,3 +626,19 @@ Round 183 shares the Round 84 halted, idle, unmapped RB0 check with the asynchro
 * A failed teardown requires a fresh boot. Never run this as a third probe on the Round 181 boot.
 
 The [graphics test](../tools/round181.patch) applies after Round 180. The [idle queue change](../tools/round183.patch) applies on top of that. The [log checker](../tools/round183-check.py) requires positive evidence at each stage. Round 183 awaits hardware testing.
+
+## Round 184 graphics indirect buffer and interrupt test
+
+This is an opt-in kernel diagnostic for the 4700S. Hardware results are pending. It runs only after the Round 183 graphics mapping, scratch packet and clear-state fence succeed. It leaves the graphics scheduler disabled.
+
+The [driver change](../tools/round184.patch) uses 32 bytes in the unused half of an existing pinned command page. The graphics queue fetches it through VMID zero. An indirect WRITE_DATA targets a separate word in the queue test's writeback allocation. A following RELEASE_MEM writes its own completion marker and requests an interrupt. The handler watches graphics pipe zero, queue zero. The [checker](../tools/round184-check.py) also requires an unchanged guard, a fault-free queue, restored interrupt settings, confirmed unmap and a healthy compute queue.
+
+| Observation | Interpretation |
+| --- | --- |
+| No indirect marker or fence | Check the graphics read pointer, GART mapping and VM faults before retrying. |
+| Indirect marker only | The command ran. Inspect RELEASE_MEM and completion visibility. |
+| Fence only | Check the indirect packet and its write destination. A fence alone cannot validate the payload. |
+| Both markers, no interrupt | Inspect the graphics interrupt enable, IH entry and queue identification. |
+| Both markers, guard intact and interrupt delivered | Check teardown and compute regression results before testing a scheduled graphics job with a user VMID. |
+
+Even a successful kernel test would leave desktop presentation and ordinary 3D games unverified.
