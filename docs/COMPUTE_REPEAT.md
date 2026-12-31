@@ -613,3 +613,16 @@ On the 4700S, one explicitly selected regular account ran the clients with `DRI_
 * Lane Shift cleared eight waves in 32 verified frames using automated input and headless SDL. The compute shader generated the frames. Display presentation and a Vulkan graphics queue remain unverified on this binding.
 
 The [incremental driver patch](../tools/round180.patch) applies to the Round 178 lab tree. It keeps administrator-only submissions by default. An opt-in host UID still needs render-node access. The [allocation check](../tools/round180-gtt.c) verified GTT allocation and rejection of VRAM creation and placement changes. Use only on an isolated test system with trusted workloads. GPU timestamp frequency still reports zero.
+
+## Round 181 graphics precondition and Round 183 retest
+
+The regular-account compute driver unbound cleanly. The second probe stopped before MAP_QUEUES with active=1, mapped=0, empty pointers and no fault for 1,000 polls. Its graphics base matched RB0 at CP halt and differed from the compute base. Compute unmap and KIQ stop succeeded. This does not measure graphics packet execution.
+
+Round 183 shares the Round 84 halted, idle, unmapped RB0 check with the asynchronous test. It clears an active RB0 only after checking all graphics queue pointers, selection, dequeue, status and VM faults. It requires both active indicators to clear before proceeding. No changes to the mapping, scratch, clear-state fence, unmap or compute recheck requirements.
+
+* An initially inactive queue on a fresh boot would leave the warm-reload explanation open.
+* If the guard refuses, inspect RB active, queue status and CP status before changing code.
+* If the active bits clear, use the Round 181 mapping and execution checks. The controlled test exposes compute only after graphics teardown.
+* A failed teardown requires a fresh boot. Never run this as a third probe on the Round 181 boot.
+
+The [graphics test](../tools/round181.patch) applies after Round 180. The [idle queue change](../tools/round183.patch) applies on top of that. The [log checker](../tools/round183-check.py) requires positive evidence at each stage. Round 183 awaits hardware testing.

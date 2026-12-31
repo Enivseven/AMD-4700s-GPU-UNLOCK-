@@ -1,0 +1,81 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -8985,19 +8985,13 @@
+ module_param_named(prime_rb_rearm, prime_rb_rearm, bool, 0444);
+ MODULE_PARM_DESC(prime_rb_rearm, "13fd: re-arm inactive or empty legacy RB0 during halted direct WPTR trial");
+ 
+-/* Called with srbm_mutex held, on pipe 0. Never discard an occupied queue. */
+-static int gfx10_rb84_prepare(struct amdgpu_device *adev)
++/* Both paths require halted graphics, idle RB0, no mapping and empty queues.
++ * Caller holds srbm_mutex and selects graphics pipe and queue zero.
++ */
++static int gfx10_empty_rb0_clear(struct amdgpu_device *adev, const char *name)
+ {
+ 	u32 active, status, i, rb, hqd;
+ 
+-	if (!prime_queue_trace || !prime_ring_trial || !prime_scratch_first ||
+-	    !prime_ring_perf || !prime_fetch_detail || prime_rb_mode != 2 ||
+-	    prime_aux_ic != 2 || amdgpu_async_gfx_ring || !atom75_enabled() ||
+-	    !gfx10_atom_trace_enabled(adev) || !gfx10_4700s_tcc_profile(adev) ||
+-	    adev->gfx.num_gfx_rings != 1 || adev->gfx.gfx_ring[0].sched.ready ||
+-	    adev->gfx.kiq[0].ring.sched.ready || adev->gfx.gfx_ring[0].use_doorbell ||
+-	    adev->firmware.load_type != AMDGPU_FW_LOAD_DIRECT)
+-		return -EINVAL;
+ 	active = RREG32_SOC15(GC, 0, mmCP_RB_ACTIVE);
+ 	status = RREG32_SOC15(GC, 0, mmCP_GFX_HQD_HQ_STATUS0);
+ 	if (active > 1 || status != CP_GFX_HQD_HQ_STATUS0__QUEUE_IDLE_MASK ||
+@@ -9030,7 +9024,7 @@
+ 			break;
+ 		udelay(1);
+ 	}
+-	dev_info(adev->dev, "4700S prime: ring84 initial=%#x cleared=%#x/%#x polls=%u\n",
++	dev_info(adev->dev, "4700S prime: %s initial=%#x cleared=%#x/%#x polls=%u\n", name,
+ 		 active, rb, hqd, i);
+ 	if (rb || hqd || RREG32_SOC15(GC, 0, mmCP_ME_CNTL) != 0x15000000 ||
+ 	    RREG32_SOC15(GC, 0, mmCP_STAT))
+@@ -9038,6 +9032,20 @@
+ 	return 0;
+ }
+ 
++/* Called with srbm_mutex held, on pipe 0. Never discard an occupied queue. */
++static int gfx10_rb84_prepare(struct amdgpu_device *adev)
++{
++	if (!prime_queue_trace || !prime_ring_trial || !prime_scratch_first ||
++	    !prime_ring_perf || !prime_fetch_detail || prime_rb_mode != 2 ||
++	    prime_aux_ic != 2 || amdgpu_async_gfx_ring || !atom75_enabled() ||
++	    !gfx10_atom_trace_enabled(adev) || !gfx10_4700s_tcc_profile(adev) ||
++	    adev->gfx.num_gfx_rings != 1 || adev->gfx.gfx_ring[0].sched.ready ||
++	    adev->gfx.kiq[0].ring.sched.ready || adev->gfx.gfx_ring[0].use_doorbell ||
++	    adev->firmware.load_type != AMDGPU_FW_LOAD_DIRECT)
++		return -EINVAL;
++	return gfx10_empty_rb0_clear(adev, "ring84");
++}
++
+ static bool prime_rb_avail;
+ module_param_named(prime_rb_avail, prime_rb_avail, bool, 0444);
+ MODULE_PARM_DESC(prime_rb_avail, "13fd halted legacy RB0 trial: use GC10.1 availability defaults");
+@@ -12518,6 +12526,24 @@
+ 	    RREG32_SOC15(GC, 0, mmCP_MEC_CNTL) ||
+ 	    RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE) != 0xff00)
+ 		return -EINVAL;
++	/* The legacy RB0 alias can survive a warm reload. Do not map
++	 * over it or discard work. Reuse the guarded idle-only clear.
++	 */
++	if (adev->firmware.load_type != AMDGPU_FW_LOAD_DIRECT ||
++	    !prime_ring_trial || prime_aux_ic != 2 || !atom75_enabled() ||
++	    !gfx10_atom_trace_enabled(adev) || !gfx10_4700s_tcc_profile(adev))
++		return -EINVAL;
++	mutex_lock(&adev->srbm_mutex);
++	nv_grbm_select(adev, 0, 0, 0, 0);
++	r = gfx10_empty_rb0_clear(adev, "kgq183");
++	mutex_unlock(&adev->srbm_mutex);
++	if (r) {
++		dev_info(adev->dev, "4700S prime: kgq183 refused=%d rb=%#x status=%#x cp=%#x\n",
++			 r, RREG32_SOC15(GC, 0, mmCP_RB_ACTIVE),
++			 RREG32_SOC15(GC, 0, mmCP_GFX_HQD_HQ_STATUS0),
++			 RREG32_SOC15(GC, 0, mmCP_STAT));
++		return r;
++	}
+ 	r = gfx10_kgq181_state(g, "pre", false);
+ 	if (r)
+ 		return r;

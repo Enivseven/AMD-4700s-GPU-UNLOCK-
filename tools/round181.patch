@@ -1,0 +1,200 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -12412,6 +12412,176 @@
+ 	mutex_unlock(&compute122_lock);
+ }
+ 
++static bool prime_kgq181;
++module_param_named(prime_kgq181, prime_kgq181, bool, 0444);
++MODULE_PARM_DESC(prime_kgq181, "13fd single KGQ scratch and EOP test before native registration");
++
++/* Queue zero is selected only while holding srbm_mutex. */
++static int gfx10_kgq181_state(struct amdgpu_ring *g, const char *phase, bool live)
++{
++	struct amdgpu_device *adev = g->adev;
++	u32 active, mapped, lo, hi, rp, wp, vm, fault;
++	int i;
++
++	mutex_lock(&adev->srbm_mutex);
++	nv_grbm_select(adev, g->me, g->pipe, g->queue, 0);
++	for (i = 0; i < 1000; i++) {
++		active = RREG32_SOC15(GC, 0, mmCP_GFX_HQD_ACTIVE);
++		mapped = RREG32_SOC15(GC, 0, mmCP_GFX_HQD_MAPPED);
++		if (active == U32_MAX || mapped == U32_MAX ||
++		    ((active & 1) == live && (mapped & 1) == live))
++			break;
++		udelay(1);
++	}
++	lo = RREG32_SOC15(GC, 0, mmCP_GFX_HQD_BASE);
++	hi = RREG32_SOC15(GC, 0, mmCP_GFX_HQD_BASE_HI);
++	rp = RREG32_SOC15(GC, 0, mmCP_GFX_HQD_RPTR);
++	wp = RREG32_SOC15(GC, 0, mmCP_GFX_HQD_WPTR);
++	vm = RREG32_SOC15(GC, 0, mmCP_GFX_HQD_VMID);
++	nv_grbm_select(adev, 0, 0, 0, 0);
++	mutex_unlock(&adev->srbm_mutex);
++	fault = RREG32_SOC15(GC, 0, mmGCVM_L2_PROTECTION_FAULT_STATUS);
++	dev_info(adev->dev, "4700S prime: kgq181 %s active=%#x mapped=%#x base=%#x:%#x vm=%#x rp=%#x wp=%#x sw=%#llx fault=%#x polls=%d\n",
++		 phase, active, mapped, hi, lo, vm, rp, wp, (u64)g->wptr, fault, i);
++	if (fault || active == U32_MAX || mapped == U32_MAX || i == 1000)
++		return -EIO;
++	if (live && (vm || (((u64)hi << 32) | lo) != (g->gpu_addr >> 8)))
++		return -EIO;
++	return 0;
++}
++
++/* KIQ is owned by probe. An ordered marker distinct from the GFX scratch
++ * cookie prevents a late GFX write from completing a KIQ unmap.
++ */
++static int gfx10_kgq181_packet(struct amdgpu_ring *g, bool map, bool *issued)
++{
++	struct amdgpu_device *adev = g->adev;
++	struct amdgpu_kiq *kiq = &adev->gfx.kiq[0];
++	struct amdgpu_ring *k = &kiq->ring;
++	u32 reg = SOC15_REG_OFFSET(GC, 0, mmSCRATCH_REG0);
++	u32 tag = map ? 0x1810aa01 : 0x1810aa02;
++	u32 i, value;
++	int r;
++
++	WREG32(reg, ~tag);
++	if (RREG32(reg) != ~tag)
++		return -EIO;
++	spin_lock(&kiq->ring_lock);
++	r = amdgpu_ring_alloc(k, 3 + (map ? kiq->pmf->map_queues_size :
++					  kiq->pmf->unmap_queues_size));
++	if (!r) {
++		if (map)
++			kiq->pmf->kiq_map_queues(k, g);
++		else
++			kiq->pmf->kiq_unmap_queues(k, g, PREEMPT_QUEUES, 0, 0);
++		amdgpu_ring_write(k, PACKET3(PACKET3_SET_UCONFIG_REG, 1));
++		amdgpu_ring_write(k, reg - PACKET3_SET_UCONFIG_REG_START);
++		amdgpu_ring_write(k, tag);
++		amdgpu_ring_commit(k);
++		*issued = true;
++	}
++	spin_unlock(&kiq->ring_lock);
++	if (r)
++		return r;
++	for (i = 0; i < 50000; i++) {
++		value = RREG32(reg);
++		if (value == tag || value == U32_MAX)
++			break;
++		udelay(1);
++	}
++	dev_info(adev->dev, "4700S prime: kgq181 map=%u marker=%#x polls=%u\n",
++		 map, value, i);
++	return value == tag ? 0 : -ETIMEDOUT;
++}
++
++static int gfx10_kgq181_trial(struct amdgpu_device *adev, u32 slot, u64 addr,
++			     bool *uncertain)
++{
++	struct amdgpu_ring *g = &adev->gfx.gfx_ring[0];
++	struct v10_gfx_mqd *mqd = g->mqd_ptr;
++	const u32 tag = 0x1810f00d;
++	bool mapped = false, removed = false;
++	u32 i, value = 0, scratch;
++	int r, check, unload, halt;
++
++	if (adev->pdev->device != 0x13fd || !amdgpu_async_gfx_ring ||
++	    !prime_scratch_first || prime_ring_perf || !prime_compute_bind ||
++	    !prime_cs177 || !prime_no_profile172 || prime_render136 ||
++	    adev->gfx.num_gfx_rings != 1 || !adev->gfx.config.max_hw_contexts ||
++	    !g->funcs || g->funcs->type != AMDGPU_RING_TYPE_GFX ||
++	    !g->funcs->test_ring || !g->funcs->emit_fence || !g->ring ||
++	    !g->mqd_obj || !mqd || !g->wptr_cpu_addr || !g->rptr_cpu_addr ||
++	    g->sched.ready || g->wptr || !g->use_doorbell ||
++	    g->doorbell_index != (adev->doorbell_index.gfx_ring0 << 1) ||
++	    g->me || g->pipe || g->queue || !IS_ALIGNED(addr, 4) ||
++	    RREG32_SOC15(GC, 0, mmCP_ME_CNTL) != 0x15000000 ||
++	    RREG32_SOC15(GC, 0, mmCP_MEC_CNTL) ||
++	    RREG32_SOC15(GC, 0, mmCGTS_TCC_DISABLE) != 0xff00)
++		return -EINVAL;
++	r = gfx10_kgq181_state(g, "pre", false);
++	if (r)
++		return r;
++	r = gfx_v10_0_kgq_init_queue(g, false);
++	if (r)
++		return r;
++	dma_wmb();
++	amdgpu_device_flush_hdp(adev, NULL);
++	if (READ_ONCE(mqd->cp_gfx_hqd_active) != 1 ||
++	    READ_ONCE(mqd->cp_gfx_hqd_rptr) || READ_ONCE(mqd->cp_gfx_hqd_wptr) ||
++	    READ_ONCE(mqd->cp_gfx_hqd_base) != lower_32_bits(g->gpu_addr >> 8) ||
++	    READ_ONCE(mqd->cp_gfx_hqd_base_hi) != upper_32_bits(g->gpu_addr >> 8))
++		return -EIO;
++	r = gfx10_kgq181_packet(g, true, &mapped);
++	if (r) {
++		*uncertain = mapped;
++		gfx10_kgq181_state(g, "map-failed", true);
++		return r;
++	}
++	/* Require a valid mapped HQD before starting the graphics CP. */
++	check = gfx10_kgq181_state(g, "halted", true);
++	if (check) {
++		r = check;
++		goto unmap;
++	}
++	r = gfx_v10_0_cp_gfx_start(adev);
++	scratch = RREG32_SOC15(GC, 0, mmSCRATCH_REG0);
++	check = gfx10_kgq181_state(g, "started", true);
++	dev_info(adev->dev, "4700S prime: kgq181 start=%d scratch=%#x check=%d\n",
++		 r, scratch, check);
++	if (r || check || scratch != 0xdeadbeef) {
++		r = r ? r : -EIO;
++		goto unmap;
++	}
++	WRITE_ONCE(adev->wb.wb[slot], cpu_to_le32(~tag));
++	dma_wmb();
++	r = amdgpu_ring_alloc(g, 8);
++	if (r)
++		goto unmap;
++	amdgpu_ring_emit_fence(g, addr, tag, 0);
++	amdgpu_ring_commit(g);
++	for (i = 0; i < 50000; i++) {
++		value = le32_to_cpu(READ_ONCE(adev->wb.wb[slot]));
++		if (value == tag)
++			break;
++		udelay(1);
++	}
++	r = gfx10_kgq181_state(g, "fence", true);
++	if (value != tag)
++		r = -ETIMEDOUT;
++	dev_info(adev->dev, "4700S prime: kgq181 fence=%#x polls=%u rc=%d\n",
++		 value, i, r);
++unmap:
++	unload = gfx10_kgq181_packet(g, false, &removed);
++	check = gfx10_kgq181_state(g, "unmapped", false);
++	halt = gfx_v10_0_cp_gfx_enable(adev, false);
++	*uncertain = !removed || unload || check || halt ||
++		     RREG32_SOC15(GC, 0, mmCP_ME_CNTL) != 0x15000000 ||
++		     RREG32_SOC15(GC, 0, mmCP_MEC_CNTL);
++	dev_info(adev->dev, "4700S prime: kgq181 unmap=%d check=%d halt=%d uncertain=%u result=%d\n",
++		 unload, check, halt, *uncertain, r);
++	return *uncertain ? -EIO : r;
++}
++
+ static int gfx10_kcq93_trial(struct amdgpu_device *adev, bool *clean)
+ {
+ 	struct amdgpu_kiq *kiq = &adev->gfx.kiq[0];
+@@ -12528,6 +12698,20 @@
+ 		 value, cookie, i, r);
+ 	if (!r && prime_shader_trial)
+ 		r = gfx10_irq114(q, slot, addr, &d->shader);
++	if (!r && prime_kgq181) {
++		bool uncertain = false;
++
++		if (!prime_shader_trial || d->shader.owner != q || !d->shader.last_ib_vmid)
++			r = -EINVAL;
++		else
++			r = gfx10_kgq181_trial(adev, slot, addr, &uncertain);
++		dev_info(adev->dev, "4700S prime: kgq181 completed=%d uncertain=%u\n",
++			 r, uncertain);
++		if (uncertain)
++			goto defer;
++		if (!r)
++			r = gfx10_hqd121(q, "after-kgq", true, d->shader.last_ib_vmid);
++	}
+ 	if (!r && prime_compute_bind && prime_shader_trial && d->shader.owner == q &&
+ 	    d->shader.last_ib_vmid && !amdgpu_runtime_pm) {
+ 		mutex_lock(&compute122_lock);
