@@ -4,6 +4,8 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
+**Round 135 passed 2,794,880 checked additions across 276 dispatches.** The 20-WGP run was brief. The 64 repeat batches used two WGPs. [Results and experimental render-node status](docs/COMPUTE_REPEAT.md)
+
 **Round 134 verified all 40 CU selections individually across 20 WGP locations.** The fixed vector-add workload returned **1,740,800 correct sums across 160 dispatches**. Each pair reached the same raw WGP location and two complementary SIMD sets. [Results and offline verification](docs/WGP_COVERAGE.md#round-134-both-selections-per-wgp)
 
 - **BIOS Mod (Stage 1):** Official C03 + 7-byte patch exposes PCI **`1002:13fd`** and enables **256 MiB high UMA** (zero board-specific NVRAM bytes).
