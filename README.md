@@ -4,6 +4,10 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
+**Rounds 151–152 verified persistent buffers and an offscreen compute triangle.** All 12,288 pixel checks passed. The GPU calculated the edge planes and their minimum. Python resolved the colors. [Test details](docs/COMPUTE_REPEAT.md#rounds-151-and-152--persistent-buffers-and-a-compute-triangle)
+
+![Compute triangle](docs/triangle.png)
+
 **Rounds 148–150 verified FP32 matrix multiplication.** Two independent 16×16 matrix products now take one GPU dispatch. A tiled 32×32 product passed in six dispatches. [Driver patch, shader and tests](docs/COMPUTE_REPEAT.md#rounds-148150--fp32-matrix-multiplication)
 
 **Rounds 146–147 verified FP32 on hardware.** All 14,658 requested floating-point results matched the reference bit for bit. [Test results and limits](docs/COMPUTE_REPEAT.md#rounds-146-and-147--fp32-hardware-results)

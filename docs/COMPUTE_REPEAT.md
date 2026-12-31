@@ -124,4 +124,22 @@ The [incremental patch](../patches/round151-from-round149.patch) adds eight 512-
 
 The shader writes each result to the destination and a diagnostic buffer. The kernel compares both copies and checks guard words before making the destination readable. Intermediate results can stay in GPU-addressable memory across jobs without passing through Python. All clients share the diagnostic queue and VM. Slot ownership is enforced by the driver. This design does not establish hardware memory isolation.
 
-The module compiled and 9,408 valid instruction layouts matched LLVM templates with their expected slot offsets. The [test client](../tools/check_resident.py) passed a simulated ioctl test. Hardware verification remains pending, including GPU visibility between dispatches, cross-client access rejection, guard integrity and slot reuse after close.
+The module compiled and 9,408 valid instruction layouts matched LLVM templates with their expected slot offsets. The [test client](../tools/check_resident.py) passed a simulated ioctl test. Hardware results follow below.
+
+## Rounds 151 and 152 — persistent buffers and a compute triangle
+
+The persistent-buffer test completed seven hardware jobs. It exercised all six resident operations, used the result of a matrix product as input to later jobs and verified that results survived work on another file. A second client could not download the first client's slots. Closing a file freed its bank, and a new client could not read the previous contents. This checks file-level access controls within a shared diagnostic VM.
+
+![128 by 96 compute triangle](triangle.png)
+
+The [offscreen test](../tools/triangle.py) divides the 128×96 frame into 24 tiles. For each tile, three paired GPU matrix products evaluate the triangle's edge equations. Two GPU minimum operations combine those planes using persistent slots. Python tests the returned minimum against zero, interpolates the vertex colors using the GPU edge values and writes the PNG. A separate CPU cross-product calculation checks every edge and minimum.
+
+All 12,288 pixel checks matched, including 3,504 covered pixels. The 120 compute dispatches advanced the hardware fence from 23 to 263. There were no logged page faults, incomplete jobs or guard changes. The test uses the experimental cyan_compute 1.5 render node and Pillow. It does not exercise the graphics queue, display presentation, Vulkan or real-time performance.
+
+Run from the tools directory with the matching diagnostic render node and an output path.
+
+```sh
+python3 triangle.py /dev/dri/renderD130 triangle.png
+```
+
+The device number can vary. The client checks the driver name and version.
