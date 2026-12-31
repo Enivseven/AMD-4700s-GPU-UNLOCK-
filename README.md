@@ -4,6 +4,8 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
+**Round 165 verified the interactive game loop with synthetic keyboard input.** The first 96 frames ran at 10.67 FPS in headless mode. The game then returned to normal pacing. [Controls, timing and test limits](docs/COMPUTE_REPEAT.md#round-165--interactive-motion-and-automatic-fallback)
+
 **Round 164 completed eight waves at 10.87 FPS without cooling breaks.** The 96-frame headless run lasted 8.74 seconds. [Recording, timings and limits](docs/COMPUTE_REPEAT.md#round-164--uninterrupted-faster-replays)
 
 ![Continuous Lane Shift replay](docs/course-live.png)

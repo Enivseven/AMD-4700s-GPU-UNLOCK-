@@ -339,3 +339,19 @@ The controller checked kernel completion, temperature and fan speed after every 
 All 192 frames matched the saved course. The independent CPU reference also confirmed all 2,359,296 raw GPU pixels. No submission retries, logged GPU faults or changed guards were observed. The final completion sequence was 1451.
 
 The lab controller called the existing course renderer with external pacing and monitoring. The public command-line replay retains its normal full-course delay. The monitoring windows including setup and CPU validation peaked at 70.13°C and 72.75°C respectively. CPU Tctl does not measure VRM temperature. These short scripted runs do not establish extended play stability or interactive frame rate.
+
+## Round 165 — interactive motion and automatic fallback
+
+The [interactive client](../tools/lane_sprint.py) accepts steering during a move and queues it for the next step. A separate local supervisor enabled three rendered positions per step for the first 96 frames. The unprivileged game handles SDL input and rendering. The supervisor checks cooling, driver state and kernel completion before authorizing more work. The budget counts frames across restarts.
+
+A headless hardware test sent synthetic SDL key events to the game. It cleared eight waves at 10.67 FPS and matched all 96 saved frames. Restart, pause, resume, collision and quit were exercised after the win. The first four frames after the budget expired used the normal 340 ms game timer, with measured intervals of 344–347 ms. All 100 scene calls completed through fence 1651 with zero retries or guard changes. The independent reference checked 1,228,800 raw GPU pixels.
+
+The 4700S used two WGPs. CPU Tctl peaked at 63.25°C in per-frame checks and 69.25°C across setup and verification. The physical keyboard and desktop have been confirmed for the earlier game. This faster mode has only been checked with scripted input on SDL's headless display.
+
+The public client defaults to normal speed. The board-specific privileged supervisor is local to the test machine. Use the render node for cyan_compute 1.7 with SDL2 and Pillow.
+
+```sh
+python3 tools/lane_sprint.py /dev/dri/renderD130
+```
+
+Space starts the game. Move with A/D or the arrow keys, pause with P, restart with R and quit with Escape.
