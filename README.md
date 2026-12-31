@@ -4,6 +4,10 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
+**Round 155 verified GPU depth comparisons.** Two intersecting triangles and 24 tetrahedron views passed 61,056 visibility comparisons. The CPU still interpolates depth and assembles the final colors. [Results and limits](docs/COMPUTE_REPEAT.md#round-155--gpu-depth-comparisons)
+
+![Intersecting triangles](docs/depth155.png)
+
 **Round 154 verified a rotating tetrahedron.** The GPU transformed the vertices and drew all four faces. The CPU resolved visibility. [Test and limits](docs/COMPUTE_REPEAT.md#round-154--rotating-tetrahedron)
 
 ![Recorded offscreen tetrahedron](docs/solid154.png)

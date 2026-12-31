@@ -179,3 +179,21 @@ python3 solid.py /dev/dri/renderD130 solid.png
 ```
 
 This uses two WGPs and deliberate pauses between submissions. Playback at 100 ms per frame is for viewing. Native graphics, GPU depth testing and real-time presentation remain unverified.
+
+## Round 155 — GPU depth comparisons
+
+Two intersecting triangles share 2,162 pixels. One wins 1,097 pixels and the other wins 1,065. Reversing the inputs to the GPU comparisons produced the same [image](depth155.png) byte for byte. Drawing either entire triangle on top would give an incorrect result.
+
+The [demo](../tools/depth.py) also replayed all 24 tetrahedron poses from Round 154. The 56,732 comparisons for these poses and 4,324 for the intersecting triangles matched the software reference. All 24 tetrahedron frames matched the saved recording. The demo requires 249 compute jobs on two WGPs, including three matrix jobs, 100 triangle jobs and 146 unsigned maximum jobs. A process interruption during pose 7 required resuming in batches. Including the repeated work, all 257 submitted jobs completed through fence 769.
+
+### What runs where
+
+The GPU transforms tetrahedron vertices and rasterizes each face into a separate RGBA buffer. The CPU interpolates depth at covered pixels, packs a 29-bit depth and three tie-breaking bits into each unsigned word, and batches overlapping fragments. GPU maximum operations select the winning words. The CPU looks up their colors and assembles the image. An independent exact rational comparison checks the winner at every covered pixel.
+
+The fixed-point representation can collapse very close depths into a tie. The verification rejects any resulting disagreement with exact visibility. These measurements cover the tested scenes only. The driver still uses offscreen compute with CPU transfers between stages. Native depth hardware and real-time graphics remain untested.
+
+With the Round 153 driver running, use the appropriate render node from the repository root. The test requires Pillow and the original animated PNG.
+
+```sh
+python3 tools/depth.py /dev/dri/renderD130 docs/solid154.png crossing.png
+```
