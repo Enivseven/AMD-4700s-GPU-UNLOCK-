@@ -80,6 +80,17 @@ class Device:
         if not 1<=len(steps)<=16 or len(x)!=len(y) or len(x)>4096:
             raise ValueError('Expected 1..16 steps and equal lengths up to 4096')
         words=[FP_OPS.index(op)+8*('y','x','acc').index(src) for op,src in steps]
+        return self._float_dispatch(x,y,words)
+
+    def matrix_pair(self,a,b):
+        """Multiply two independent pairs of 16x16 matrices, packed row-major."""
+        if self.minor<4:
+            raise NotImplementedError('Matrix pairs require cyan_compute 1.4')
+        if len(a)!=512 or len(b)!=512:
+            raise ValueError('Each input must contain two 16x16 matrices')
+        return self._float_dispatch(a,b,None)
+
+    def _float_dispatch(self,x,y,words):
         def bits(values):
             raw=struct.unpack(f'<{len(values)}I',struct.pack(f'<{len(values)}f',*values))
             if any((v&0x7fffffff)>=0x7f800000 or 0<(v&0x7fffffff)<0x800000 for v in raw):
@@ -99,7 +110,7 @@ class Device:
                 command=0x43 if fp else 0x42
             else:
                 a=Math(version=1,count=512,op=op) if op else Add(version=1,count=512)
-                command=0x41 if op else 0x40
+                command=0x44 if fp else (0x41 if op else 0x40)
             n=min(512,len(x)-start)
             a.x[:n]=x[start:start+n]
             a.y[:n]=y[start:start+n]

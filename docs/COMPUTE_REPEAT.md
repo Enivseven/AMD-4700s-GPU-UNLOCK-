@@ -105,3 +105,15 @@ The experimental cyan_compute 1.3 render node completed 29 FP32 jobs and two int
 - The [vector test](../tools/check_fp_vectors.py) checked 4,001 products and 4,001 squared differences. The GPU ran eight dispatches per calculation. Python summed the returned elements on the CPU. Each final batch contained 417 requested elements and 95 padding elements.
 
 The tests cover selected finite inputs and round the reference to binary32 after each instruction. They do not establish full IEEE 754 compliance, support for subnormals or performance under sustained load. The driver uses one serialized diagnostic queue. Duplicate debugfs registration and an unsupported fullscreen power-profile request still appear during initialization.
+
+## Rounds 148–150 — FP32 matrix multiplication
+
+The experimental cyan_compute 1.4 driver computes two independent 16×16 FP32 matrix products in one GPU dispatch. Both inputs contain 512 row-major elements each. The first 256 elements form the first matrix and the next 256 form the second. The output follows the same layout.
+
+- The [staged test](../tools/check_matrix.py) used 31 dispatches with Python moving intermediate results between them. All 512 outputs matched.
+- The [matrix shader](../tools/matrix149.s) keeps each dot product in a GPU register for 16 iterations. It uses separate FP32 multiply and add instructions. The [pair test](../tools/check_matrix_pair.py) verified all 3,072 outputs from six dispatches, including identity matrices and reversed multiplication order.
+- The [32×32 test](../tools/check_tiled.py) used four matrix dispatches and two vector additions. Python packed tiles and assembled the final matrix. All 1,024 values matched a CPU reference using the same rounding and summation order.
+
+Hardware fences completed for all 43 dispatches across the two driver versions. No GPU page faults or guard changes appeared in the test windows. The drop from 31 submissions to one measures dispatch count only. No throughput speedup or sustained full-die stability was measured.
+
+The [driver patch](../patches/round149-from-round146.patch) applies to the experimental Round 146 source. The [Python client](../tools/cyan_compute.py) exposes the operation as Device.matrix_pair. The existing diagnostic queue and rate limit remain in place. The duplicate debugfs registration and unsupported fullscreen power-profile messages still appear at initialization.

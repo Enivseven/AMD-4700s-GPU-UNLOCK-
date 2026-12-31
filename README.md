@@ -4,6 +4,8 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
+**Rounds 148–150 verified FP32 matrix multiplication.** Two independent 16×16 matrix products now take one GPU dispatch. A tiled 32×32 product passed in six dispatches. [Driver patch, shader and tests](docs/COMPUTE_REPEAT.md#rounds-148150--fp32-matrix-multiplication)
+
 **Rounds 146–147 verified FP32 on hardware.** All 14,658 requested floating-point results matched the reference bit for bit. [Test results and limits](docs/COMPUTE_REPEAT.md#rounds-146-and-147--fp32-hardware-results)
 
 **Rounds 143–145 verified programmable integer arithmetic.** Python can submit up to 16 operations per GPU dispatch. All 36 test jobs completed without logged GPU faults. [Examples, results and patch](docs/COMPUTE_REPEAT.md#rounds-143145--programmable-integer-arithmetic)
@@ -41,7 +43,7 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 | C03 GPU voltage / clock scaling (DPM / SMU ramp) | ⬜ Not yet working (`Q3_0x37` rejected `0xfe`, `Q0_0x0C` returns `0`) |
 | Sustained heavy full-die load (1,024 groups across all 20 WGPs) | ⚠️ Disabled (earlier `target 41` hard-dropped the board) |
 | 3D GFX ring (games / OpenGL / Vulkan graphics) | ⬜ Not yet enabled |
-| Diagnostic DRM render node | ✅ Bounded integer and FP32 programs |
+| Diagnostic DRM render node | ✅ Bounded integer and FP32 programs, paired 16×16 matrix products |
 | ROCm / OpenCL / Mesa / PRIME | ⬜ Unverified |
 
 > **Display note:** The 4700S has no onboard video outputs. You need a discrete PCIe GPU for display. Once standard graphics submission and the 3D GFX ring are working, Linux **PRIME render offload** (`DRI_PRIME=1`) can render on the 4700S GPU and display through the discrete PCIe card.

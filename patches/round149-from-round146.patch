@@ -1,0 +1,155 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -10257,7 +10257,11 @@
+ 	memcpy(dst + pos, base + 14, 4 * sizeof(u32));
+ }
+ 
++#define DRM_CYAN_MATRIX 4
++#define DRM_IOCTL_CYAN_MATRIX DRM_IOWR(DRM_COMMAND_BASE + DRM_CYAN_MATRIX, struct cyan_add136)
++
+ struct gfx10_shader94 {
++	bool matrix149;
+ 	const struct cyan_program143 *program143;
+ 	bool fp146;
+ 	u32 op140;
+@@ -10427,6 +10431,20 @@
+ 		{ 0x4c080b04 }, { 0xd5690004, 0x00020b04 }, { 0x3a080b04 },
+ 		{ 0x36080b04 }, { 0x38080b04 }, { 0x26080b04 }, { 0x28080b04 },
+ 	};
++	/* Two 16x16 matrix products. One output per lane, 16 iterations.
++	 * Inputs are interleaved pairs in the same 4096-byte window as FP32.
++	 */
++	static const u32 matrix149[] = {
++		0xb903f817, 0x87028f02, 0x8f028502, 0x4a020002,
++		0x360202ff, 0x000001ff, 0x34040283, 0x360604ff,
++		0x00000f80, 0x360c04ff, 0x00000878, 0x4a0606ff,
++		0x00041000, 0x4a0c0cff, 0x00041004, 0x7e080280,
++		0xbe820390, 0xdc308000, 0x05000003, 0xdc308000,
++		0x07000006, 0xbf8c3f70, 0x100a0f05, 0x06080b04,
++		0x4a060688, 0x4a0c0cff, 0x00000080, 0x80828102,
++		0xbf078002, 0xbf85fff3, 0x7e0a0203, 0xdc748000,
++		0x00000402, 0xbf810000,
++	};
+ 	static const u32 alu126[] = {
+ 		0xb903f817, 0x4a020002, 0x34040283, 0x4a0604ff,
+ 		0x41000, 0x4a080702, 0x7e0a0203, 0xbf810000,
+@@ -10508,11 +10526,15 @@
+ 			memcpy(prog + 13, math140[t], words * sizeof(u32));
+ 			memcpy(prog + 13 + words, code + 14, sizeof(code) - 14 * sizeof(u32));
+ 		}
+-		if (s->program143) {
++		if (s->program143 || s->matrix149) {
+ 			if (!s->request136 || !q->funcs || !q->funcs->emit_mem_sync)
+ 				return -EINVAL;
+ 			BUILD_BUG_ON(ARRAY_SIZE(code) != 18);
+-			cyan_emit143(mem + 13 * 64, code, s->program143, s->fp146);
++			BUILD_BUG_ON(sizeof(matrix149) > 256);
++			if (s->matrix149)
++				memcpy(mem + 13 * 64, matrix149, sizeof(matrix149));
++			else
++				cyan_emit143(mem + 13 * 64, code, s->program143, s->fp146);
+ 			entry = GFX119_VA + 13 * 256;
+ 			ib.flags |= AMDGPU_IB_FLAG_EMIT_MEM_SYNC;
+ 		} else if (s->op140) {
+@@ -11316,7 +11338,7 @@
+ static unsigned long next136;
+ 
+ static int cyan_run140(struct drm_device *dev, void *data, u32 op,
+-		       const struct cyan_program143 *program, bool fp32)
++		       const struct cyan_program143 *program, bool fp32, bool matrix)
+ {
+ 	struct cyan_add136 *a = data;
+ 	struct gfx10_deferred96 *d;
+@@ -11344,6 +11366,7 @@
+ 		r = amdgpu_irq_get(adev, q->fence_drv.irq_src, q->fence_drv.irq_type);
+ 	if (!r) {
+ 		d->shader.target = 0;
++		d->shader.matrix149 = matrix;
+ 		d->shader.fp146 = fp32;
+ 		d->shader.program143 = program;
+ 		d->shader.op140 = op;
+@@ -11352,6 +11375,7 @@
+ 		r = gfx10_sched119(q, &d->shader, d->slot, adev->wb.gpu_addr + 4ULL * d->slot);
+ 		q->sched.ready = false;
+ 		d->shader.request136 = NULL;
++		d->shader.matrix149 = false;
+ 		d->shader.fp146 = false;
+ 		d->shader.program143 = NULL;
+ 		d->shader.op140 = 0;
+@@ -11361,8 +11385,8 @@
+ 	}
+ 	next136 = jiffies + msecs_to_jiffies(250);
+ 	compute122_failed = !!r;
+-	dev_info(adev->dev, "4700S prime: render136 seq=%u rc=%d op=%u steps=%u fp32=%u\n",
+-		 q->fence_drv.sync_seq, r, op, program ? program->length : 0, fp32);
++	dev_info(adev->dev, "4700S prime: render136 seq=%u rc=%d op=%u steps=%u fp32=%u matrix=%u\n",
++		 q->fence_drv.sync_seq, r, op, program ? program->length : 0, fp32, matrix);
+ out:
+ 	mutex_unlock(&compute122_lock);
+ 	drm_dev_exit(idx);
+@@ -11371,14 +11395,14 @@
+ 
+ static int cyan_add136_ioctl(struct drm_device *dev, void *data, struct drm_file *file)
+ {
+-	return cyan_run140(dev, data, 0, NULL, false);
++	return cyan_run140(dev, data, 0, NULL, false, false);
+ }
+ 
+ static int cyan_math140_ioctl(struct drm_device *dev, void *data, struct drm_file *file)
+ {
+ 	struct cyan_math140 *a = data;
+ 
+-	return cyan_run140(dev, &a->vectors, a->op, NULL, false);
++	return cyan_run140(dev, &a->vectors, a->op, NULL, false, false);
+ }
+ 
+ static int cyan_validate146(const struct cyan_program143 *a, bool fp32)
+@@ -11399,7 +11423,7 @@
+ 
+ 	if (cyan_validate146(a, false))
+ 		return -EINVAL;
+-	return cyan_run140(dev, &a->vectors, 0, a, false);
++	return cyan_run140(dev, &a->vectors, 0, a, false, false);
+ }
+ 
+ static int cyan_fp146_ioctl(struct drm_device *dev, void *data, struct drm_file *file)
+@@ -11408,7 +11432,12 @@
+ 
+ 	if (cyan_validate146(a, true))
+ 		return -EINVAL;
+-	return cyan_run140(dev, &a->vectors, 0, a, true);
++	return cyan_run140(dev, &a->vectors, 0, a, true, false);
++}
++
++static int cyan_matrix149_ioctl(struct drm_device *dev, void *data, struct drm_file *file)
++{
++	return cyan_run140(dev, data, 0, NULL, true, true);
+ }
+ 
+ static int cyan_open136(struct drm_device *dev, struct drm_file *file)
+@@ -11420,7 +11449,7 @@
+ {
+ 	if (cmd != DRM_IOCTL_VERSION && cmd != DRM_IOCTL_CYAN_ADD &&
+ 	    cmd != DRM_IOCTL_CYAN_MATH && cmd != DRM_IOCTL_CYAN_PROGRAM &&
+-	    cmd != DRM_IOCTL_CYAN_FP32)
++	    cmd != DRM_IOCTL_CYAN_FP32 && cmd != DRM_IOCTL_CYAN_MATRIX)
+ 		return -ENOTTY;
+ 	return drm_ioctl(file, cmd, arg);
+ }
+@@ -11430,6 +11459,7 @@
+ 	DRM_IOCTL_DEF_DRV(CYAN_MATH, cyan_math140_ioctl, DRM_RENDER_ALLOW),
+ 	DRM_IOCTL_DEF_DRV(CYAN_PROGRAM, cyan_program143_ioctl, DRM_RENDER_ALLOW),
+ 	DRM_IOCTL_DEF_DRV(CYAN_FP32, cyan_fp146_ioctl, DRM_RENDER_ALLOW),
++	DRM_IOCTL_DEF_DRV(CYAN_MATRIX, cyan_matrix149_ioctl, DRM_RENDER_ALLOW),
+ };
+ static const struct file_operations cyan_fops136 = {
+ 	.fop_flags = FOP_UNSIGNED_OFFSET,
+@@ -11445,7 +11475,7 @@
+ 	.ioctls = cyan_cmds136,
+ 	.num_ioctls = ARRAY_SIZE(cyan_cmds136),
+ 	.name = "cyan_compute",
+-	.minor = 3,
++	.minor = 4,
+ 	.desc = "4700S diagnostic compute",
+ 	.major = 1,
+ };
