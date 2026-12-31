@@ -66,11 +66,30 @@ def audit(text, target):
     return output
 
 
+def selection_mask(text, target):
+    """Call after audit has independently checked the full raw location."""
+    pos = (target - 1) // 2
+    engine, local = divmod(pos, 10)
+    sa, wgp = divmod(CODES[local], 16)
+    slot = engine * 2 + sa
+    shift = (wgp & 7) * 4  # packed SIMD summary aliases WGP IDs 8 and 9
+    union = 0
+    fields = re.findall(r'shader119 trial=\d+ valid=\S+ .*? masks=(\S+)', text)
+    check(len(fields) == 4, 'SIMD summary count')
+    for field in fields:
+        masks = [int(x, 0) for x in field.split('/')]
+        check(len(masks) == 4 and all(v == 0 for i, v in enumerate(masks) if i != slot),
+              'unexpected shader array')
+        check(masks[slot] > 0 and not masks[slot] & ~(15 << shift), 'unexpected WGP slot')
+        union |= masks[slot] >> shift
+    return union
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path)
     parser.add_argument('--prefix', default='round133')
-    parser.add_argument('--mode', choices=('even', 'odd', 'ramp', 'all'), default='all')
+    parser.add_argument('--mode', choices=('even', 'odd', 'ramp', 'all', 'pairs'), default='all')
     args = parser.parse_args()
     targets = []
     if args.mode in ('even', 'all'):
@@ -79,11 +98,27 @@ def main():
         targets.extend(range(2, 41, 2))
     if args.mode in ('ramp', 'all'):
         targets.extend(range(304, 321, 4))
+    if args.mode == 'pairs':
+        targets.extend(range(1, 41))
     total = 0
+    previous = None
     for target in targets:
         try:
             path = args.directory / f'{args.prefix}-target-{target}.log'
-            counts = audit(path.read_text(), target)
+            text = path.read_text()
+            counts = audit(text, target)
+            if args.mode == 'pairs':
+                begin, = re.findall(r'bound122 begin target=\d+ seq=(\d+)', text)
+                end, = re.findall(r'bound122 end target=\d+ seq=(\d+)', text)
+                check(previous is None or previous == begin, 'nonconsecutive batches')
+                previous = end
+                simds = selection_mask(text, target)
+                if target % 2:
+                    first = simds
+                else:
+                    check(first.bit_count() == simds.bit_count() == 2 and first | simds == 15,
+                          'overlapping or incomplete SIMD coverage')
+                    print('WGP position', target // 2 - 1, hex(first), hex(simds))
         except (OSError, KeyError, ValueError):
             raise SystemExit(f'Check failed for target {target}') from None
         total += 1920 if target >= 304 else 43520

@@ -4,7 +4,7 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
-**All 20 WGP locations (the full 40-CU RDNA1 die topology across SE0 and SE1) have been woken up and verified doing compute math** on Linux kernel `6.19.10-300.fc44.x86_64` *(Round 133 tested single-bit-per-WGP selection; certifying both CU halves simultaneously remains a follow-up check)*:
+**Round 134 verified all 40 CU selections individually across 20 WGP locations.** The fixed vector-add workload returned **1,740,800 correct sums across 160 dispatches**. Each pair reached the same raw WGP location and two complementary SIMD sets. [Results and offline verification](docs/WGP_COVERAGE.md#round-134-both-selections-per-wgp)
 
 - **BIOS Mod (Stage 1):** Official C03 + 7-byte patch exposes PCI **`1002:13fd`** and enables **256 MiB high UMA** (zero board-specific NVRAM bytes).
 - **SMU Wake & Fabric Credits (Stage 2):** Runtime C03 SMU wake clears both fabric link-busy bits (`EA_LINK_BUSY=0`, `GUS_LINK_BUSY=0`) and sets fabric credits without flashing PSP/SMU firmware.
@@ -24,7 +24,8 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 | RLC WGP wake unlock (from 1 WGP/SE to all 20 WGP locations) | ✅ Working |
 | Full vector-add across all 20 WGP locations (880,000 sums) | ✅ Working |
 | Simultaneous 20-WGP ramp (up to 32 workgroups) | ✅ Working |
-| Both CU halves per WGP certified (all 40 CUs) | ⬜ Not yet verified |
+| Both selection bits per WGP tested separately | ✅ 40/40 passed |
+| All 40 CU selections under simultaneous sustained load | Untested |
 | C03 GPU voltage / clock scaling (DPM / SMU ramp) | ⬜ Not yet working (`Q3_0x37` rejected `0xfe`, `Q0_0x0C` returns `0`) |
 | Sustained heavy full-die load (1,024 groups across all 20 WGPs) | ⚠️ Disabled (earlier `target 41` hard-dropped the board) |
 | 3D GFX ring (games / OpenGL / Vulkan graphics) | ⬜ Not yet enabled |
@@ -45,7 +46,7 @@ If you want to reproduce what we achieved—or continue from where we stopped—
 3. **Stage 2 — Runtime SMU Wake (`smu-wake/`):** Open the volatile C03 gate, run the handshake, clear fabric busy bits, and install donor firmware tables.
 4. **Stage 3 — Patched `amdgpu` & First Compute Shaders (`driver/`):** Build/load the diagnostic compute-only `amdgpu` driver and verify WGP0 execution.
 5. **Stage 4 — RLC WGP Wake & All 20 WGP Locations (`driver/rlc-wgp-wake/`, `driver/astra-rounds/`):** Apply `mode 913` / `target 902`, use contiguous 20-bit per-engine selection masks, and run the safe parallel ramp (`304 -> 308 -> 312 -> 316 -> 320`).
-6. **Stage 5 — Next Steps:** Isolate individual RLC wake bits (`910/911/912` vs `913`), certify both CU halves (all 40 CUs), solve GPU voltage/clock ramp, bring up the 3D GFX ring, and expose `/dev/dri/renderD*` + PRIME offload.
+6. **Stage 5 — Next Steps:** Isolate individual RLC wake bits (`910/911/912` vs `913`), check concurrent CU use under bounded loads, solve GPU voltage/clock ramp, bring up the 3D GFX ring, and expose `/dev/dri/renderD*` + PRIME offload.
 
 ---
 
