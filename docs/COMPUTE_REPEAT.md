@@ -486,3 +486,24 @@ The [training code](../tools/steering.py) fits a small network on the CPU using 
 At the start of each wave the GPU evaluated the five possible lane positions for the current obstacle pattern. The CPU chose the largest score for the player's current lane, updated game state, added the HUD and saved the [animation](prime175.png). GPU inference and texture rendering shared a single render connection. All 16 matrix submissions, eight ReLU submissions and 32 textured frames matched independent CPU arithmetic and pixel checks. All 56 kernel completions were verified through fence 421. The observer received 260 consecutive heartbeats. The animation uses illustrative timings.
 
 The selector is implemented in this client. Mesa RADV rejected the cyan_compute DRM node during Vulkan enumeration. The normal AMDGPU GEM, context and command submission interfaces are still missing from that node. Standard Vulkan games and general AI runtimes remain unsupported by this path.
+
+## Round 176 — native AMDGPU memory and PRIME sharing
+
+The [kernel patch](../patches/round176-from-round172.patch) adds an experimental headless mode for device 13fd. It registers the AMDGPU DRM device with its original per-file VM, TTM memory manager, GEM and PRIME implementations. The compute scheduler remains available for VM entity lifetime while the CPU updates page tables. This mode exposes a subset of AMDGPU queries and memory operations. Native command submission remains disabled.
+
+The hardware run used the Round 172 configuration with `prime_native176=1`, `prime_render136=0`, `prime_no_profile172=1` and CPU page-table updates. This replaces the private cyan_compute node for that binding. The Round 175 demo still needs the private node. The two modes have separate capabilities.
+
+* The kernel vector test passed 43,520 sums before registration. AMDGPU 3.64 reported device 13fd and 4 KiB VA alignment.
+* The [memory test](../tools/native_memory.c) allocated a GTT page, mapped it on the CPU, mapped and unmapped a GPU virtual address and verified bidirectional writes across two independent render connections.
+* The [cross-driver test](../tools/prime_import.c) exported a DMA-BUF, imported it on Nouveau, exported it back, and verified all 1,024 words with synchronized CPU access. This establishes buffer sharing. GPU writes and display scanout remain untested.
+* With the Radeon ICD selected and `DRI_PRIME=1`, Vulkan enumeration advanced from an incompatible driver error to `AMDGPU_INFO_ACCEL_WORKING = 0`. The latter accurately reflects the absence of native submission. General Vulkan and AI clients still cannot run through this node.
+
+Build the probes with the Linux DRM UAPI headers installed. Set the two variables to the corresponding render paths for the current boot.
+
+```sh
+cc -Wall -Wextra -O2 tools/native_memory.c -o native_memory
+cc -Wall -Wextra -O2 tools/prime_import.c -o prime_import
+./native_memory "$CYAN_RENDER" info
+./native_memory "$CYAN_RENDER" memory
+./prime_import "$CYAN_RENDER" "$NOUVEAU_RENDER"
+```

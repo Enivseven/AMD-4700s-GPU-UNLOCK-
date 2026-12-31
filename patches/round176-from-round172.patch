@@ -1,0 +1,196 @@
+--- a/drivers/gpu/drm/amd/amdgpu/compute122.h
++++ b/drivers/gpu/drm/amd/amdgpu/compute122.h
+@@ -3,5 +3,6 @@
+ #define AMDGPU_COMPUTE122_H
+ bool compute122_active(struct amdgpu_device *adev);
+ int compute122_register(struct amdgpu_device *adev);
++int compute122_native_prepare(struct amdgpu_device *adev);
+ void compute122_stop(struct amdgpu_device *adev);
+ #endif
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -12288,6 +12288,33 @@
+ 	return r;
+ }
+ 
++/* CPU page tables only. The VM entities need a scheduler for their
++ * lifetime, as in gfx10_vm119_map. No SDMA packets go to this queue.
++ */
++int compute122_native_prepare(struct amdgpu_device *adev)
++{
++	struct amdgpu_vm_manager *m = &adev->vm_manager;
++	struct gfx10_deferred96 *d;
++	int r = -EINVAL;
++
++	mutex_lock(&compute122_lock);
++	d = compute122_ctx;
++	if (!d || d->adev != adev || !d->shader.owner || compute122_failed ||
++	    prime_render136 || !prime_no_profile172 || !adev->seq64.sbo ||
++	    m->vm_pte_num_scheds || m->vm_pte_scheds[0] ||
++	    !(m->vm_update_mode & AMDGPU_VM_USE_CPU_FOR_GFX) ||
++	    !amdgpu_gmc_vram_full_visible(&adev->gmc) ||
++	    d->shader.owner->sched.ops != &amdgpu_sched_ops)
++		goto out;
++
++	m->vm_pte_scheds[0] = &d->shader.owner->sched;
++	m->vm_pte_num_scheds = 1;
++	r = 0;
++out:
++	mutex_unlock(&compute122_lock);
++	return r;
++}
++
+ void compute122_stop(struct amdgpu_device *adev)
+ {
+ 	struct gfx10_deferred96 *d;
+@@ -12309,6 +12336,11 @@
+ 	WRITE_ONCE(compute122_dev, NULL);
+ 	compute122_ctx = NULL;
+ 	q = d->shader.owner;
++	if (adev->vm_manager.vm_pte_num_scheds == 1 &&
++	    adev->vm_manager.vm_pte_scheds[0] == &q->sched) {
++		adev->vm_manager.vm_pte_num_scheds = 0;
++		adev->vm_manager.vm_pte_scheds[0] = NULL;
++	}
+ 	r = gfx10_kcq93_map(q, false, &issued);
+ 	check = gfx10_kcq93_state(q, "unmapped", false);
+ 	stop = gfx10_kiq89_stop(&adev->gfx.kiq[0].ring);
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
+@@ -2225,6 +2225,10 @@
+ };
+ 
+ static const struct drm_driver amdgpu_kms_driver;
++static const struct drm_driver amdgpu_native176_driver;
++static bool prime_native176;
++module_param_named(prime_native176, prime_native176, bool, 0444);
++MODULE_PARM_DESC(prime_native176, "13fd headless AMDGPU VM/GEM test, no command submission");
+ 
+ static void amdgpu_get_secondary_funcs(struct amdgpu_device *adev)
+ {
+@@ -2432,7 +2436,12 @@
+ 	if (!amdgpu_support_enabled(&pdev->dev, flags & AMD_ASIC_MASK))
+ 		return -ENODEV;
+ 
+-	adev = devm_drm_dev_alloc(&pdev->dev, &amdgpu_kms_driver, typeof(*adev), ddev);
++	if (prime_native176 && pdev->device == 0x13fd)
++		adev = devm_drm_dev_alloc(&pdev->dev, &amdgpu_native176_driver,
++					  typeof(*adev), ddev);
++	else
++		adev = devm_drm_dev_alloc(&pdev->dev, &amdgpu_kms_driver,
++					  typeof(*adev), ddev);
+ 	if (IS_ERR(adev))
+ 		return PTR_ERR(adev);
+ 
+@@ -2457,6 +2466,13 @@
+ 
+ 	if (compute122_active(adev)) {
+ 		ret = compute122_register(adev);
++		if (!ret && ddev->driver == &amdgpu_native176_driver) {
++			ret = compute122_native_prepare(adev);
++			if (!ret)
++				ret = drm_dev_register(ddev, flags);
++			dev_info(adev->dev, "4700S prime: native176 register=%d accel=%u\n",
++				 ret, adev->accel_working);
++		}
+ 		if (!ret) {
+ 			dev_info(adev->dev, "4700S prime: bound122 compute-only ready\n");
+ 			return 0;
+@@ -2466,6 +2482,11 @@
+ 		goto err_pci;
+ 	}
+ 
++	if (ddev->driver == &amdgpu_native176_driver) {
++		ret = -ENODEV;
++		amdgpu_driver_unload_kms(ddev);
++		goto err_pci;
++	}
+ retry_init:
+ 	ret = drm_dev_register(ddev, flags);
+ 	if (ret == -EAGAIN && ++retry <= 3) {
+@@ -2563,6 +2584,8 @@
+ 	struct amdgpu_device *adev = drm_to_adev(dev);
+ 
+ 	if (compute122_active(adev)) {
++		if (dev->driver == &amdgpu_native176_driver && dev->registered)
++			drm_dev_unplug(dev);
+ 		compute122_stop(adev);
+ 		amdgpu_driver_unload_kms(dev);
+ 		pci_disable_device(pdev);
+@@ -2598,6 +2621,8 @@
+ 	struct amdgpu_device *adev = drm_to_adev(dev);
+ 
+ 	if (compute122_active(adev)) {
++		if (dev->driver == &amdgpu_native176_driver && dev->registered)
++			drm_dev_unplug(dev);
+ 		compute122_stop(adev);
+ 		pci_clear_master(pdev);
+ 		return;
+@@ -3114,6 +3139,67 @@
+ 	DRM_IOCTL_DEF_DRV(AMDGPU_GEM_LIST_HANDLES, amdgpu_gem_list_handles_ioctl, DRM_AUTH|DRM_RENDER_ALLOW),
+ };
+ 
++/* Headless AMDGPU bring-up. Keep the normal per-file VM, TTM and
++ * PRIME implementations. No submission or register access until the
++ * compute scheduler and graphics queues pass their separate tests.
++ */
++static int native176_info(struct drm_device *dev, void *data, struct drm_file *file)
++{
++	const struct drm_amdgpu_info *info = data;
++
++	switch (info->query) {
++	case AMDGPU_INFO_ACCEL_WORKING:
++	case AMDGPU_INFO_DEV_INFO:
++	case AMDGPU_INFO_MEMORY:
++	case AMDGPU_INFO_VRAM_GTT:
++	case AMDGPU_INFO_HW_IP_INFO:
++	case AMDGPU_INFO_HW_IP_COUNT:
++	case AMDGPU_INFO_FW_VERSION:
++	case AMDGPU_INFO_GDS_CONFIG:
++		return amdgpu_info_ioctl(dev, data, file);
++	default:
++		return -EOPNOTSUPP;
++	}
++}
++
++static int native176_open(struct drm_device *dev, struct drm_file *file)
++{
++	struct amdgpu_device *adev = drm_to_adev(dev);
++	int r;
++
++	if (!drm_is_render_client(file) || !compute122_active(adev))
++		return -ENODEV;
++	r = amdgpu_driver_open_kms(dev, file);
++	dev_info_ratelimited(adev->dev, "4700S prime: native176 open=%d\n", r);
++	return r;
++}
++
++static const struct drm_ioctl_desc native176_ioctls[] = {
++	DRM_IOCTL_DEF_DRV(AMDGPU_INFO, native176_info, DRM_AUTH | DRM_RENDER_ALLOW),
++	DRM_IOCTL_DEF_DRV(AMDGPU_GEM_CREATE, amdgpu_gem_create_ioctl, DRM_AUTH | DRM_RENDER_ALLOW),
++	DRM_IOCTL_DEF_DRV(AMDGPU_GEM_MMAP, amdgpu_gem_mmap_ioctl, DRM_AUTH | DRM_RENDER_ALLOW),
++	DRM_IOCTL_DEF_DRV(AMDGPU_GEM_WAIT_IDLE, amdgpu_gem_wait_idle_ioctl, DRM_AUTH | DRM_RENDER_ALLOW),
++	DRM_IOCTL_DEF_DRV(AMDGPU_GEM_VA, amdgpu_gem_va_ioctl, DRM_AUTH | DRM_RENDER_ALLOW),
++	DRM_IOCTL_DEF_DRV(AMDGPU_GEM_OP, amdgpu_gem_op_ioctl, DRM_AUTH | DRM_RENDER_ALLOW),
++};
++
++static const struct drm_driver amdgpu_native176_driver = {
++	.driver_features = DRIVER_GEM | DRIVER_RENDER | DRIVER_SYNCOBJ |
++			   DRIVER_SYNCOBJ_TIMELINE,
++	.open = native176_open,
++	.postclose = amdgpu_driver_postclose_kms,
++	.ioctls = native176_ioctls,
++	.num_ioctls = ARRAY_SIZE(native176_ioctls),
++	.fops = &amdgpu_driver_kms_fops,
++	.release = &amdgpu_driver_release_kms,
++	.gem_prime_import = amdgpu_gem_prime_import,
++	.name = DRIVER_NAME,
++	.desc = DRIVER_DESC,
++	.major = KMS_DRIVER_MAJOR,
++	.minor = KMS_DRIVER_MINOR,
++	.patchlevel = KMS_DRIVER_PATCHLEVEL,
++};
++
+ static const struct drm_driver amdgpu_kms_driver = {
+ 	.driver_features =
+ 	    DRIVER_ATOMIC |
