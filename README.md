@@ -4,6 +4,10 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
+**Round 175 ran a trained steering model and textured Lane Shift on the 4700S.** The custom client selected the GPU with `DRI_PRIME=1` and cleared all eight waves. Standard Mesa Vulkan support remains open. [Run the demo and see the limits](docs/COMPUTE_REPEAT.md#round-175--neural-steering-and-device-selection)
+
+![Lane Shift controlled by the 4700S steering network](docs/prime175.png)
+
 **Round 174 verified all 108 textured frames through three client exits.** The observer received 400 consecutive heartbeats. This run used normal pacing throughout. [Replay results and comparison](docs/COMPUTE_REPEAT.md#round-174--three-normal-paced-replays)
 
 **Rounds 172–173 verified 42 textured frames and four clean test-client closes** with workload profile requests disabled for the diagnostic driver. The remote observer received all 580 heartbeat samples across two runs. The earlier freeze remains unexplained. [Patch and results](docs/COMPUTE_REPEAT.md#rounds-172173--client-close-and-idle-checks)

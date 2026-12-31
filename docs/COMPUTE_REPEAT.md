@@ -470,3 +470,19 @@ The [replay harness](../tools/replay_idle.py) ran the same headless Lane Shift c
 All 108 kernel completions were recovered in both the incremental and full logs. The three close records showed zero pending profile work, submissions and outstanding fences. No retries or guard changes occurred. The separate observer recorded 400 consecutive heartbeats over 100 seconds with a largest gap of 251 ms. Sampled CPU Tctl peaked at 68.6°C and the monitored fan stayed at or above 1,748 RPM.
 
 This test matched the earlier interrupted run's frame count. It kept the 250 ms kernel cooldown, used longer idle checks and disabled workload profile requests. These differences prevent attributing the earlier freeze to any one change. Physical display presentation and sustained faster operation remain unverified.
+
+## Round 175 — neural steering and device selection
+
+The [demo](../tools/prime_lane.py) runs on the experimental cyan_compute 1.8 interface. On a prepared system with only one non-boot GPU, run from the repository root with Python and Pillow installed.
+
+```sh
+DRI_PRIME=1 python3 tools/prime_lane.py game.png
+```
+
+The [selector](../tools/prime_device.py) also accepts the project alias `prime=1` or an explicit PCI selector such as `DRI_PRIME=pci-0000_01_00_0`. It checks the PCI identity and DRM version and refuses ambiguous selections. Both numeric selectors opened the same 4700S on the test machine. The full hardware run used `DRI_PRIME=1`.
+
+The [training code](../tools/steering.py) fits a small network on the CPU using all 50 possible combinations of player lane and three blocked lanes. The [weights](../tools/steering.json) use multiples of 1/256. The network has ten inputs, fifteen hidden ReLU units and three output scores for left, stay and right. Its offline test measures agreement with the training policy across this finite state space. It does not measure generalization.
+
+At the start of each wave the GPU evaluated the five possible lane positions for the current obstacle pattern. The CPU chose the largest score for the player's current lane, updated game state, added the HUD and saved the [animation](prime175.png). GPU inference and texture rendering shared a single render connection. All 16 matrix submissions, eight ReLU submissions and 32 textured frames matched independent CPU arithmetic and pixel checks. All 56 kernel completions were verified through fence 421. The observer received 260 consecutive heartbeats. The animation uses illustrative timings.
+
+The selector is implemented in this client. Mesa RADV rejected the cyan_compute DRM node during Vulkan enumeration. The normal AMDGPU GEM, context and command submission interfaces are still missing from that node. Standard Vulkan games and general AI runtimes remain unsupported by this path.
