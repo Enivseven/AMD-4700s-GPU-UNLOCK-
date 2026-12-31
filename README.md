@@ -4,9 +4,11 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
-**Round 161 verified smoother Lane Shift motion in a short headless SDL replay.** The fastest trial reached 10.86 frames per second with four rendered positions per game step. [Timing and test limits](docs/COMPUTE_REPEAT.md#round-161--lane-shift-motion-through-sdl)
+**Round 162 verified all eight Lane Shift waves at two speeds.** The faster headless replay reached 10.86–10.87 FPS in four short sections separated by cooling pauses. [Frame checks and limits](docs/COMPUTE_REPEAT.md#round-162--eight-wave-lane-shift-replay)
 
-![Lane Shift motion trial](docs/lane-motion.png)
+![Eight-wave replay with pauses removed](docs/course.png)
+
+**Round 161 verified smoother Lane Shift motion in a short headless SDL replay.** The fastest trial reached 10.86 frames per second with four rendered positions per game step. [Timing and test limits](docs/COMPUTE_REPEAT.md#round-161--lane-shift-motion-through-sdl)
 
 **Round 160 confirmed desktop gameplay and measured scene timing.** Lane Shift worked on the desktop. A separate 24-frame offscreen test reached 10.89 verified frames per second. The driver returned to its normal delay. [Measurements and limitations](docs/COMPUTE_REPEAT.md#round-160--desktop-gameplay-and-scene-timing)
 

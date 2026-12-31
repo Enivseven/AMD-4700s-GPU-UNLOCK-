@@ -295,3 +295,18 @@ Run the [replay client](../tools/lane_motion.py) at the default interval from th
 ```sh
 SDL_VIDEODRIVER=dummy python3 tools/lane_motion.py /dev/dri/renderD130 motion.png
 ```
+
+## Round 162 — eight-wave Lane Shift replay
+
+The [recording](course.png) combines four 24-frame sections of a scripted eight-wave win. Each game step uses three freshly drawn positions. The 4700S rendered the same course twice on two WGPs, with cooling pauses between sections. All 96 corresponding frames matched byte for byte.
+
+| Driver cooldown | Frames per second in sections 1–4 | Highest sampled CPU Tctl across the monitoring window |
+| --- | --- | ---: |
+| 125 ms | 7.46, 7.45, 7.40, 7.46 | 79.75°C |
+| 83 ms | 10.87, 10.86, 10.86, 10.87 | 74.13°C |
+
+All 192 GPU submissions completed through fence 681 without retries, logged GPU faults or guard changes. The CPU reference verified 2,359,296 GPU pixel samples. SDL2 software rendering used a headless 384×288 buffer. Each scaled buffer passed readback verification. The driver restored 250 ms after every section.
+
+The monitoring windows include software verification and cooldown. CPU reference checks were spaced out after the timed sections in the 83 ms run. These temperatures do not measure VRM heat or establish that a faster setting runs cooler. Each faster section lasted about 2.12 seconds between first and last presents. Continuous operation and faster interactive play remain unverified.
+
+The [course client](../tools/lane_course.py) accepts a segment index from 0 to 3. It cannot change the driver cooldown. The [recording tool](../tools/join_course.py) joins the four PNGs in order, omits cooling pauses and plays them at 92 ms per frame with a 1.1 second hold on the win screen. The original interactive game's pacing is unchanged.
