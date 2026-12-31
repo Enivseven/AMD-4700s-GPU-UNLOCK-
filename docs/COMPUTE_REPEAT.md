@@ -356,10 +356,12 @@ python3 tools/lane_sprint.py /dev/dri/renderD130
 
 Space starts the game. Move with A/D or the arrow keys, pause with P, restart with R and quit with Escape.
 
-## Round 166 — texture sampling staged for hardware
+## Round 166 — texture sampling on the 4700S
 
-**Offline validation only.** The [driver patch](../patches/round166-from-round160.patch) built successfully against the Round 160 tree. A CPU model of the assembled instructions and driver setup matched an independent renderer on 26 frames. The Python client also passed all 26 requests through a simulated ioctl. No texture result has been confirmed on the 4700S yet.
+**Hardware pass.** All 26 texture frames at 128×96 matched the CPU reference pixel for pixel. Both fixed views covered all 1,024 texels with different uploaded images. The 24 animated frames also matched after decoding the saved PNG.
+
+The [driver patch](../patches/round166-from-round160.patch) built successfully against the Round 160 tree. A CPU model of the assembled instructions and driver setup matched an independent renderer on 26 frames. The Python client also passed all 26 requests through a simulated ioctl.
 
 The [compute shader](../tools/texture166.s) uses the two leading barycentric weights to select a texel from a shared 32×32 RGBA image. The second triangle of each pair reverses both axes to cover the opposite half of a panel. Signed cross products resolve depth before a single bounded memory read per pixel. Index 1024 holds a fixed background. Output alpha is opaque. This is affine nearest-neighbor sampling using a buffer load. The hardware texture sampler and native graphics pipeline remain untested.
 
-The [test](../tools/check_texture.py) changes the image at fixed geometry using two address-tag patterns, checks all 1,024 texels per pattern, switches back to the existing maximum and scene shaders, then draws 24 views of overlapping panels. The new request uses the standard 250 ms cooldown. The hardware plan checks every returned pixel, guard region and completion fence.
+The [test](../tools/check_texture.py) changes the image at fixed geometry using two address-tag patterns, checks all 1,024 texels per pattern, switches back to the existing maximum and scene shaders, then draws 24 views of overlapping panels. The new request uses the standard 250 ms cooldown. All 28 submissions completed through fence 65, including the two intervening shader checks. The kernel reported no guard changes or missing outputs. Playback timing in the [animation](texture166.png) is independent of GPU throughput.
