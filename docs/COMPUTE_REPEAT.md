@@ -456,3 +456,17 @@ The initial vector test also passed all 43,520 sums. All four test clients close
 The first replay exit check queried only messages after the last checkpoint. The checkpoint already contained the close event. Checking from the start of the replay confirmed a single clean close after the last completed submission. The host remained responsive during the ten-second observation after client exit.
 
 The earlier freeze followed a different, longer workload. These shorter tests establish that the diagnostic mode works. They do not establish that the profile callbacks caused the freeze.
+
+## Round 174 — three normal-paced replays
+
+The [replay harness](../tools/replay_idle.py) ran the same headless Lane Shift course three times on the Round 172 diagnostic driver. Each client opened a fresh render connection, drew 36 frames with scripted steering, closed and spent ten seconds idle before the next check. Each frame was compared with the CPU reference and the original composed recording. Synchronous kernel logging was active throughout.
+
+| Replay | Frames matched | Final fence | Headless FPS |
+| --- | ---: | ---: | ---: |
+| 1 | 36/36 | 165 | 2.85 |
+| 2 | 36/36 | 237 | 2.86 |
+| 3 | 36/36 | 309 | 2.77 |
+
+All 108 kernel completions were recovered in both the incremental and full logs. The three close records showed zero pending profile work, submissions and outstanding fences. No retries or guard changes occurred. The separate observer recorded 400 consecutive heartbeats over 100 seconds with a largest gap of 251 ms. Sampled CPU Tctl peaked at 68.6°C and the monitored fan stayed at or above 1,748 RPM.
+
+This test matched the earlier interrupted run's frame count. It kept the 250 ms kernel cooldown, used longer idle checks and disabled workload profile requests. These differences prevent attributing the earlier freeze to any one change. Physical display presentation and sustained faster operation remain unverified.
