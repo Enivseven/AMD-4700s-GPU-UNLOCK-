@@ -143,3 +143,25 @@ python3 triangle.py /dev/dri/renderD130 triangle.png
 ```
 
 The device number can vary. The client checks the driver name and version.
+
+## Round 153 — GPU color and coverage
+
+The 4700S rendered a 128×96 RGBA triangle in one compute dispatch per frame. Round 152 took 120 dispatches and resolved colors in Python. The new shader evaluates three edge functions per pixel, selects the background or interpolated RGB, and writes four bytes including opaque alpha. The CPU prepares coefficients and checks the returned bytes against an independent determinant calculation.
+
+Six frames passed including a repeated pose, a boundary case and the minimum accepted area. Two interleaved integer maximum jobs passed in the same session. Four malformed requests were rejected before dispatch. A second session produced 16 distinct rotation frames. All **270,336 pixels** across the 22 frames matched byte for byte. All 24 jobs completed through fence 57 with intact guards and no logged page faults during the tests.
+
+The [rotation](rotation153.png) is a lossless animated PNG. Playback is set to 125 ms per frame for viewing. Capture was deliberately paced with a 380 ms pause between submissions. Playback speed says nothing about live rendering speed.
+
+This is offscreen compute on the two-WGP test configuration. Native graphics queues, Vulkan presentation, depth testing and game compatibility remain unverified. The driver accepts three bounded vertices and uses a fixed shader. It does not accept arbitrary shader code.
+
+### Reproduce on an already configured test device
+
+The [patch](../patches/round153-from-round151.patch) applies to the Round 151 driver. The [shader source](../tools/triangle153.s) contains ten literal placeholders for the coefficients and scale. The client requires cyan_compute 1.6, Python 3 and Pillow. Use the render node for the experimental driver. Its number can vary.
+
+```sh
+cd tools
+python3 check_triangle.py /dev/dri/renderD130 triangle.png
+python3 rotate_triangle.py /dev/dri/renderD130 rotation.png
+```
+
+Coordinates are integers in half-pixel units from 0 to 256 horizontally and 0 to 192 vertically. The signed edge determinant must be at least 256. Sampling uses odd coordinates in both dimensions and includes points on the edges. This single-triangle test does not implement a shared-edge rule for meshes.

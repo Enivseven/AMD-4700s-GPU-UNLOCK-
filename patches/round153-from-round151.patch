@@ -1,0 +1,316 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -10280,7 +10280,20 @@
+ 	u32 valid;
+ };
+ 
++#define CYAN_PIXELS153 (128U * 96U)
++struct cyan_triangle153 {
++	__u32 x[3], y[3];
++	__aligned_u64 rgba;
++};
++#define DRM_CYAN_TRIANGLE 7
++#define DRM_IOCTL_CYAN_TRIANGLE DRM_IOW(DRM_COMMAND_BASE + DRM_CYAN_TRIANGLE, struct cyan_triangle153)
++struct cyan_frame153 {
++	u32 coeff[10];
++	u32 *pixels;
++};
++
+ struct gfx10_shader94 {
++	struct cyan_frame153 *frame;
+ 	struct cyan_bank151 banks[CYAN_BANKS];
+ 	const struct cyan_job151 *resident;
+ 	u32 bank151;
+@@ -10484,6 +10497,66 @@
+ 	code[n] = 0xbf810000;
+ }
+ 
++/* Coordinates are half pixels. Only immediate data, never opcodes,
++ * changes in response to a triangle request.
++ */
++static int cyan_setup153(struct cyan_frame153 *f, const struct cyan_triangle153 *a)
++{
++	s32 x[3], y[3], area;
++	int i;
++
++	for (i = 0; i < 3; i++) {
++		if (a->x[i] > 256 || a->y[i] > 192)
++			return -EINVAL;
++		x[i] = a->x[i];
++		y[i] = a->y[i];
++	}
++	area = (x[1] - x[0]) * (y[2] - y[0]) - (y[1] - y[0]) * (x[2] - x[0]);
++	if (area < 256)
++		return -EINVAL;
++	for (i = 0; i < 3; i++) {
++		int j = (i + 1) % 3, k = (i + 2) % 3;
++		s32 dx = x[k] - x[j], dy = y[k] - y[j];
++
++		f->coeff[3 * i] = -2 * dy;
++		f->coeff[3 * i + 1] = 2 * dx;
++		f->coeff[3 * i + 2] = dx * (1 - y[j]) - dy * (1 - x[j]);
++	}
++	f->coeff[9] = (255U << 16) / area;
++	return 0;
++}
++
++static void cyan_emit153(u32 *dst, const struct cyan_frame153 *f)
++{
++	static const u32 rgba[] = {
++		0xb903f817, 0x8702ff02, 0x000003ff, 0x8f028502,
++		0x4a020002, 0x360202ff, 0x00007fff, 0x34040283,
++		0x360002ff, 0x0000007f, 0x2c020287, 0x7e0e02ff,
++		0x15300000, 0xd5690003, 0x00020f00, 0x7e0e02ff,
++		0x15300001, 0xd5690006, 0x00020f01, 0x4a060706,
++		0x4a0606ff, 0x15300002, 0x7e0e02ff, 0x15300003,
++		0xd5690004, 0x00020f00, 0x7e0e02ff, 0x15300004,
++		0xd5690006, 0x00020f01, 0x4a080906, 0x4a0808ff,
++		0x15300005, 0x7e0e02ff, 0x15300006, 0xd5690005,
++		0x00020f00, 0x7e0e02ff, 0x15300007, 0xd5690006,
++		0x00020f01, 0x4a0a0b06, 0x4a0a0aff, 0x15300008,
++		0x380c0903, 0x380c0b06, 0x300c0c9f, 0x7e0e02ff,
++		0x15300009, 0xd5690003, 0x00020f03, 0x2c060690,
++		0xd5690004, 0x00020f04, 0x2c080890, 0xd5690005,
++		0x00020f05, 0x2c0a0a90, 0x34080888, 0x340a0a90,
++		0x38080903, 0x38080905, 0x380808ff, 0xff000000,
++		0x7e0e02ff, 0xff1e0f0a, 0xd54a0004, 0x04120f06,
++		0x7e0a0203, 0xdc748000, 0x00000402, 0xbf810000,
++	};
++	static const u32 imm[] = { 12, 16, 21, 23, 27, 32, 34, 38, 43, 48 };
++	int i;
++
++	BUILD_BUG_ON(sizeof(rgba) > 512);
++	memcpy(dst, rgba, sizeof(rgba));
++	for (i = 0; i < ARRAY_SIZE(imm); i++)
++		dst[imm[i]] = f->coeff[i];
++}
++
+ static int gfx10_shader98_once(struct amdgpu_ring *q, struct gfx10_shader94 *s,
+ 			      u32 trial, struct drm_sched_entity *entity)
+ {
+@@ -10565,7 +10638,7 @@
+ 	    s->gpu < adev->gmc.gart_start || s->gpu > adev->gmc.gart_end ||
+ 	    adev->gmc.gart_end - s->gpu < bytes - 1 || s->gpu > U32_MAX - bytes)
+ 		return -ERANGE;
+-	lanes = single ? 32 : (survey ? (4U << (trial - 1)) : groups[trial - 1]) * 32;
++	lanes = s->frame ? CYAN_PIXELS153 : single ? 32 : (survey ? (4U << (trial - 1)) : groups[trial - 1]) * 32;
+ 	if (survey)
+ 		for (i = 0; i < width; i++)
+ 			allowed |= BIT(raw132[i]) | BIT(raw132[5 + i]);
+@@ -10596,7 +10669,20 @@
+ 			memcpy(prog + 13, math140[t], words * sizeof(u32));
+ 			memcpy(prog + 13 + words, code + 14, sizeof(code) - 14 * sizeof(u32));
+ 		}
+-		if (s->program143 || s->matrix149 || s->resident) {
++		/* The frame shader occupies slots 12 and 13. Synchronize on
++		 * every transition, including a return to the fixed max shader.
++		 */
++		if (s->frame || s->op140 == 7) {
++			if (!q->funcs || !q->funcs->emit_mem_sync)
++				return -EINVAL;
++			ib.flags |= AMDGPU_IB_FLAG_EMIT_MEM_SYNC;
++		}
++		if (s->frame) {
++			if (trial != 1 || s->target)
++				return -EINVAL;
++			cyan_emit153(mem + 12 * 64, s->frame);
++			entry = GFX119_VA + 12 * 256;
++		} else if (s->program143 || s->matrix149 || s->resident) {
+ 			if ((!s->request136 && !s->resident) || !q->funcs || !q->funcs->emit_mem_sync)
+ 				return -EINVAL;
+ 			BUILD_BUG_ON(ARRAY_SIZE(code) != 18);
+@@ -10622,7 +10708,7 @@
+ 		for (t = 0; t < GFX102_TRIALS; t++) {
+ 			u32 *v = in + t * (GFX102_STRIDE / sizeof(*in));
+ 
+-			for (i = 0; i < (survey ? (4U << t) : groups[t]) * 32; i++) {
++			for (i = 0; i < (s->frame && !t ? lanes : (survey ? (4U << t) : groups[t]) * 32); i++) {
+ 				v[2 * i] = (0x9e3779b9U * (i + 1) ^ (t + 1)) + s->salt131;
+ 				v[2 * i + 1] = 0x7f4a7c15U * (i ^ 0x1357U) + t;
+ 			}
+@@ -10823,6 +10909,11 @@
+ 		u32 wgp = REG_GET_FIELD(id, SQ_WAVE_HW_ID1, WGP_ID);
+ 		u32 simd = REG_GET_FIELD(id, SQ_WAVE_HW_ID1, SIMD_ID);
+ 
++		if (s->frame) {
++			if ((sum >> 24) != 0xff)
++				wrong++;
++			s->frame->pixels[i] = sum;
++		}
+ 		if (s->request136) {
+ 			x = s->request136->x[i];
+ 			y = s->request136->y[i];
+@@ -10841,7 +10932,7 @@
+ 		/* Userspace checks FP32 values. Keep all kernel input, lane,
+ 		 * placement, guard and fence checks without using the host FPU.
+ 		 */
+-		if ((!s->fp146 && sum != cyan_eval143(s->program143, s->op140, x, y)) ||
++		if ((!s->frame && !s->fp146 && sum != cyan_eval143(s->program143, s->op140, x, y)) ||
+ 		    READ_ONCE(in[2 * i]) != x ||
+ 		    READ_ONCE(in[2 * i + 1]) != y) {
+ 			wrong++;
+@@ -10894,8 +10985,8 @@
+ 	r = gfx10_hqd121(q, "after-dispatch", true, vmid);
+ 	dev_info(adev->dev, "4700S prime: shader119 trial=%u valid=%u/%u missing=%u inconsistent=%u guard_changes=%u outside=%u masks=%#x/%#x/%#x/%#x first=%#x last=%#x seq=%u check=%d wrong=%u\n",
+ 		 trial, good, lanes, missing, inconsistent, guards, outside, masks[0][0], masks[0][1], masks[1][0],
+-		 masks[1][1], (s->request136 || s->resident) ? 0 : READ_ONCE(out[0]),
+-		 (s->request136 || s->resident) ? 0 : READ_ONCE(out[2 * (lanes - 1)]), completed, r, wrong);
++		 masks[1][1], (s->request136 || s->resident || s->frame) ? 0 : READ_ONCE(out[0]),
++		 (s->request136 || s->resident || s->frame) ? 0 : READ_ONCE(out[2 * (lanes - 1)]), completed, r, wrong);
+ 	return r || good != lanes || guards ? -EIO : 0;
+ }
+ 
+@@ -11037,7 +11128,7 @@
+ 	if (s->target >= 42)
+ 		gfx10_tcp127(adev, s->target, "pre");
+ 	gfx10_gates104(adev, 0);
+-	for (trial = 1; trial <= (s->request136 || s->resident || (s->target >= 42 && !gfx10_ramp132(s->target)) ? 1 : GFX102_TRIALS); trial++) {
++	for (trial = 1; trial <= (s->frame || s->request136 || s->resident || (s->target >= 42 && !gfx10_ramp132(s->target)) ? 1 : GFX102_TRIALS); trial++) {
+ 		if (trial == 3) {
+ 			r = gfx10_midpoint100(q, slot, fence, s->last_ib_vmid);
+ 			if (r)
+@@ -11506,7 +11597,8 @@
+ 
+ static int cyan_run140(struct drm_device *dev, void *data, u32 op,
+ 		       const struct cyan_program143 *program, bool fp32, bool matrix,
+-		       struct drm_file *file, const struct cyan_job151 *job)
++		       struct drm_file *file, const struct cyan_job151 *job,
++		       struct cyan_frame153 *frame)
+ {
+ 	struct cyan_add136 *a = data;
+ 	struct gfx10_deferred96 *d;
+@@ -11514,7 +11606,7 @@
+ 	struct amdgpu_device *adev;
+ 	int idx, bank = 0, r = -ENODEV, put;
+ 
+-	if (op > 7 || (!job && (a->version != 1 || a->count != 512)))
++	if (op > 7 || (!frame && !job && (a->version != 1 || a->count != 512)))
+ 		return -EINVAL;
+ 	if (!drm_dev_enter(dev, &idx))
+ 		return -ENODEV;
+@@ -11553,6 +11645,7 @@
+ 			d->shader.bank151 = bank;
+ 			d->shader.resident = job;
+ 		}
++		d->shader.frame = frame;
+ 		d->shader.matrix149 = matrix;
+ 		d->shader.fp146 = fp32;
+ 		d->shader.program143 = program;
+@@ -11563,6 +11656,7 @@
+ 		q->sched.ready = false;
+ 		d->shader.request136 = NULL;
+ 		d->shader.resident = NULL;
++		d->shader.frame = NULL;
+ 		d->shader.matrix149 = false;
+ 		d->shader.fp146 = false;
+ 		d->shader.program143 = NULL;
+@@ -11575,8 +11669,8 @@
+ 		d->shader.banks[bank].valid |= BIT(job->dest);
+ 	next136 = jiffies + msecs_to_jiffies(250);
+ 	compute122_failed = !!r;
+-	dev_info(adev->dev, "4700S prime: render136 seq=%u rc=%d op=%u steps=%u fp32=%u matrix=%u resident=%u\n",
+-		 q->fence_drv.sync_seq, r, op, program ? program->length : 0, fp32, matrix, !!job);
++	dev_info(adev->dev, "4700S prime: render136 seq=%u rc=%d op=%u steps=%u fp32=%u matrix=%u resident=%u frame=%u\n",
++		 q->fence_drv.sync_seq, r, op, program ? program->length : 0, fp32, matrix, !!job, !!frame);
+ out:
+ 	mutex_unlock(&compute122_lock);
+ 	drm_dev_exit(idx);
+@@ -11585,14 +11679,14 @@
+ 
+ static int cyan_add136_ioctl(struct drm_device *dev, void *data, struct drm_file *file)
+ {
+-	return cyan_run140(dev, data, 0, NULL, false, false, NULL, NULL);
++	return cyan_run140(dev, data, 0, NULL, false, false, NULL, NULL, NULL);
+ }
+ 
+ static int cyan_math140_ioctl(struct drm_device *dev, void *data, struct drm_file *file)
+ {
+ 	struct cyan_math140 *a = data;
+ 
+-	return cyan_run140(dev, &a->vectors, a->op, NULL, false, false, NULL, NULL);
++	return cyan_run140(dev, &a->vectors, a->op, NULL, false, false, NULL, NULL, NULL);
+ }
+ 
+ static int cyan_validate146(const struct cyan_program143 *a, bool fp32)
+@@ -11613,7 +11707,7 @@
+ 
+ 	if (cyan_validate146(a, false))
+ 		return -EINVAL;
+-	return cyan_run140(dev, &a->vectors, 0, a, false, false, NULL, NULL);
++	return cyan_run140(dev, &a->vectors, 0, a, false, false, NULL, NULL, NULL);
+ }
+ 
+ static int cyan_fp146_ioctl(struct drm_device *dev, void *data, struct drm_file *file)
+@@ -11622,12 +11716,12 @@
+ 
+ 	if (cyan_validate146(a, true))
+ 		return -EINVAL;
+-	return cyan_run140(dev, &a->vectors, 0, a, true, false, NULL, NULL);
++	return cyan_run140(dev, &a->vectors, 0, a, true, false, NULL, NULL, NULL);
+ }
+ 
+ static int cyan_matrix149_ioctl(struct drm_device *dev, void *data, struct drm_file *file)
+ {
+-	return cyan_run140(dev, data, 0, NULL, true, true, NULL, NULL);
++	return cyan_run140(dev, data, 0, NULL, true, true, NULL, NULL, NULL);
+ }
+ 
+ static int cyan_resident151_ioctl(struct drm_device *dev, void *data, struct drm_file *file)
+@@ -11637,7 +11731,29 @@
+ 	if (a->left >= CYAN_SLOTS || a->right >= CYAN_SLOTS || a->dest >= CYAN_SLOTS ||
+ 	    a->dest == a->left || a->dest == a->right || a->op > 5)
+ 		return -EINVAL;
+-	return cyan_run140(dev, NULL, a->op, NULL, true, a->op == 5, file, a);
++	return cyan_run140(dev, NULL, a->op, NULL, true, a->op == 5, file, a, NULL);
++}
++
++static int cyan_triangle153_ioctl(struct drm_device *dev, void *data, struct drm_file *file)
++{
++	const struct cyan_triangle153 *a = data;
++	struct cyan_frame153 f;
++	void __user *dst = u64_to_user_ptr(a->rgba);
++	size_t bytes = CYAN_PIXELS153 * sizeof(u32);
++	int r = cyan_setup153(&f, a);
++
++	if (r)
++		return r;
++	if (!dst || !access_ok(dst, bytes))
++		return -EFAULT;
++	f.pixels = kvcalloc(CYAN_PIXELS153, sizeof(u32), GFP_KERNEL_ACCOUNT);
++	if (!f.pixels)
++		return -ENOMEM;
++	r = cyan_run140(dev, NULL, 0, NULL, false, false, NULL, NULL, &f);
++	if (!r && copy_to_user(dst, f.pixels, bytes))
++		r = -EFAULT;
++	kvfree(f.pixels);
++	return r;
+ }
+ 
+ static int cyan_open136(struct drm_device *dev, struct drm_file *file)
+@@ -11650,7 +11766,8 @@
+ 	if (cmd != DRM_IOCTL_VERSION && cmd != DRM_IOCTL_CYAN_ADD &&
+ 	    cmd != DRM_IOCTL_CYAN_MATH && cmd != DRM_IOCTL_CYAN_PROGRAM &&
+ 	    cmd != DRM_IOCTL_CYAN_FP32 && cmd != DRM_IOCTL_CYAN_MATRIX &&
+-	    cmd != DRM_IOCTL_CYAN_TRANSFER && cmd != DRM_IOCTL_CYAN_RESIDENT)
++	    cmd != DRM_IOCTL_CYAN_TRANSFER && cmd != DRM_IOCTL_CYAN_RESIDENT &&
++	    cmd != DRM_IOCTL_CYAN_TRIANGLE)
+ 		return -ENOTTY;
+ 	return drm_ioctl(file, cmd, arg);
+ }
+@@ -11663,6 +11780,7 @@
+ 	DRM_IOCTL_DEF_DRV(CYAN_MATRIX, cyan_matrix149_ioctl, DRM_RENDER_ALLOW),
+ 	DRM_IOCTL_DEF_DRV(CYAN_TRANSFER, cyan_transfer151_ioctl, DRM_RENDER_ALLOW),
+ 	DRM_IOCTL_DEF_DRV(CYAN_RESIDENT, cyan_resident151_ioctl, DRM_RENDER_ALLOW),
++	DRM_IOCTL_DEF_DRV(CYAN_TRIANGLE, cyan_triangle153_ioctl, DRM_RENDER_ALLOW),
+ };
+ static const struct file_operations cyan_fops136 = {
+ 	.fop_flags = FOP_UNSIGNED_OFFSET,
+@@ -11679,7 +11797,7 @@
+ 	.ioctls = cyan_cmds136,
+ 	.num_ioctls = ARRAY_SIZE(cyan_cmds136),
+ 	.name = "cyan_compute",
+-	.minor = 5,
++	.minor = 6,
+ 	.desc = "4700S diagnostic compute",
+ 	.major = 1,
+ };

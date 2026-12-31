@@ -175,3 +175,24 @@ class Device:
                     raise
                 self.retries+=1
                 time.sleep(.045)
+
+    def triangle(self,vertices):
+        """Return 128x96 RGBA bytes from three vertices in half-pixel units."""
+        if self.minor<6:
+            raise NotImplementedError('Triangle requires cyan_compute 1.6')
+        if len(vertices)!=3 or any(len(p)!=2 or type(p[0]) is not int or
+                                    type(p[1]) is not int or not 0<=p[0]<=256 or
+                                    not 0<=p[1]<=192 for p in vertices):
+            raise ValueError('Three (x,y) integer pairs in 0..256 by 0..192 required')
+        buf=(c.c_ubyte*(128*96*4))()
+        cmd=struct.pack('<6IQ',*(p[0] for p in vertices),*(p[1] for p in vertices),c.addressof(buf))
+        deadline=time.monotonic()+5
+        while True:
+            try:
+                fcntl.ioctl(self.fd,0x40206447,cmd)
+                return bytes(buf)
+            except OSError as exc:
+                if exc.errno!=errno.EAGAIN or time.monotonic()>=deadline:
+                    raise
+                self.retries+=1
+                time.sleep(.045)
