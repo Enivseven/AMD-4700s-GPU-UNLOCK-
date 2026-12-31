@@ -400,3 +400,18 @@ python3 tools/check_lane_texture.py /dev/dri/renderD130 docs/lane167.png
 ```
 
 The composed comparison includes text, so a different Pillow font can change the overlay even when the GPU comparison passes. The local run also checked cooling and kernel messages between submissions. The standalone script only checks rendering and replay.
+
+## Round 169 — bounded texture trial
+
+The [driver patch](../patches/round169-from-round166.patch) adds a separate, privileged texture timing trial. The default stays at 250 ms. A trial permits 11 shorter intervals between 12 consecutive texture jobs, with a five-second expiry. The kernel retains the ordinary deadline for other workloads. The limit applies across clients, so the test used an otherwise idle render node.
+
+The headless [replay](../tools/check_lane_texture.py) used synthetic SDL steering. Each of the 36 raw frames matched the CPU renderer. All composed frames matched the Round 167 recording. The driver completed every fence through 81 without a retry or guard change.
+
+| Segment | Driver minimum | Application wait | Kernel completion intervals | SDL rate |
+| --- | ---: | ---: | ---: | ---: |
+| First 12 frames | 125 ms | 135 ms | 154.0–160.1 ms | 6.30 FPS |
+| Next 24 frames | 250 ms | 260 ms | 280.9–287.9 ms | 3.51 FPS |
+
+The two segments use 11 and 24 intervals respectively, including the first normal interval after frame 12. The whole replay averaged 4.08 FPS. The driver reported zero trial frames remaining after frame 12 and again at the end. The fullscreen power profile operation still returned error -95.
+
+A local monitor checked the fan, CPU temperature, kernel log and remaining frame budget. CPU Tctl peaked at 70.4°C during replay. This sensor cannot establish VRM temperature or power headroom. The published game keeps its normal pacing by default. This short run does not establish sustained performance or desktop presentation speed.

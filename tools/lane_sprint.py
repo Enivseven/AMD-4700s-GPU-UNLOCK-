@@ -27,7 +27,7 @@ def banner(frame,title,hint):
     d.text((64,54),hint,anchor='mm',fill='white')
     return out
 
-def play(node,monitor=None,test=None,*,draw=None):
+def play(node,monitor=None,test=None,*,draw=None,texture_trial=False):
     if draw is not None and monitor is not None:
         raise ValueError("Custom drawing requires normal pacing")
     game=Game(4700 if test else None)
@@ -92,6 +92,8 @@ def play(node,monitor=None,test=None,*,draw=None):
                 raw=gpu.scene(faces) if draw is None else draw(gpu,faces,n)
                 end=time.monotonic()
                 delay=.260 if draw is not None else .340
+                if texture_trial and draw is not None and n<11:
+                    delay=.135
                 ready=end+(.089 if fast and n<95 else delay)
                 frame=compose(hud,raw)
                 show(frame)

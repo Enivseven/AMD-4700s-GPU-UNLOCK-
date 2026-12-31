@@ -38,7 +38,7 @@ class Test:
             assert hud.state=='HIT'
             self.key(27)
 
-def replay(node,capture,review=None):
+def replay(node,capture,review=None,*,texture_trial=False):
     def checked(gpu,faces,n):
         if review:
             review(n)
@@ -47,7 +47,7 @@ def replay(node,capture,review=None):
         if recording.n_frames!=36:
             raise ValueError("Expected the 36-frame Lane Shift recording")
         test=Test(recording)
-        play(node,test=test,draw=checked)
+        play(node,test=test,draw=checked,texture_trial=texture_trial)
         if len(test.times)!=36:
             raise RuntimeError("Incomplete replay")
         if review:

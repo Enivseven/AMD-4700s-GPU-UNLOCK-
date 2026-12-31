@@ -1,0 +1,89 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -11782,6 +11782,53 @@
+ /* Short, explicitly armed timing trials for the bounded scene shader. */
+ static unsigned int cyan_gap160 = 250;
+ static unsigned int cyan_left160;
++static unsigned int cyan_frames169;
++static unsigned long cyan_expire169, cyan_next169;
++
++/* Only the next 12 consecutive texture jobs can use the trial. */
++static unsigned int cyan_remaining169(void)
++{
++	if (cyan_frames169 && time_after_eq(jiffies, cyan_expire169))
++		cyan_frames169 = 0;
++	return cyan_frames169;
++}
++
++static int cyan_set_texture169(const char *val, const struct kernel_param *kp)
++{
++	unsigned int ms;
++	int r = kstrtouint(val, 10, &ms);
++
++	if (r)
++		return r;
++	if (ms != 125 && ms != 250)
++		return -EINVAL;
++	mutex_lock(&compute122_lock);
++	if (ms == 125 && (cyan_remaining169() || cyan_left160)) {
++		r = -EBUSY;
++	} else {
++		cyan_frames169 = ms == 125 ? 12 : 0;
++		cyan_expire169 = jiffies + msecs_to_jiffies(5000);
++	}
++	mutex_unlock(&compute122_lock);
++	return r;
++}
++
++static int cyan_get_texture169(char *buf, const struct kernel_param *kp)
++{
++	unsigned int left;
++
++	mutex_lock(&compute122_lock);
++	left = cyan_remaining169();
++	mutex_unlock(&compute122_lock);
++	return scnprintf(buf, PAGE_SIZE, "%u %u\n", left ? 125 : 250, left);
++}
++
++static const struct kernel_param_ops cyan_ops169 = {
++	.set = cyan_set_texture169,
++	.get = cyan_get_texture169,
++};
++module_param_cb(cyan_texture_trial_ms, &cyan_ops169, NULL, 0600);
++MODULE_PARM_DESC(cyan_texture_trial_ms, "Texture trial (125 ms, 12 frames, 5 s expiry, 250 cancels)");
+ 
+ static int cyan_set_gap160(const char *val, const struct kernel_param *kp)
+ {
+@@ -11793,6 +11840,7 @@
+ 	if (ms != 250 && ms != 125 && ms != 83)
+ 		return -EINVAL;
+ 	mutex_lock(&compute122_lock);
++	cyan_frames169 = 0;
+ 	cyan_gap160 = ms;
+ 	cyan_left160 = ms == 250 ? 0 : 23;
+ 	mutex_unlock(&compute122_lock);
+@@ -11942,7 +11990,10 @@
+ 			goto out;
+ 		}
+ 	}
+-	if (next136 && time_before(jiffies, next136)) {
++	/* Preserve the full deadline for other jobs, expiry and cancellation. */
++	if (next136 && time_before(jiffies, next136) &&
++	    !(frame && frame->texel && cyan_remaining169() &&
++	      cyan_frames169 < 12 && time_after_eq(jiffies, cyan_next169))) {
+ 		r = -EAGAIN;
+ 		goto out;
+ 	}
+@@ -11986,6 +12037,12 @@
+ 	if (!r && job)
+ 		d->shader.banks[bank].valid |= BIT(job->dest);
+ 	next136 = jiffies + msecs_to_jiffies(cyan_delay160(!r && frame && frame->scene && !frame->texel));
++	if (!r && frame && frame->texel && cyan_remaining169()) {
++		cyan_frames169--;
++		cyan_next169 = jiffies + msecs_to_jiffies(125);
++	} else {
++		cyan_frames169 = 0;
++	}
+ 	compute122_failed = !!r;
+ 	dev_info(adev->dev, "4700S prime: render136 seq=%u rc=%d op=%u steps=%u fp32=%u matrix=%u resident=%u frame=%u\n",
+ 		 q->fence_drv.sync_seq, r, op, program ? program->length : 0, fp32, matrix, !!job, !!frame);
