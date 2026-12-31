@@ -1,4 +1,4 @@
-"""Measure one quarter of an eight-wave Lane Shift replay through SDL2. Driver pacing is external."""
+"""Measure part or all of an eight-wave Lane Shift replay through SDL2. Driver pacing is external."""
 import argparse
 import ctypes as c
 from copy import copy
@@ -8,13 +8,13 @@ from weave import verify
 
 def motion(segment):
     game=Game(4700)
-    if segment not in range(4):
+    if segment is not None and segment not in range(4):
         raise ValueError('Expected segment 0..3')
     for tick in range(32):
         old=copy(game)
         if tick:
             game.advance(pilot(game))
-        if tick//8!=segment:
+        if segment is not None and tick//8!=segment:
             continue
         for sub in range(1,4):
             # Move the vertices before rasterization. A new wave enters from above.
@@ -38,6 +38,7 @@ def motion(segment):
 def run(node,ms,path,review=None,segment=0):
     if ms not in (83,125,250):
         raise ValueError('Unexpected interval')
+    count=96 if segment is None else 24
     w,h=W*3,H*3
     pixels=c.create_string_buffer(w*h*4)
     events=(c.c_uint64*8)()
@@ -84,12 +85,12 @@ def run(node,ms,path,review=None,segment=0):
     for faces,raw in samples:
         verify(faces,raw)
         time.sleep(.045)  # Space out CPU reference checks after timing.
-    if len(samples)!=24 or any(a[1]==b[1] for a,b in zip(samples,samples[1:])):
+    if len(samples)!=count or any(a[1]==b[1] for a,b in zip(samples,samples[1:])):
         raise ArithmeticError('Repeated frame')
     frames[0].save(path,format='PNG',save_all=True,append_images=frames[1:],
                    duration=ms+9,loop=0)
     with Image.open(path) as saved:
-        if saved.n_frames!=24:
+        if saved.n_frames!=count:
             raise ArithmeticError('Recording length')
         for i,frame in enumerate(frames):
             saved.seek(i)
@@ -102,5 +103,8 @@ if __name__=='__main__':
     parser.add_argument('output')
     parser.add_argument('--ms',type=int,default=250)
     parser.add_argument('--segment',type=int,choices=range(4),default=0)
+    parser.add_argument('--full',action='store_true',help='Render all eight waves at normal pacing')
     args=parser.parse_args()
-    run(args.node,args.ms,args.output,segment=args.segment)
+    if args.full and (args.ms!=250 or args.segment):
+        parser.error('--full requires normal pacing and no segment selection')
+    run(args.node,args.ms,args.output,segment=None if args.full else args.segment)

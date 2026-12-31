@@ -310,3 +310,17 @@ All 192 GPU submissions completed through fence 681 without retries, logged GPU 
 The monitoring windows include software verification and cooldown. CPU reference checks were spaced out after the timed sections in the 83 ms run. These temperatures do not measure VRM heat or establish that a faster setting runs cooler. Each faster section lasted about 2.12 seconds between first and last presents. Continuous operation and faster interactive play remain unverified.
 
 The [course client](../tools/lane_course.py) accepts a segment index from 0 to 3. It cannot change the driver cooldown. The [recording tool](../tools/join_course.py) joins the four PNGs in order, omits cooling pauses and plays them at 92 ms per frame with a 1.1 second hold on the win screen. The original interactive game's pacing is unchanged.
+
+## Round 163 — continuous eight-wave replay at normal pacing
+
+The 4700S rendered all eight scripted waves in one session at the default 250 ms cooldown. All 96 frames matched the earlier segmented recording byte for byte. The repeat run took 24.65 seconds between the first and last SDL presents, or 3.85 FPS. The longest interval was 262.87 ms. All GPU completion fences advanced through sequence 1067 with intact guards, zero retries and no logged GPU faults during this run.
+
+The first run also matched all pixels, but failed the timing check with one 1.27 second gap. The journal received the completion message 1.24 seconds after its kernel timestamp. The test harness waited for that message before submitting the next frame. An initial attempt to switch monitors stopped after one completed job when the log stream failed to open. The repeat checked the kernel stream directly, with a startup check before submission. The longest per-frame monitor check was 0.922 ms.
+
+Peak sampled CPU Tctl was 62.13°C during the repeat's rendering loop and 77.25°C across the wider monitoring window including CPU reference checks. This headless test used two WGPs. The faster 83 ms and 125 ms settings have only been tested in short sections.
+
+The [course client](../tools/lane_course.py) now supports a continuous replay. From the repository root, select the experimental render node and run the following command. The standalone client checks pixels and SDL readback. The lab used separate thermal and kernel log monitoring.
+
+```sh
+SDL_VIDEODRIVER=dummy python3 tools/lane_course.py /dev/dri/renderD130 full.png --full
+```
