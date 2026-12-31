@@ -603,3 +603,13 @@ The [offscreen Vulkan test](../tools/vk_triangle.c) checks the first enumerated 
 Run `bash build-triangle.sh` from the tools directory with the same build dependencies as Round 179. Select `./vk-triangle bc250` on the reference or `DRI_PRIME=1 ./vk-triangle 4700s` on the experimental setup with the appropriate ICDs. The program refuses a different device ID. It does not initialize the board or change any driver settings.
 
 The new per-account build and isolated graphics queue diagnostic have compiled. Their hardware tests remain pending. A successful draw would establish offscreen rasterization. Window presentation and longer game runs require separate tests.
+
+## Round 180 regular-user Vulkan offload
+
+On the 4700S, one explicitly selected regular account ran the clients with `DRI_PRIME=1` and the local Round 179 RADV build. The loader listed AMD 1002:13fd first and NVK second. Loading the experimental module still needs an administrator.
+
+* The native compute fence completed with the expected GPU marker and all 1,023 guard words intact.
+* The steering network passed all 1,024 FP32 checks and 32 of 32 decisions with intact guards.
+* Lane Shift cleared eight waves in 32 verified frames using automated input and headless SDL. The compute shader generated the frames. Display presentation and a Vulkan graphics queue remain unverified on this binding.
+
+The [incremental driver patch](../tools/round180.patch) applies to the Round 178 lab tree. It keeps administrator-only submissions by default. An opt-in host UID still needs render-node access. The [allocation check](../tools/round180-gtt.c) verified GTT allocation and rejection of VRAM creation and placement changes. Use only on an isolated test system with trusted workloads. GPU timestamp frequency still reports zero.

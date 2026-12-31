@@ -1,0 +1,123 @@
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
+@@ -3186,12 +3186,96 @@
+ 	}
+ }
+ 
++/* Lab binding only. Keep the existing administrator default. The DRM
++ * render-node ACL also applies to the explicitly selected host UID.
++ */
++static int prime_uid180 = -1;
++module_param_named(prime_uid180, prime_uid180, int, 0400);
++MODULE_PARM_DESC(prime_uid180, "13fd native diagnostic test UID (-1 administrator only)");
++
++static bool native180_authorized(void)
++{
++	kuid_t owner;
++
++	if (capable(CAP_SYS_ADMIN))
++		return true;
++	if (prime_uid180 <= 0)
++		return false;
++	owner = make_kuid(&init_user_ns, prime_uid180);
++	return uid_valid(owner) && uid_eq(current_euid(), owner);
++}
++
++static int native180_create(struct drm_device *dev, void *data, struct drm_file *file)
++{
++	const union drm_amdgpu_gem_create *args = data;
++
++	/* No buffer clear ring on this binding. Never issue an allocation
++	 * that can land in VRAM, even during a placement retry.
++	 */
++	if (args->in.domains != AMDGPU_GEM_DOMAIN_GTT)
++		return -EOPNOTSUPP;
++	return amdgpu_gem_create_ioctl(dev, data, file);
++}
++
++static int native180_gem_op(struct drm_device *dev, void *data, struct drm_file *file)
++{
++	const struct drm_amdgpu_gem_op *args = data;
++
++	if (args->op == AMDGPU_GEM_OP_SET_PLACEMENT)
++		return -EOPNOTSUPP;
++	return amdgpu_gem_op_ioctl(dev, data, file);
++}
++
++static int native180_ctx(struct drm_device *dev, void *data, struct drm_file *file)
++{
++	struct amdgpu_device *adev = drm_to_adev(dev);
++
++	if (!adev->accel_working || !compute122_active(adev))
++		return -ENODEV;
++	if (!native180_authorized())
++		return -EPERM;
++	return amdgpu_ctx_ioctl(dev, data, file);
++}
++
++static int native180_bo_list(struct drm_device *dev, void *data, struct drm_file *file)
++{
++	struct amdgpu_device *adev = drm_to_adev(dev);
++
++	if (!adev->accel_working || !compute122_active(adev))
++		return -ENODEV;
++	if (!native180_authorized())
++		return -EPERM;
++	return amdgpu_bo_list_ioctl(dev, data, file);
++}
++
++static int native180_cs(struct drm_device *dev, void *data, struct drm_file *file)
++{
++	struct amdgpu_device *adev = drm_to_adev(dev);
++
++	if (!adev->accel_working || !compute122_active(adev))
++		return -ENODEV;
++	if (!native180_authorized())
++		return -EPERM;
++	return amdgpu_cs_ioctl(dev, data, file);
++}
++
++static int native180_wait_cs(struct drm_device *dev, void *data, struct drm_file *file)
++{
++	struct amdgpu_device *adev = drm_to_adev(dev);
++
++	if (!adev->accel_working || !compute122_active(adev))
++		return -ENODEV;
++	if (!native180_authorized())
++		return -EPERM;
++	return amdgpu_cs_wait_ioctl(dev, data, file);
++}
++
+ static int native176_open(struct drm_device *dev, struct drm_file *file)
+ {
+ 	struct amdgpu_device *adev = drm_to_adev(dev);
+ 	int r;
+ 
+-	if (adev->accel_working && !capable(CAP_SYS_ADMIN))
++	if (adev->accel_working && !native180_authorized())
+ 		return -EPERM;
+ 	if (!drm_is_render_client(file) || !compute122_active(adev))
+ 		return -ENODEV;
+@@ -3201,16 +3285,16 @@
+ }
+ 
+ static const struct drm_ioctl_desc native176_ioctls[] = {
+-	DRM_IOCTL_DEF_DRV(AMDGPU_CTX, amdgpu_ctx_ioctl, DRM_AUTH | DRM_RENDER_ALLOW | DRM_ROOT_ONLY),
+-	DRM_IOCTL_DEF_DRV(AMDGPU_BO_LIST, amdgpu_bo_list_ioctl, DRM_AUTH | DRM_RENDER_ALLOW | DRM_ROOT_ONLY),
+-	DRM_IOCTL_DEF_DRV(AMDGPU_CS, amdgpu_cs_ioctl, DRM_AUTH | DRM_RENDER_ALLOW | DRM_ROOT_ONLY),
+-	DRM_IOCTL_DEF_DRV(AMDGPU_WAIT_CS, amdgpu_cs_wait_ioctl, DRM_AUTH | DRM_RENDER_ALLOW | DRM_ROOT_ONLY),
++	DRM_IOCTL_DEF_DRV(AMDGPU_CTX, native180_ctx, DRM_AUTH | DRM_RENDER_ALLOW),
++	DRM_IOCTL_DEF_DRV(AMDGPU_BO_LIST, native180_bo_list, DRM_AUTH | DRM_RENDER_ALLOW),
++	DRM_IOCTL_DEF_DRV(AMDGPU_CS, native180_cs, DRM_AUTH | DRM_RENDER_ALLOW),
++	DRM_IOCTL_DEF_DRV(AMDGPU_WAIT_CS, native180_wait_cs, DRM_AUTH | DRM_RENDER_ALLOW),
+ 	DRM_IOCTL_DEF_DRV(AMDGPU_INFO, native176_info, DRM_AUTH | DRM_RENDER_ALLOW),
+-	DRM_IOCTL_DEF_DRV(AMDGPU_GEM_CREATE, amdgpu_gem_create_ioctl, DRM_AUTH | DRM_RENDER_ALLOW),
++	DRM_IOCTL_DEF_DRV(AMDGPU_GEM_CREATE, native180_create, DRM_AUTH | DRM_RENDER_ALLOW),
+ 	DRM_IOCTL_DEF_DRV(AMDGPU_GEM_MMAP, amdgpu_gem_mmap_ioctl, DRM_AUTH | DRM_RENDER_ALLOW),
+ 	DRM_IOCTL_DEF_DRV(AMDGPU_GEM_WAIT_IDLE, amdgpu_gem_wait_idle_ioctl, DRM_AUTH | DRM_RENDER_ALLOW),
+ 	DRM_IOCTL_DEF_DRV(AMDGPU_GEM_VA, amdgpu_gem_va_ioctl, DRM_AUTH | DRM_RENDER_ALLOW),
+-	DRM_IOCTL_DEF_DRV(AMDGPU_GEM_OP, amdgpu_gem_op_ioctl, DRM_AUTH | DRM_RENDER_ALLOW),
++	DRM_IOCTL_DEF_DRV(AMDGPU_GEM_OP, native180_gem_op, DRM_AUTH | DRM_RENDER_ALLOW),
+ };
+ 
+ static const struct drm_driver amdgpu_native176_driver = {
