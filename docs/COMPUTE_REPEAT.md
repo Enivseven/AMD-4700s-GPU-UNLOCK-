@@ -439,3 +439,20 @@ In this driver tree, both the enable and disable branches of the workload profil
 The [heartbeat helper](../tools/host_pulse.py) streams only sequence numbers and elapsed milliseconds. For the idle test, a second machine ran the receiver over SSH and saved 32 consecutive samples with the largest gap measuring 250 ms. Local tests detected a broken stream, a sequence gap and a three-second timeout. No GPU workload was run during this check.
 
 If the screen freezes while new samples continue arriving at normal intervals, userspace and the network are still making progress. If samples stop, check the network and receiver independently before drawing conclusions about power or a host lockup.
+
+## Rounds 172–173 — client close and idle checks
+
+The [opt-in patch](../patches/round172-from-round169.patch) applies to the Round 169 tree. The read-only module option `prime_no_profile172=1` takes effect only on device 13fd with `prime_compute_bind` enabled. It skips both workload profile callbacks while retaining ring isolation handling. It also logs power management, pending profile work, submission count, outstanding compute fences and failure state when the diagnostic client closes. The default behavior is unchanged.
+
+The original ring begin callback sets the active flag even after the profile request fails. The idle worker then tries to release the profile after a one-second delay. The new close logs showed dynamic power management disabled. In that state the SMU profile function can return EOPNOTSUPP before sending a request. This explains why profile warnings could occur without an actual power transition.
+
+| Test | Result | Remote heartbeat |
+| --- | --- | --- |
+| [Three clients](../tools/check_idle.py), two frames each | 6 pixel matches through fence 21 | 400/400 over 100 seconds |
+| One headless Lane Shift replay | 36 pixel matches through fence 93 | 180/180 over 45 seconds |
+
+The initial vector test also passed all 43,520 sums. All four test clients closed with zero active profile, pending profile work, submissions, outstanding compute fences and driver failures. No profile warnings were recorded after loading the patch. The replay used simulated input, the standard kernel cooldown and synchronous per-frame logging. It averaged 2.86 FPS with the diagnostic overhead. CPU Tctl peaked at 67.1°C during the replay.
+
+The first replay exit check queried only messages after the last checkpoint. The checkpoint already contained the close event. Checking from the start of the replay confirmed a single clean close after the last completed submission. The host remained responsive during the ten-second observation after client exit.
+
+The earlier freeze followed a different, longer workload. These shorter tests establish that the diagnostic mode works. They do not establish that the profile callbacks caused the freeze.

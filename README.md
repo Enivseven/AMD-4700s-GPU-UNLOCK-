@@ -4,6 +4,8 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
+**Rounds 172–173 verified 42 textured frames and four clean test-client closes** with workload profile requests disabled for the diagnostic driver. The remote observer received all 580 heartbeat samples across two runs. The earlier freeze remains unexplained. [Patch and results](docs/COMPUTE_REPEAT.md#rounds-172173--client-close-and-idle-checks)
+
 **Round 171 added remote heartbeat logging.** A second machine recorded all 32 samples during an idle test. The cause of the freeze remains open. [Diagnostics and limits](docs/COMPUTE_REPEAT.md#round-171--freeze-diagnostics)
 
 **Round 170 recorded 108 matching frames across three headless replays.** A freeze was reported with the monitor still on. The next boot detected an unclean shutdown. Only 103 kernel completion records survived, so stability remains unresolved. [Evidence and limits](docs/COMPUTE_REPEAT.md#round-170--repeated-replay-and-interrupted-capture)

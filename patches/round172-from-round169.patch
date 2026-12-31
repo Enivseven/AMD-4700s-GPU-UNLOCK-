@@ -1,0 +1,57 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -10166,6 +10166,17 @@
+ #include <drm/drm_file.h>
+ #include <drm/drm_ioctl.h>
+ 
++/* Fixed at module load so begin/end always use the same policy. */
++static bool prime_no_profile172;
++module_param_named(prime_no_profile172, prime_no_profile172, bool, 0444);
++MODULE_PARM_DESC(prime_no_profile172, "13fd compute diagnostic: omit workload profile requests");
++
++static bool cyan_no_profile172(const struct amdgpu_device *adev)
++{
++	return prime_no_profile172 && prime_compute_bind &&
++	       adev->pdev->device == 0x13fd;
++}
++
+ static bool prime_render136;
+ module_param_named(prime_render136, prime_render136, bool, 0444);
+ struct cyan_add136 {
+@@ -11909,6 +11920,17 @@
+ 	mutex_lock(&compute122_lock);
+ 	d = compute122_ctx;
+ 	if (d && dev == READ_ONCE(render136)) {
++		struct amdgpu_device *adev = d->adev;
++
++		if (cyan_no_profile172(adev))
++			dev_info(adev->dev,
++				 "4700S prime: close172 dpm=%u profile=%u pending=%u submissions=%d fences=%u failed=%u\n",
++				 adev->pm.dpm_enabled,
++				 READ_ONCE(adev->gfx.workload_profile_active),
++				 !!delayed_work_pending(&adev->gfx.idle_work),
++				 atomic_read(&adev->gfx.total_submission_cnt),
++				 amdgpu_fence_count_emitted(d->shader.owner),
++				 compute122_failed);
+ 		bank = cyan_bank151_get(&d->shader, file, false);
+ 		if (bank >= 0)
+ 			d->shader.banks[bank] = (struct cyan_bank151){};
+@@ -15359,14 +15381,16 @@
+ 
+ static void gfx_v10_0_ring_begin_use(struct amdgpu_ring *ring)
+ {
+-	amdgpu_gfx_profile_ring_begin_use(ring);
++	if (!cyan_no_profile172(ring->adev))
++		amdgpu_gfx_profile_ring_begin_use(ring);
+ 
+ 	amdgpu_gfx_enforce_isolation_ring_begin_use(ring);
+ }
+ 
+ static void gfx_v10_0_ring_end_use(struct amdgpu_ring *ring)
+ {
+-	amdgpu_gfx_profile_ring_end_use(ring);
++	if (!cyan_no_profile172(ring->adev))
++		amdgpu_gfx_profile_ring_end_use(ring);
+ 
+ 	amdgpu_gfx_enforce_isolation_ring_end_use(ring);
+ }
