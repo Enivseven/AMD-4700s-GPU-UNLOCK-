@@ -1,0 +1,112 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -8188,6 +8188,32 @@
+ 	return 0;
+ }
+ 
++/* Keep the corrected image and JT identical to the GTT experiment.
++ * Use the existing checked I/O mapping for all writes and readback.
++ */
++static int gfx10_stage188(struct amdgpu_device *adev, struct amdgpu_bo *bo,
++			  u64 addr, unsigned int offset, const void *src,
++			  unsigned int len, const char *name)
++{
++	void *padded;
++	int r;
++
++	if (!gfx10_cyan187(adev))
++		return gfx10_copy_local_fw(adev, bo, addr, offset, src, len, name);
++	if (prime_local_fw != 2 || offset ||
++	    (len != 0x40200 && len != 0x40180))
++		return -EINVAL;
++	padded = kvzalloc(len + 0x200, GFP_KERNEL);
++	if (!padded)
++		return -ENOMEM;
++	memcpy(padded, src, len);
++	r = gfx10_copy_local_fw(adev, bo, addr, 0, padded, len + 0x200, name);
++	kvfree(padded);
++	if (!r)
++		amdgpu_device_flush_hdp(adev, NULL);
++	return r;
++}
++
+ static int gfx_v10_0_cp_gfx_load_pfp_microcode(struct amdgpu_device *adev)
+ {
+ 	int r;
+@@ -8231,11 +8257,11 @@
+ 	}
+ 
+ 	if (gfx10_local_fw(adev, true))
+-		r = gfx10_copy_local_fw(adev, adev->gfx.pfp.pfp_fw_obj,
++		r = gfx10_stage188(adev, adev->gfx.pfp.pfp_fw_obj,
+ 					adev->gfx.pfp.pfp_fw_gpu_addr, offset, fw_data, fw_size, "PFP");
+ 	else
+ 		memcpy(adev->gfx.pfp.pfp_fw_ptr, fw_data, fw_size);
+-	if (gfx10_cyan187(adev))
++	if (gfx10_cyan187(adev) && !prime_local_fw)
+ 		memset((u8 *)adev->gfx.pfp.pfp_fw_ptr + fw_size, 0, 0x200);
+ 
+ 	amdgpu_bo_kunmap(adev->gfx.pfp.pfp_fw_obj);
+@@ -8409,11 +8435,11 @@
+ 	}
+ 
+ 	if (gfx10_local_fw(adev, false))
+-		r = gfx10_copy_local_fw(adev, adev->gfx.ce.ce_fw_obj,
++		r = gfx10_stage188(adev, adev->gfx.ce.ce_fw_obj,
+ 					adev->gfx.ce.ce_fw_gpu_addr, 0, fw_data, fw_size, "CE");
+ 	else
+ 		memcpy(adev->gfx.ce.ce_fw_ptr, fw_data, fw_size);
+-	if (gfx10_cyan187(adev))
++	if (gfx10_cyan187(adev) && !prime_local_fw)
+ 		memset((u8 *)adev->gfx.ce.ce_fw_ptr + fw_size, 0, 0x200);
+ 
+ 	amdgpu_bo_kunmap(adev->gfx.ce.ce_fw_obj);
+@@ -8517,11 +8543,11 @@
+ 	}
+ 
+ 	if (gfx10_local_fw(adev, false))
+-		r = gfx10_copy_local_fw(adev, adev->gfx.me.me_fw_obj,
++		r = gfx10_stage188(adev, adev->gfx.me.me_fw_obj,
+ 					adev->gfx.me.me_fw_gpu_addr, 0, fw_data, fw_size, "ME");
+ 	else
+ 		memcpy(adev->gfx.me.me_fw_ptr, fw_data, fw_size);
+-	if (gfx10_cyan187(adev))
++	if (gfx10_cyan187(adev) && !prime_local_fw)
+ 		memset((u8 *)adev->gfx.me.me_fw_ptr + fw_size, 0, 0x200);
+ 
+ 	amdgpu_bo_kunmap(adev->gfx.me.me_fw_obj);
+@@ -8751,7 +8777,7 @@
+ 		return -EINVAL;
+ 
+ 	if (gfx10_cyan187(adev)) {
+-		if (prime_pfp_pages || prime_local_fw || prime_map_observe ||
++		if (prime_pfp_pages || (prime_local_fw && prime_local_fw != 2) || prime_map_observe ||
+ 		    gfx10_layout187(adev->gfx.pfp_fw, 0x94, 128) ||
+ 		    gfx10_layout187(adev->gfx.ce_fw, 0x25, 96) ||
+ 		    gfx10_layout187(adev->gfx.me_fw, 0x63, 128))
+@@ -8926,6 +8952,14 @@
+ 	}
+ 	if (prime_scratch_first && prime_ring_trial && atom75_enabled() &&
+ 	    gfx10_atom_trace_enabled(adev) && gfx10_4700s_tcc_profile(adev)) {
++		if (check185) {
++			dev_info(adev->dev, "4700S prime: gfx188 local=%u rb=%#x hqd=%#x ce=%#x csf=%#x roq=%#x\n",
++				 prime_local_fw, RREG32_SOC15(GC, 0, mmCP_RB0_CNTL),
++				 RREG32_SOC15(GC, 0, mmCP_GFX_HQD_CNTL),
++				 RREG32_SOC15(GC, 0, mmCP_GFX_HQD_CE_CNTL),
++				 RREG32_SOC15(GC, 0, mmCP_CSF_STAT),
++				 RREG32_SOC15(GC, 0, mmCP_ROQ_AVAIL));
++		}
+ 		gfx10_13fd_ring_snapshot(adev, "before-first", 0);
+ 		if (ring->wptr || RREG32_SOC15(GC, 0, mmCP_RB0_WPTR) ||
+ 		    RREG32_SOC15(GC, 0, mmCP_RB0_RPTR) ||
+@@ -13512,7 +13546,9 @@
+ 	    adev->gfx.kiq[0].ring.sched.ready ||
+ 	    prime_tcc_trial || (prime_tcc_window && !atom75_enabled()) || prime_tcc_bit_test ||
+ 	    prime_map_observe || prime_gus_observe || prime_vm_mode != (atom75_enabled() ? 1 : 0) ||
+-	    prime_gl2_mode || prime_local_fw || prime_pfp_pages ||
++	    prime_gl2_mode || prime_pfp_pages ||
++	    (prime_local_fw && !(prime_local_fw == 2 && gfx10_cyan187(adev) &&
++				 atom75_enabled() && prime_ring_trial && prime_tcc_window)) ||
+ 	    adev->gmc.vram_start != 0x460000000ULL ||
+ 	    adev->gmc.vram_end != 0x46fffffffULL)
+ 		return -EINVAL;

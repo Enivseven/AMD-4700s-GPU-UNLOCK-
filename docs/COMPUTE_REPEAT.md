@@ -683,3 +683,13 @@ The [Round 187 patch](../tools/round187.patch) applies after Round 186 and chang
 The [layout test](../tools/round187-layout.py) compiled the actual C validator, checked the three installed images and rejected ten invalid cases per image. The [log checker](../tools/round187-check.py) and [synthetic cases](../tools/round187-fixture.py) require the table samples and graphics execution evidence. Hardware results for this change are pending.
 
 The [offline staging test](../tools/round187-staging.py) compiles the GTT copy and jump-table upload statements from the patched driver. It verified all 352 table words, each engine's address and version writes, the copied bytes, zeroed tails and buffer guards. The original path also matched its expected inputs. These are simulated register writes. Run the test with the patched `gfx_v10_0.c` path as its only argument on a host with the three Cyan firmware files installed in XZ format.
+
+## Round 187 hardware result and Round 188 firmware placement test
+
+All 12 sampled entries matched the corrected PFP, CE and ME jump tables. The graphics queue descriptor passed its checks. The first graphics command still timed out. The instruction pointers remained at 2, the write pointer reached 0x100, the read pointer stayed zero and scratch stayed at 0xcafedead. All three caches showed 0x22 and no VM fault was reported. Queue shutdown was unconfirmed. The corrected image offsets alone did not restore execution.
+
+The working compute engine uses the reserved memory region. Round 187 placed the graphics firmware in GTT. The [Round 188 patch](../tools/round188.patch) allows the existing local allocation path for the corrected images in the isolated queue test. It checks placement, copies and reads back the complete padded images through the kernel mapping, and flushes HDP after each successful copy. The graphics command ring stays in GTT. This test changes both placement and copy visibility, so a positive result would need a follow-up to separate them.
+
+The [staging test](../tools/round188-test.py) exercises the actual helper with simulated memory and error paths. The [checker](../tools/round188-check.py) and [fixtures](../tools/round188-fixture.py) require three local readbacks, jump-table checks, scratch execution, fence and interrupt completion, clean queue shutdown and compute recovery. Hardware results are pending.
+
+If the PCs advance, check scratch and fence completion separately. If they remain at 2, compare the ring control readbacks with the BC-250 value of 0xa0080a. The 4700S reported 0x80a for the graphics descriptor control in Round 187. The differing bits encode MIN_AVAILSZ and MIN_IB_AVAILSZ.
