@@ -1,0 +1,71 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -11644,6 +11644,59 @@
+ /* Diagnostic ABI only. No user packets, GPU addresses, GEM or mmap. */
+ static struct drm_device *render136;
+ static unsigned long next136;
++/* Short, explicitly armed timing trials for the bounded scene shader. */
++static unsigned int cyan_gap160 = 250;
++static unsigned int cyan_left160;
++
++static int cyan_set_gap160(const char *val, const struct kernel_param *kp)
++{
++	unsigned int ms;
++	int r = kstrtouint(val, 10, &ms);
++
++	if (r)
++		return r;
++	if (ms != 250 && ms != 125 && ms != 83)
++		return -EINVAL;
++	mutex_lock(&compute122_lock);
++	cyan_gap160 = ms;
++	cyan_left160 = ms == 250 ? 0 : 23;
++	mutex_unlock(&compute122_lock);
++	return 0;
++}
++
++static int cyan_get_gap160(char *buf, const struct kernel_param *kp)
++{
++	int n;
++
++	mutex_lock(&compute122_lock);
++	n = scnprintf(buf, PAGE_SIZE, "%u %u\n", cyan_gap160, cyan_left160);
++	mutex_unlock(&compute122_lock);
++	return n;
++}
++
++static const struct kernel_param_ops cyan_ops160 = {
++	.set = cyan_set_gap160,
++	.get = cyan_get_gap160,
++};
++module_param_cb(cyan_scene_trial_ms, &cyan_ops160, NULL, 0600);
++MODULE_PARM_DESC(cyan_scene_trial_ms, "Scene cooldown trial (125 or 83 ms for 23 gaps, 250 to reset)");
++
++/* Caller holds compute122_lock. Cancel on error or a different workload. */
++static unsigned int cyan_delay160(bool scene_ok)
++{
++	unsigned int ms = 250;
++
++	if (scene_ok && cyan_left160) {
++		ms = cyan_gap160;
++		cyan_left160--;
++	} else {
++		cyan_left160 = 0;
++	}
++	if (!cyan_left160)
++		cyan_gap160 = 250;
++	return ms;
++}
++
+ 
+ /* All owner, validity and memory transitions use compute122_lock. */
+ static int cyan_bank151_get(struct gfx10_shader94 *s, struct drm_file *file, bool create)
+@@ -11797,7 +11850,7 @@
+ 	}
+ 	if (!r && job)
+ 		d->shader.banks[bank].valid |= BIT(job->dest);
+-	next136 = jiffies + msecs_to_jiffies(250);
++	next136 = jiffies + msecs_to_jiffies(cyan_delay160(!r && frame && frame->scene));
+ 	compute122_failed = !!r;
+ 	dev_info(adev->dev, "4700S prime: render136 seq=%u rc=%d op=%u steps=%u fp32=%u matrix=%u resident=%u frame=%u\n",
+ 		 q->fence_drv.sync_seq, r, op, program ? program->length : 0, fp32, matrix, !!job, !!frame);

@@ -244,7 +244,7 @@ SDL_VIDEODRIVER=dummy python3 tools/viewer.py /dev/dri/renderD130 --scale 3 --ch
 
 The [recorded run](lane-shift.png) used a scripted player on the 4700S with two WGPs. The ship collided, restarted and won. All 442,368 GPU pixels across 36 frames matched independent software calculations. All 36 scaled SDL buffers matched at 384×288. The saved animation was decoded and checked. Its playback includes pauses at the loss and win screens.
 
-The driver retains its cooldown. The game advances roughly three steps per second. Testing used SDL's headless display. A separate synthetic keyboard test paused for cooling after two frames. After cooling, the six-frame rerun passed movement, restart, pause, resume and quit checks. Physical keyboard and monitor output remain unverified.
+The driver retains its cooldown. The game advances roughly three steps per second. Testing used SDL's headless display. A separate synthetic keyboard test paused for cooling after two frames. After cooling, the six-frame rerun passed movement, restart, pause, resume and quit checks. The operator subsequently confirmed desktop gameplay in Round 160.
 
 ### Play
 
@@ -255,3 +255,23 @@ python3 tools/lane_shift.py /dev/dri/renderD130
 ```
 
 Move with the left and right arrows or A and D. Press P to pause or resume, R to restart and Escape to quit.
+
+## Round 160 — desktop gameplay and scene timing
+
+The operator confirmed Lane Shift worked on the desktop. The corresponding kernel log showed 60 successful scene jobs on the 4700S. Every job completed with 12,288 valid outputs and intact guards. The median time between completion log entries was 347 ms. This agrees with the game's 340 ms step delay. The host still handles display output through SDL.
+
+### Short offscreen trials
+
+The [timing client](../tools/pace.py) submitted the same 24 panel scenes from Round 157 at each interval. It compared each returned RGBA buffer with the recorded pixels. The two-WGP configuration completed 72 jobs through fence 153 with zero retries, pixel mismatches, guard changes or logged GPU faults in the three test windows.
+
+| Driver cooldown | Median synchronous call | Verified frames per second |
+| --- | ---: | ---: |
+| 250 ms | 2.839 ms | 3.86 |
+| 125 ms | 2.832 ms | 7.47 |
+| 83 ms | 2.825 ms | 10.89 |
+
+Rate is measured across 23 intervals between submission starts. The client waited the selected cooldown plus 6 ms after each call. Call time includes the driver round trip and readback. The fastest trial lasted about 2.1 seconds and establishes neither sustained throughput nor a safe continuous load. The benchmark does not include SDL presentation.
+
+The [driver patch](../patches/round160-from-round156.patch) keeps 250 ms as the default. A privileged test setting permits 23 shorter gaps on the scene path. The driver resets the setting when the budget expires or a different job reaches the cooldown calculation. The test runner checked that the setting returned to 250 ms with no remaining trial gaps after each run. Lane Shift retains its original timing.
+
+Cooling checks stopped the first reload attempt when CPU Tctl reached 89.4°C before the new module loaded. The board cooled before the next attempt. Tctl is a CPU reading and gives no direct measurement of VRM temperature.
