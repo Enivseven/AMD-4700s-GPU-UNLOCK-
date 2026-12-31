@@ -693,3 +693,11 @@ The working compute engine uses the reserved memory region. Round 187 placed the
 The [staging test](../tools/round188-test.py) exercises the actual helper with simulated memory and error paths. The [checker](../tools/round188-check.py) and [fixtures](../tools/round188-fixture.py) require three local readbacks, jump-table checks, scratch execution, fence and interrupt completion, clean queue shutdown and compute recovery. Hardware results are pending.
 
 If the PCs advance, check scratch and fence completion separately. If they remain at 2, compare the ring control readbacks with the BC-250 value of 0xa0080a. The 4700S reported 0x80a for the graphics descriptor control in Round 187. The differing bits encode MIN_AVAILSZ and MIN_IB_AVAILSZ.
+
+## Round 188 graphics queue execution
+
+The 4700S passed its kernel graphics queue test. In Round 187 the management and compute queues both wrote `0xdeadbeef`, but graphics left `0xcafedead` unchanged and its read pointer stayed at zero. In Round 188 the graphics queue wrote `0xdeadbeef` and both pointers reached `0x100`. The clear-state fence completed in four polls. A separate graphics indirect buffer wrote `0x1840babe`, signaled fence `0x1840f00d`, preserved guard `0x1840face` and delivered the interrupt. Queue teardown and the subsequent compute check passed.
+
+This run kept the corrected firmware offsets, moved the graphics firmware to reserved local memory and added an HDP flush. The test did not isolate those two changes. The descriptor control remained `0x80a`.
+
+The regular-user Vulkan compute regression passed with `DRI_PRIME=1`, including 1,024 FP32 values, 32/32 decisions and 32 verified headless game frames. The kernel unmapped graphics before exposing the render node. A userspace graphics draw on this board remains unverified.
