@@ -1,0 +1,54 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -12455,12 +12455,39 @@
+ 		if (d->gfx_live) {
+ 			struct amdgpu_ring *g = &adev->gfx.gfx_ring[0];
+ 
++			struct drm_sched_init_args args = {
++				.ops = &amdgpu_sched_ops,
++				.num_rqs = DRM_SCHED_PRIORITY_COUNT,
++				.credit_limit = 1,
++				.timeout = MAX_SCHEDULE_TIMEOUT,
++				.name = g->name,
++				.dev = adev->dev,
++			};
++
++			/* The diagnostic bind exits before amdgpu_device_init_schedulers().
++			 * Mirror the single-credit KCQ setup in gfx10_sched119().
++			 */
++			dev_info(adev->dev, "4700S prime: gfx190 ops=%u no_sched=%u no_user=%u ready=%u depth=%u fence=%u irq=%u\n",
++				 !!g->sched.ops, g->no_scheduler, g->no_user_submission,
++				 g->sched.ready, g->num_hw_submission,
++				 g->fence_drv.initialized, !!g->fence_drv.irq_src);
+ 			r = -EINVAL;
+-			if (g->sched.ops == &amdgpu_sched_ops && !g->no_scheduler &&
++			if (!g->sched.ops && !g->no_scheduler && g->num_hw_submission &&
+ 			    !g->no_user_submission && !g->sched.ready &&
+ 			    g->fence_drv.initialized && g->fence_drv.irq_src &&
+-			    !atomic_read(&g->sched.credit_count) && !amdgpu_fence_count_emitted(g))
+-				r = amdgpu_irq_get(adev, g->fence_drv.irq_src, g->fence_drv.irq_type);
++			    !amdgpu_fence_count_emitted(g)) {
++				r = drm_sched_init(&g->sched, &args);
++				if (r) {
++					g->sched.ops = NULL;
++				} else {
++					r = amdgpu_irq_get(adev, g->fence_drv.irq_src, g->fence_drv.irq_type);
++					if (r) {
++						drm_sched_fini(&g->sched);
++						g->sched.ops = NULL;
++					}
++				}
++			}
++			dev_info(adev->dev, "4700S prime: gfx190 scheduler and IRQ rc=%d\n", r);
+ 			if (r) {
+ 				amdgpu_irq_put(adev, q->fence_drv.irq_src, q->fence_drv.irq_type);
+ 				goto out;
+@@ -12858,6 +12885,8 @@
+ 		}
+ 		g->sched.ready = false;
+ 		amdgpu_irq_put(adev, g->fence_drv.irq_src, g->fence_drv.irq_type);
++		drm_sched_fini(&g->sched);
++		g->sched.ops = NULL;
+ 	}
+ 	r = gfx10_unmap189(g, &uncertain, 0);
+ 	if (!r)

@@ -1,0 +1,22 @@
+--- a/src/amd/common/ac_cmdbuf.c
++++ b/src/amd/common/ac_cmdbuf.c
+@@ -54,7 +54,7 @@
+ {
+    const struct radeon_info *info = pm4->info;
+    /* The 13fd single-KCQ test uses the same SA0 mask as the native client. */
+-   const bool cyan_kcq = !info->has_graphics && info->pci_id == 0x13fd &&
++   const bool cyan_kcq = info->pci_id == 0x13fd &&
+                          info->family == CHIP_GFX1013;
+    const uint32_t compute_cu_en = cyan_kcq ? 1u :
+       (S_00B858_SH0_CU_EN(info->spi_cu_en) | S_00B858_SH1_CU_EN(info->spi_cu_en));
+--- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c
+@@ -597,7 +597,7 @@
+     * in zero-initialized GTT instead of requesting uninitialized VRAM.
+     */
+    if (ws->info.pci_id == 0x13fd && ws->info.family == CHIP_GFX1013 &&
+-       !ws->info.has_graphics && (initial_domain == RADEON_DOMAIN_VRAM ||
++       (initial_domain == RADEON_DOMAIN_VRAM ||
+                                   initial_domain == RADEON_DOMAIN_VRAM_GTT))
+       initial_domain = RADEON_DOMAIN_GTT;
+ 

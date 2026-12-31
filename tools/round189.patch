@@ -1,0 +1,193 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -11708,7 +11708,12 @@
+ 	return r;
+ }
+ 
++static bool prime_gfx189;
++module_param_named(prime_gfx189, prime_gfx189, bool, 0444);
++MODULE_PARM_DESC(prime_gfx189, "13fd retain verified graphics queue for native submission");
++
+ struct gfx10_deferred96 {
++	bool gfx_live;
+ 	struct list_head node;
+ 	struct amdgpu_device *adev;
+ 	struct gfx10_shader94 shader;
+@@ -12415,6 +12420,8 @@
+ /* CPU page tables only. The VM entities need a scheduler for their
+  * lifetime, as in gfx10_vm119_map. No SDMA packets go to this queue.
+  */
++static int gfx10_release189(struct gfx10_deferred96 *d);
++
+ int compute122_native_prepare(struct amdgpu_device *adev)
+ {
+ 	struct amdgpu_vm_manager *m = &adev->vm_manager;
+@@ -12444,8 +12451,32 @@
+ 		r = amdgpu_irq_get(adev, q->fence_drv.irq_src, q->fence_drv.irq_type);
+ 		if (r)
+ 			goto out;
+-		/* Only this KCQ is mapped. No file exists yet. */
++		/* Publish only queues that completed their hardware tests. */
++		if (d->gfx_live) {
++			struct amdgpu_ring *g = &adev->gfx.gfx_ring[0];
++
++			r = -EINVAL;
++			if (g->sched.ops == &amdgpu_sched_ops && !g->no_scheduler &&
++			    !g->no_user_submission && !g->sched.ready &&
++			    g->fence_drv.initialized && g->fence_drv.irq_src &&
++			    !atomic_read(&g->sched.credit_count) && !amdgpu_fence_count_emitted(g))
++				r = amdgpu_irq_get(adev, g->fence_drv.irq_src, g->fence_drv.irq_type);
++			if (r) {
++				amdgpu_irq_put(adev, q->fence_drv.irq_src, q->fence_drv.irq_type);
++				goto out;
++			}
++		}
+ 		memset(adev->gpu_sched, 0, sizeof(adev->gpu_sched));
++		if (d->gfx_live) {
++			struct amdgpu_ring *g = &adev->gfx.gfx_ring[0];
++
++			s = &adev->gpu_sched[AMDGPU_HW_IP_GFX][AMDGPU_RING_PRIO_DEFAULT];
++			s->sched[0] = &g->sched;
++			s->num_scheds = 1;
++			g->sched.ready = true;
++			dev_info(adev->dev, "4700S prime: gfx189 ready %s seq=%u\n",
++				 g->name, g->fence_drv.sync_seq);
++		}
+ 		s = &adev->gpu_sched[AMDGPU_HW_IP_COMPUTE][AMDGPU_RING_PRIO_DEFAULT];
+ 		s->sched[0] = &q->sched;
+ 		s->num_scheds = 1;
+@@ -12501,6 +12532,12 @@
+ 		q->sched.ready = false;
+ 		amdgpu_irq_put(adev, q->fence_drv.irq_src, q->fence_drv.irq_type);
+ 	}
++	if (d->gfx_live && gfx10_release189(d)) {
++		mutex_lock(&gfx10_pending96_lock);
++		list_add_tail(&d->node, &gfx10_pending96);
++		mutex_unlock(&gfx10_pending96_lock);
++		goto out;
++	}
+ 	if (adev->vm_manager.vm_pte_num_scheds == 1 &&
+ 	    adev->vm_manager.vm_pte_scheds[0] == &q->sched) {
+ 		adev->vm_manager.vm_pte_num_scheds = 0;
+@@ -12786,6 +12823,48 @@
+ 	return r;
+ }
+ 
++static int gfx10_unmap189(struct amdgpu_ring *g, bool *uncertain, int r)
++{
++	struct amdgpu_device *adev = g->adev;
++	bool removed = false;
++	int unload, check, halt;
++
++	unload = gfx10_kgq181_packet(g, false, &removed);
++	check = gfx10_kgq181_state(g, "unmapped", false);
++	halt = gfx_v10_0_cp_gfx_enable(adev, false);
++	*uncertain = !removed || unload || check || halt ||
++		     RREG32_SOC15(GC, 0, mmCP_ME_CNTL) != 0x15000000 ||
++		     RREG32_SOC15(GC, 0, mmCP_MEC_CNTL);
++	dev_info(adev->dev, "4700S prime: kgq181 unmap=%d check=%d halt=%d uncertain=%u result=%d\n",
++		 unload, check, halt, *uncertain, r);
++	return *uncertain ? -EIO : r;
++}
++
++static int gfx10_release189(struct gfx10_deferred96 *d)
++{
++	struct amdgpu_device *adev = d->adev;
++	struct amdgpu_ring *g = &adev->gfx.gfx_ring[0];
++	bool uncertain;
++	int i, r;
++
++	if (g->sched.ready) {
++		flush_workqueue(g->sched.submit_wq);
++		for (i = 0; i < 500 && (atomic_read(&g->sched.credit_count) ||
++		     amdgpu_fence_count_emitted(g)); i++)
++			usleep_range(1000, 1200);
++		if (atomic_read(&g->sched.credit_count) || amdgpu_fence_count_emitted(g)) {
++			dev_err(adev->dev, "4700S prime: gfx189 queue not drained\n");
++			return -EBUSY;
++		}
++		g->sched.ready = false;
++		amdgpu_irq_put(adev, g->fence_drv.irq_src, g->fence_drv.irq_type);
++	}
++	r = gfx10_unmap189(g, &uncertain, 0);
++	if (!r)
++		d->gfx_live = false;
++	return r;
++}
++
+ static int gfx10_kgq181_trial(struct amdgpu_device *adev, u32 slot, u64 addr,
+ 			     struct gfx10_shader94 *shader,
+ 			     bool *uncertain)
+@@ -12793,9 +12872,9 @@
+ 	struct amdgpu_ring *g = &adev->gfx.gfx_ring[0];
+ 	struct v10_gfx_mqd *mqd = g->mqd_ptr;
+ 	const u32 tag = 0x1810f00d;
+-	bool mapped = false, removed = false;
++	bool mapped = false;
+ 	u32 i, value = 0, scratch;
+-	int r, check, unload, halt;
++	int r, check;
+ 
+ 	if (adev->pdev->device != 0x13fd || !amdgpu_async_gfx_ring ||
+ 	    !prime_scratch_first || prime_ring_perf || !prime_compute_bind ||
+@@ -12882,16 +12961,10 @@
+ 		 value, i, r);
+ 	if (!r && prime_ib184)
+ 		r = gfx10_ib184(g, shader, slot, addr);
++	if (!r && prime_gfx189)
++		return 0;
+ unmap:
+-	unload = gfx10_kgq181_packet(g, false, &removed);
+-	check = gfx10_kgq181_state(g, "unmapped", false);
+-	halt = gfx_v10_0_cp_gfx_enable(adev, false);
+-	*uncertain = !removed || unload || check || halt ||
+-		     RREG32_SOC15(GC, 0, mmCP_ME_CNTL) != 0x15000000 ||
+-		     RREG32_SOC15(GC, 0, mmCP_MEC_CNTL);
+-	dev_info(adev->dev, "4700S prime: kgq181 unmap=%d check=%d halt=%d uncertain=%u result=%d\n",
+-		 unload, check, halt, *uncertain, r);
+-	return *uncertain ? -EIO : r;
++	return gfx10_unmap189(g, uncertain, r);
+ }
+ 
+ static int gfx10_kcq93_trial(struct amdgpu_device *adev, bool *clean)
+@@ -12905,6 +12978,9 @@
+ 	u64 addr;
+ 	int r, check, unload;
+ 
++	if (prime_gfx189 && (!prime_kgq181 || !prime_ib184 || !prime_compute_bind ||
++			     !prime_cs177 || amdgpu_runtime_pm))
++		return -EINVAL;
+ 	if (prime_shader_trial && (!prime_shader_se || prime_shader_se > 3 ||
+ 				   !prime_shader_sa || prime_shader_sa > 3))
+ 		return -EINVAL;
+@@ -13021,6 +13097,7 @@
+ 			 r, uncertain);
+ 		if (uncertain)
+ 			goto defer;
++		d->gfx_live = !r && prime_gfx189;
+ 		if (!r)
+ 			r = gfx10_hqd121(q, "after-kgq", true, d->shader.last_ib_vmid);
+ 	}
+@@ -13040,6 +13117,10 @@
+ 		r = -EBUSY;
+ 	}
+ unmap_queue:
++	if (d->gfx_live && gfx10_release189(d)) {
++		r = -EIO;
++		goto defer;
++	}
+ 	unload = gfx10_kcq93_map(q, false, &unmap);
+ 	check = gfx10_kcq93_state(q, "unmapped", false);
+ 	dev_info(adev->dev, "4700S prime: kcq93 unmap=%d issued=%u check=%d result=%d\n",
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_ctx.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_ctx.c
+@@ -439,7 +439,8 @@
+ 	struct drm_sched_entity *ctx_entity;
+ 
+ 	if (compute122_active(ctx->mgr->adev) &&
+-	    (hw_ip != AMDGPU_HW_IP_COMPUTE || ring || instance))
++	    (ring || instance || (hw_ip != AMDGPU_HW_IP_COMPUTE &&
++	     (hw_ip != AMDGPU_HW_IP_GFX || !ctx->mgr->adev->gfx.gfx_ring[0].sched.ready))))
+ 		return -EINVAL;
+ 
+ 	if (hw_ip >= AMDGPU_HW_IP_NUM) {

@@ -701,3 +701,13 @@ The 4700S passed its kernel graphics queue test. In Round 187 the management and
 This run kept the corrected firmware offsets, moved the graphics firmware to reserved local memory and added an HDP flush. The test did not isolate those two changes. The descriptor control remained `0x80a`.
 
 The regular-user Vulkan compute regression passed with `DRI_PRIME=1`, including 1,024 FP32 values, 32/32 decisions and 32 verified headless game frames. The kernel unmapped graphics before exposing the render node. A userspace graphics draw on this board remains unverified.
+
+## Round 189 repeat and Round 190 scheduler fix
+
+A second hardware run passed the graphics scratch write, clear-state fence, indirect buffer, interrupt and compute queue recheck. This time the kernel kept the graphics queue mapped through the recheck. Render node registration then failed with `-EINVAL`. Graphics and compute both unmapped cleanly. No userspace work ran on this build.
+
+The diagnostic path returns from `amdgpu_device_ip_init` before `amdgpu_device_init_schedulers`. Compute creates its scheduler in `gfx10_sched119`. Round 189 required an existing graphics scheduler without creating one. Round 190 initializes one with a single outstanding job, logs the prerequisites and pairs scheduler cleanup with interrupt release. The hardware result is pending.
+
+For source review, apply `tools/round189.patch` then `tools/round190.patch` to the Round 188 driver. The experimental option `prime_gfx189` defaults off. The lab scheduler uses an unbounded kernel timeout, so a failed submission can require a power cycle. This is unsuitable for a production desktop. The private RADV build adds `tools/mesa189.patch` after the compute changes to keep GTT allocation and the limited compute mask when graphics is exposed.
+
+The next checks are separate regular-user submissions via `tools/round189-compute.c` and `tools/round189-gfx.c`. Each requires one available ring of each type, its own marker, a completed fence and 1,023 unchanged guard words. A graphics draw still needs pixel verification.
