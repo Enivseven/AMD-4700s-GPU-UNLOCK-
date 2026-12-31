@@ -17,6 +17,9 @@ class Add(c.Structure):
 class Math(Add):
     _fields_ = [('op',c.c_uint32)]
 
+class Program(Add):
+    _fields_ = [('length',c.c_uint32),('steps',c.c_uint32*16)]
+
 OPS = ('add','sub','mul','xor','and','or','min','max')
 
 def request(number, payload):
@@ -57,11 +60,29 @@ class Device:
         op=OPS.index(operation)
         if op and self.minor<1:
             raise NotImplementedError('Operation requires cyan_compute 1.1')
+        return self._dispatch(x,y,op,None)
+
+    def program(self,steps,x,y):
+        """Start with X. Apply 1..16 (operation, source) pairs using y, x or acc."""
+        if self.minor<2:
+            raise NotImplementedError('Program requires cyan_compute 1.2')
+        if not 1<=len(steps)<=16:
+            raise ValueError('Expected 1..16 steps')
+        words=[OPS.index(op)+8*('y','x','acc').index(src) for op,src in steps]
+        return self._dispatch(x,y,0,words)
+
+    def _dispatch(self,x,y,op,words):
         if len(x)!=len(y) or len(x)>4096:
             raise ValueError('Expected equal lengths up to 4096')
         result=[]
         for start in range(0,len(x),512):
-            a=Math(version=1,count=512,op=op) if op else Add(version=1,count=512)
+            if words is not None:
+                a=Program(version=1,count=512,length=len(words))
+                a.steps[:len(words)]=words
+                command=0x42
+            else:
+                a=Math(version=1,count=512,op=op) if op else Add(version=1,count=512)
+                command=0x41 if op else 0x40
             n=min(512,len(x)-start)
             a.x[:n]=x[start:start+n]
             a.y[:n]=y[start:start+n]
@@ -69,7 +90,7 @@ class Device:
             deadline=time.monotonic()+5
             while True:
                 try:
-                    fcntl.ioctl(self.fd,request(0x41 if op else 0x40,a),a,True)
+                    fcntl.ioctl(self.fd,request(command,a),a,True)
                     break
                 except OSError as exc:
                     if exc.errno!=errno.EAGAIN or time.monotonic()>=deadline:

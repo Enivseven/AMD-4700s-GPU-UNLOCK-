@@ -1,0 +1,188 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -10196,7 +10196,58 @@
+ 	}
+ }
+ 
++/* Fixed load/store envelope. Only register arithmetic can vary. */
++struct cyan_program143 {
++	struct cyan_add136 vectors;
++	__u32 length;
++	__u32 steps[16];
++};
++#define DRM_CYAN_PROGRAM 2
++#define DRM_IOCTL_CYAN_PROGRAM DRM_IOWR(DRM_COMMAND_BASE + DRM_CYAN_PROGRAM, struct cyan_program143)
++
++static u32 cyan_eval143(const struct cyan_program143 *p, u32 op, u32 x, u32 y)
++{
++	u32 acc = x, j;
++
++	if (!p)
++		return cyan_expected140(op, x, y);
++	for (j = 0; j < p->length; j++) {
++		u32 step = p->steps[j];
++		u32 rhs = step < 8 ? y : (step < 16 ? x : acc);
++
++		acc = cyan_expected140(step & 7, acc, rhs);
++	}
++	return acc;
++}
++
++static void cyan_emit143(u32 *dst, const u32 *base, const struct cyan_program143 *p)
++{
++	/* LLVM gfx1010 encodings with v4 as accumulator. Source 1 selects
++	 * v5 (Y), v6 (saved X), or v4. MUL uses two dwords.
++	 */
++	static const u32 opcode[] = {
++		0x4a080b04, 0x4c080b04, 0x00020b04, 0x3a080b04,
++		0x36080b04, 0x38080b04, 0x26080b04, 0x28080b04,
++	};
++	static const u32 src[] = { 0x0b00, 0x0d00, 0x0900 };
++	u32 j, pos = 13;
++
++	BUILD_BUG_ON((13 + 1 + 2 * 16 + 4) * sizeof(u32) > 256);
++	memcpy(dst, base, 13 * sizeof(u32));
++	dst[pos++] = 0x7e0c0304; /* v_mov_b32 v6, v4 */
++	for (j = 0; j < p->length; j++) {
++		u32 step = p->steps[j];
++		u32 kind = step & 7;
++
++		if (kind == 2)
++			dst[pos++] = 0xd5690004;
++		dst[pos++] = (opcode[kind] & ~0x00000f00U) | src[step >> 3];
++	}
++	memcpy(dst + pos, base + 14, 4 * sizeof(u32));
++}
++
+ struct gfx10_shader94 {
++	const struct cyan_program143 *program143;
+ 	u32 op140;
+ 	struct cyan_add136 *request136;
+ 	struct amdgpu_bo *bo;
+@@ -10358,7 +10409,7 @@
+ 		0xbf8c3f70, 0x4a080b04, 0x7e0a0203, 0xdc748000,
+ 		0x00000402, 0xbf810000,
+ 	};
+-	/* gfx1010 v4 = op(v4,v5). Keep slots 4..8 for diagnostics and 13..15 for prefetch. */
++	/* gfx1010 v4 = op(v4,v5). Slots 4..8 are diagnostics, 13 is programmable, 14..15 are padding. */
+ 	static const u32 slots141[] = { 0, 1, 2, 3, 9, 10, 11, 12 };
+ 	static const u32 math140[][2] = {
+ 		{ 0x4c080b04 }, { 0xd5690004, 0x00020b04 }, { 0x3a080b04 },
+@@ -10445,7 +10496,14 @@
+ 			memcpy(prog + 13, math140[t], words * sizeof(u32));
+ 			memcpy(prog + 13 + words, code + 14, sizeof(code) - 14 * sizeof(u32));
+ 		}
+-		if (s->op140) {
++		if (s->program143) {
++			if (!s->request136 || !q->funcs || !q->funcs->emit_mem_sync)
++				return -EINVAL;
++			BUILD_BUG_ON(ARRAY_SIZE(code) != 18);
++			cyan_emit143(mem + 13 * 64, code, s->program143);
++			entry = GFX119_VA + 13 * 256;
++			ib.flags |= AMDGPU_IB_FLAG_EMIT_MEM_SYNC;
++		} else if (s->op140) {
+ 			if (!s->request136 || s->op140 > ARRAY_SIZE(math140))
+ 				return -EINVAL;
+ 			entry = GFX119_VA + slots141[s->op140] * 256;
+@@ -10665,7 +10723,7 @@
+ 			missing++;
+ 			continue;
+ 		}
+-		if (sum != cyan_expected140(s->op140, x, y) || READ_ONCE(in[2 * i]) != x ||
++		if (sum != cyan_eval143(s->program143, s->op140, x, y) || READ_ONCE(in[2 * i]) != x ||
+ 		    READ_ONCE(in[2 * i + 1]) != y) {
+ 			wrong++;
+ 			continue;
+@@ -11241,7 +11299,8 @@
+ static struct drm_device *render136;
+ static unsigned long next136;
+ 
+-static int cyan_run140(struct drm_device *dev, void *data, u32 op)
++static int cyan_run140(struct drm_device *dev, void *data, u32 op,
++		       const struct cyan_program143 *program)
+ {
+ 	struct cyan_add136 *a = data;
+ 	struct gfx10_deferred96 *d;
+@@ -11269,12 +11328,14 @@
+ 		r = amdgpu_irq_get(adev, q->fence_drv.irq_src, q->fence_drv.irq_type);
+ 	if (!r) {
+ 		d->shader.target = 0;
++		d->shader.program143 = program;
+ 		d->shader.op140 = op;
+ 		d->shader.request136 = a;
+ 		q->sched.ready = true;
+ 		r = gfx10_sched119(q, &d->shader, d->slot, adev->wb.gpu_addr + 4ULL * d->slot);
+ 		q->sched.ready = false;
+ 		d->shader.request136 = NULL;
++		d->shader.program143 = NULL;
+ 		d->shader.op140 = 0;
+ 		put = amdgpu_irq_put(adev, q->fence_drv.irq_src, q->fence_drv.irq_type);
+ 		if (!r)
+@@ -11282,8 +11343,8 @@
+ 	}
+ 	next136 = jiffies + msecs_to_jiffies(250);
+ 	compute122_failed = !!r;
+-	dev_info(adev->dev, "4700S prime: render136 seq=%u rc=%d op=%u\n",
+-		 q->fence_drv.sync_seq, r, op);
++	dev_info(adev->dev, "4700S prime: render136 seq=%u rc=%d op=%u steps=%u\n",
++		 q->fence_drv.sync_seq, r, op, program ? program->length : 0);
+ out:
+ 	mutex_unlock(&compute122_lock);
+ 	drm_dev_exit(idx);
+@@ -11292,14 +11353,27 @@
+ 
+ static int cyan_add136_ioctl(struct drm_device *dev, void *data, struct drm_file *file)
+ {
+-	return cyan_run140(dev, data, 0);
++	return cyan_run140(dev, data, 0, NULL);
+ }
+ 
+ static int cyan_math140_ioctl(struct drm_device *dev, void *data, struct drm_file *file)
+ {
+ 	struct cyan_math140 *a = data;
+ 
+-	return cyan_run140(dev, &a->vectors, a->op);
++	return cyan_run140(dev, &a->vectors, a->op, NULL);
++}
++
++static int cyan_program143_ioctl(struct drm_device *dev, void *data, struct drm_file *file)
++{
++	struct cyan_program143 *a = data;
++	u32 j;
++
++	if (!a->length || a->length > ARRAY_SIZE(a->steps))
++		return -EINVAL;
++	for (j = 0; j < a->length; j++)
++		if (a->steps[j] >= 24)
++			return -EINVAL;
++	return cyan_run140(dev, &a->vectors, 0, a);
+ }
+ 
+ static int cyan_open136(struct drm_device *dev, struct drm_file *file)
+@@ -11309,7 +11383,8 @@
+ 
+ static long cyan_ioctl136(struct file *file, unsigned int cmd, unsigned long arg)
+ {
+-	if (cmd != DRM_IOCTL_VERSION && cmd != DRM_IOCTL_CYAN_ADD && cmd != DRM_IOCTL_CYAN_MATH)
++	if (cmd != DRM_IOCTL_VERSION && cmd != DRM_IOCTL_CYAN_ADD &&
++	    cmd != DRM_IOCTL_CYAN_MATH && cmd != DRM_IOCTL_CYAN_PROGRAM)
+ 		return -ENOTTY;
+ 	return drm_ioctl(file, cmd, arg);
+ }
+@@ -11317,6 +11392,7 @@
+ static const struct drm_ioctl_desc cyan_cmds136[] = {
+ 	DRM_IOCTL_DEF_DRV(CYAN_ADD, cyan_add136_ioctl, DRM_RENDER_ALLOW),
+ 	DRM_IOCTL_DEF_DRV(CYAN_MATH, cyan_math140_ioctl, DRM_RENDER_ALLOW),
++	DRM_IOCTL_DEF_DRV(CYAN_PROGRAM, cyan_program143_ioctl, DRM_RENDER_ALLOW),
+ };
+ static const struct file_operations cyan_fops136 = {
+ 	.fop_flags = FOP_UNSIGNED_OFFSET,
+@@ -11332,7 +11408,7 @@
+ 	.ioctls = cyan_cmds136,
+ 	.num_ioctls = ARRAY_SIZE(cyan_cmds136),
+ 	.name = "cyan_compute",
+-	.minor = 1,
++	.minor = 2,
+ 	.desc = "4700S diagnostic compute",
+ 	.major = 1,
+ };

@@ -65,3 +65,26 @@ A second application chained multiply, add, XOR and maximum on 777 elements. Eac
 The [driver patch](../patches/round141-from-round133.patch) requires the experimental Round 133 gfx_v10_0.c with the persistent compute queue already present. The input file SHA-256 is `a3202c2902becb6840187004111b1472cdd90d79caaa2570f89d3f0ce99229ce`. The output file SHA-256 is `f33c0e8f964613def3a97af76b691f08357a46e7d2fcadf0aa3b9b4288b72156`.
 
 The [operation test](../tools/check_math.py) and [chain test](../tools/check_chain.py) take the cyan_compute 1.1 render-node path as their argument. Use the corrected layout for these tests. The interface still supports only fixed operations on a serialized queue. Mesa, Vulkan, ROCm and OpenCL workloads remain unverified.
+
+## Rounds 143–145 — programmable integer arithmetic
+
+The [incremental driver patch](../patches/round143-from-round141.patch) adds a bounded arithmetic program to cyan_compute 1.2. It applies to the Round 141 source. The [Python client](../tools/cyan_compute.py) submits 1–16 steps in one GPU dispatch per 512 elements, up to 4,096 elements per call. The accumulator starts at x. Each step combines it with y, the original x, or the current accumulator. Operations are add, sub, mul, xor, and, or, min and max. Arithmetic wraps modulo 2³².
+
+For example, the following program computes a squared difference in one dispatch. The returned list is [9, 25, 4].
+
+```python
+import sys
+from cyan_compute import Device
+
+with Device(sys.argv[1]) as gpu:
+    print(gpu.program([('sub', 'y'), ('mul', 'acc')], [2, 8, 7], [5, 3, 9]))
+```
+
+The driver generates register arithmetic inside a fixed load/store sequence. Users cannot supply raw machine code, branches, memory addresses or GPU command packets. Each new program uses the same instruction address with a cache sync before dispatch. The driver also checks results on the CPU. These tests measure correctness, not speed.
+
+- The generator matched LLVM across 27 complete 256-byte slots.
+- The [program test](../tools/check_program.py) issued 12 jobs including alternating programs and 16-step cases. All 6,144 results matched. Four malformed requests returned EINVAL without extra dispatches.
+- The [distance test](../tools/check_distance.py) verified 4,001 GPU-computed squares in eight jobs. Python summed the returned elements to 43,260,093.
+- The original eight fixed operations passed 16 more jobs with 8,192 checked results.
+
+All 36 jobs completed. Fences progressed from 9 to 81 without logged GPU page faults or guard changes. The driver still uses one serialized queue. Duplicate debugfs registration and an unsupported fullscreen power-profile request remain open. This interface does not provide general shader submission, Mesa, Vulkan, ROCm or OpenCL.
