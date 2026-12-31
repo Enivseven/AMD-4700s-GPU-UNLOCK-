@@ -91,7 +91,8 @@ def play(node,monitor=None,test=None,*,draw=None):
                 start=time.monotonic()
                 raw=gpu.scene(faces) if draw is None else draw(gpu,faces,n)
                 end=time.monotonic()
-                ready=end+(.089 if fast and n<95 else .34)
+                delay=.260 if draw is not None else .340
+                ready=end+(.089 if fast and n<95 else delay)
                 frame=compose(hud,raw)
                 show(frame)
                 stamp=time.monotonic()

@@ -381,3 +381,22 @@ python3 tools/lane_texture.py /dev/dri/renderD130
 ```
 
 Space starts the game. A/D or the arrow keys steer. P pauses, R restarts and Escape exits.
+
+## Round 168 — textured replay timing
+
+The [replay](../tools/check_lane_texture.py) drove the same 36 turns with synthetic SDL events. Each raw GPU frame matched the CPU renderer and each composed frame matched the Round 167 animation. The driver completed all submissions through fence 209 with zero retries and no guard changes. The unsupported fullscreen power profile message persisted.
+
+| Headless run | Wait after draw | Median draw call | Frame rate |
+| --- | ---: | ---: | ---: |
+| Round 167 | 340 ms | 22.18 ms | 2.75 FPS |
+| Round 168 | 260 ms | 21.98 ms | 3.52 FPS |
+
+The game now caches four repeating stripe images and still uploads one per turn. The shorter application wait accounts for most of the 28% gain. The 250 ms kernel cooldown remains in place. Draw time includes host work and log checks. Frame rate uses the 35 intervals between SDL presentations in dummy video mode. Desktop speed and sustained load remain untested.
+
+With the Round 166 driver active, substitute the correct 4700S render node and run from the repository root.
+
+```sh
+python3 tools/check_lane_texture.py /dev/dri/renderD130 docs/lane167.png
+```
+
+The composed comparison includes text, so a different Pillow font can change the overlay even when the GPU comparison passes. The local run also checked cooling and kernel messages between submissions. The standalone script only checks rendering and replay.

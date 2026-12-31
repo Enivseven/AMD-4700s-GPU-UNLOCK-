@@ -4,6 +4,8 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
+**Round 168 improved textured Lane Shift from 2.75 to 3.52 FPS** in a 36-frame headless replay. All frames matched the earlier capture. [Replay instructions and timing](docs/COMPUTE_REPEAT.md#round-168--textured-replay-timing)
+
 **Round 167 brought textures into Lane Shift.** The 4700S rendered 36 frames in a headless game run with scripted steering. All 442,368 GPU pixels matched the reference. [Controls and results](docs/COMPUTE_REPEAT.md#round-167--textured-lane-shift)
 
 ![Lane Shift with animated ship and obstacle textures](docs/lane167.png)

@@ -2,7 +2,7 @@
 import sys
 from lane_sprint import play
 
-def atlas(n):
+def _make_atlas(n):
     # Even and odd triangles sample opposite halves of one 32x32 image.
     data=bytearray()
     for y in range(32):
@@ -22,6 +22,12 @@ def atlas(n):
                 color=glow
             data.extend((*color,255))
     return bytes(data)
+
+# The stripe phase repeats every four turns. Each draw still uploads its image.
+_IMAGES=tuple(_make_atlas(i) for i in range(4))
+
+def atlas(n):
+    return _IMAGES[n%4]
 
 def draw(gpu,faces,n):
     return gpu.texture(faces,atlas(n))
