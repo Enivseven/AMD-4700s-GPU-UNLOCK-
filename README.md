@@ -4,11 +4,13 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
+**Round 164 completed eight waves at 10.87 FPS without cooling breaks.** The 96-frame headless run lasted 8.74 seconds. [Recording, timings and limits](docs/COMPUTE_REPEAT.md#round-164--uninterrupted-faster-replays)
+
+![Continuous Lane Shift replay](docs/course-live.png)
+
 **Round 163 verified a continuous eight-wave replay at normal pacing.** All 96 frames matched in 24.65 seconds without cooling breaks. [Measurements and monitor timing](docs/COMPUTE_REPEAT.md#round-163--continuous-eight-wave-replay-at-normal-pacing)
 
 **Round 162 verified all eight Lane Shift waves at two speeds.** The faster headless replay reached 10.86–10.87 FPS in four short sections separated by cooling pauses. [Frame checks and limits](docs/COMPUTE_REPEAT.md#round-162--eight-wave-lane-shift-replay)
-
-![Eight-wave replay with pauses removed](docs/course.png)
 
 **Round 161 verified smoother Lane Shift motion in a short headless SDL replay.** The fastest trial reached 10.86 frames per second with four rendered positions per game step. [Timing and test limits](docs/COMPUTE_REPEAT.md#round-161--lane-shift-motion-through-sdl)
 

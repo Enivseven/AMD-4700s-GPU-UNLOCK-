@@ -324,3 +324,18 @@ The [course client](../tools/lane_course.py) now supports a continuous replay. F
 ```sh
 SDL_VIDEODRIVER=dummy python3 tools/lane_course.py /dev/dri/renderD130 full.png --full
 ```
+
+## Round 164 — uninterrupted faster replays
+
+The [eight-wave recording](course-live.png) comes from one uninterrupted 96-frame headless run at the 83 ms setting. Each output went through the 4700S compute driver on two WGPs and SDL2 software rendering on the host. Playback uses a fixed 92 ms per frame. The [per-frame measurements](course-timing.csv) give the actual present intervals and scene call times.
+
+| Driver cooldown | First to last present | FPS | Longest gap | Peak CPU Tctl during rendering |
+| --- | ---: | ---: | ---: | ---: |
+| 125 ms | 12.74 s | 7.46 | 137.68 ms | 62.63°C |
+| 83 ms | 8.74 s | 10.87 | 95.44 ms | 63.25°C |
+
+The controller checked kernel completion, temperature and fan speed after every frame. The client checked the composited image against the previous course and read back the scaled SDL buffer before proceeding. After every 23 shorter gaps the driver reset to its normal delay. The controller verified the reset and renewed the trial after frames 23, 46, 69 and 92, then restored 250 ms after frame 96. Two preflight attempts waited for cooling before the first successful run. No cooling pauses were inserted during either timed run.
+
+All 192 frames matched the saved course. The independent CPU reference also confirmed all 2,359,296 raw GPU pixels. No submission retries, logged GPU faults or changed guards were observed. The final completion sequence was 1451.
+
+The lab controller called the existing course renderer with external pacing and monitoring. The public command-line replay retains its normal full-course delay. The monitoring windows including setup and CPU validation peaked at 70.13°C and 72.75°C respectively. CPU Tctl does not measure VRM temperature. These short scripted runs do not establish extended play stability or interactive frame rate.
