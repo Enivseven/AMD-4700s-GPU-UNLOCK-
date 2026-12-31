@@ -590,3 +590,16 @@ Only the reviewed Vulkan workers need device access. Run each separately and che
 ```
 
 As a regular user, run `python3 vk_lane.py verify frames.rgba --record replay.png`. For interactive testing, `python3 play_vk.py -- ./vk-lane gpu` expects the worker to already have access. Under the current administrator-only diagnostic, keep SDL unprivileged and supply a separately authorized worker command after `--`. Use A/D or arrows to steer, P to pause and Escape to quit. The worker caps a course at 32 frames with 400 ms between submissions. The automated test used `SDL_VIDEODRIVER=dummy` and `--auto`.
+
+## Graphics queue validation
+
+The [offscreen Vulkan test](../tools/vk_triangle.c) checks the first enumerated device and requires a graphics queue. It builds a graphics pipeline with a vertex shader and fragment shader, draws one triangle into a 64 by 64 integer color attachment, and copies the result to a guarded host buffer. A CPU check covers every pixel. The diagonal avoids pixel centers, so edge tie-breaking cannot change the expected result.
+
+| Device | Result |
+| --- | --- |
+| BC-250, 1002:13fe | One draw completed. All 768 triangle pixels and 3,328 background pixels matched. Both guards were intact. |
+| 4700S, 1002:13fd, Round 178 kernel and Round 179 Mesa | DRI_PRIME=1 selected the 4700S. The test exited with status 5 before creating a device or submitting commands because there was no graphics queue. |
+
+Run `bash build-triangle.sh` from the tools directory with the same build dependencies as Round 179. Select `./vk-triangle bc250` on the reference or `DRI_PRIME=1 ./vk-triangle 4700s` on the experimental setup with the appropriate ICDs. The program refuses a different device ID. It does not initialize the board or change any driver settings.
+
+The new per-account build and isolated graphics queue diagnostic have compiled. Their hardware tests remain pending. A successful draw would establish offscreen rasterization. Window presentation and longer game runs require separate tests.
