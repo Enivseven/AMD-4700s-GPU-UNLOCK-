@@ -16,4 +16,12 @@ The repeat run establishes stability for that limited workload. It does not esta
 
 A separate experimental DRM driver registered a render node after completing the 43,520-sum kernel baseline. Linux rejected the first open with EINVAL and a warning in drm_open_helper. The file operations lacked FOP_UNSIGNED_OFFSET. No userspace job ran.
 
-The proposed interface accepts two fixed arrays of 512 unsigned 32-bit integers. It uses a fixed shader, checks the GPU output, and exposes no arbitrary command submission or buffer mappings. Testing the corrected open path and verifying results against hardware fences are still pending. Mesa, ROCm, OpenCL and graphics support remain unverified.
+## Round 137 — first verified userspace compute
+
+An unprivileged process opened the experimental cyan_compute DRM render node twice. It alternated between those two file descriptors for eight 512-element GPU vector additions. All **4,096 sums** matched the caller's independent unsigned 32-bit calculation, including wraparound and a result equal to the guard pattern. Invalid element count, version and ioctl size were rejected.
+
+The 43,520-sum kernel baseline ended at fence 9. The eight userspace submissions completed at fences 11 through 25 in steps of two, with one mapping fence and one dispatch fence per job. VMID 7 was used. No guard changes, missing outputs, placement errors or incorrect sums appeared. The offline checker now parses hexadecimal zero correctly.
+
+The [test client](../tools/round136-client.c) requires the experimental driver. This interface supports a single fixed operation with a shared, serialized diagnostic queue. It exposes no arbitrary shaders, GPU addresses, buffer mappings or independent per-process GPU VMs. Standard Mesa, ROCm, OpenCL and graphics support remain unverified.
+
+Open issues include a duplicate debugfs directory during registration and an unsupported fullscreen power-profile request. Neither prevented the eight jobs from completing. This test did not establish sustained full-die stability.

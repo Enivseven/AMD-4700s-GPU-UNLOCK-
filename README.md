@@ -4,6 +4,8 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
+**Round 137 verified userspace GPU compute.** An unprivileged client submitted eight jobs through a diagnostic DRM render node. All 4,096 sums passed. [Evidence and limitations](docs/COMPUTE_REPEAT.md#round-137--first-verified-userspace-compute)
+
 **Round 135 passed 2,794,880 checked additions across 276 dispatches.** The 20-WGP run was brief. The 64 repeat batches used two WGPs. [Results and experimental render-node status](docs/COMPUTE_REPEAT.md)
 
 **Round 134 verified all 40 CU selections individually across 20 WGP locations.** The fixed vector-add workload returned **1,740,800 correct sums across 160 dispatches**. Each pair reached the same raw WGP location and two complementary SIMD sets. [Results and offline verification](docs/WGP_COVERAGE.md#round-134-both-selections-per-wgp)
@@ -31,9 +33,10 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 | C03 GPU voltage / clock scaling (DPM / SMU ramp) | ⬜ Not yet working (`Q3_0x37` rejected `0xfe`, `Q0_0x0C` returns `0`) |
 | Sustained heavy full-die load (1,024 groups across all 20 WGPs) | ⚠️ Disabled (earlier `target 41` hard-dropped the board) |
 | 3D GFX ring (games / OpenGL / Vulkan graphics) | ⬜ Not yet enabled |
-| Userspace `/dev/dri/renderD*` (ROCm / OpenCL / Mesa / PRIME) | ⬜ Not yet enabled (private kernel diagnostic queue only) |
+| Diagnostic DRM render node | ✅ Fixed vector addition from userspace |
+| ROCm / OpenCL / Mesa / PRIME | ⬜ Unverified |
 
-> **Display note:** The 4700S has no onboard video outputs. You need a discrete PCIe GPU for display. Once userspace render nodes and the 3D GFX ring are working, Linux **PRIME render offload** (`DRI_PRIME=1`) can render on the 4700S GPU and display through the discrete PCIe card.
+> **Display note:** The 4700S has no onboard video outputs. You need a discrete PCIe GPU for display. Once standard graphics submission and the 3D GFX ring are working, Linux **PRIME render offload** (`DRI_PRIME=1`) can render on the 4700S GPU and display through the discrete PCIe card.
 
 ---
 
@@ -48,7 +51,7 @@ If you want to reproduce what we achieved—or continue from where we stopped—
 3. **Stage 2 — Runtime SMU Wake (`smu-wake/`):** Open the volatile C03 gate, run the handshake, clear fabric busy bits, and install donor firmware tables.
 4. **Stage 3 — Patched `amdgpu` & First Compute Shaders (`driver/`):** Build/load the diagnostic compute-only `amdgpu` driver and verify WGP0 execution.
 5. **Stage 4 — RLC WGP Wake & All 20 WGP Locations (`driver/rlc-wgp-wake/`, `driver/astra-rounds/`):** Apply `mode 913` / `target 902`, use contiguous 20-bit per-engine selection masks, and run the safe parallel ramp (`304 -> 308 -> 312 -> 316 -> 320`).
-6. **Stage 5 — Next Steps:** Isolate individual RLC wake bits (`910/911/912` vs `913`), check concurrent CU use under bounded loads, solve GPU voltage/clock ramp, bring up the 3D GFX ring, and expose `/dev/dri/renderD*` + PRIME offload.
+6. **Stage 5 — Next Steps:** Isolate individual RLC wake bits (`910/911/912` vs `913`), check concurrent CU use under bounded loads, solve GPU voltage/clock ramp, bring up the 3D GFX ring, and implement standard DRM submission + PRIME offload.
 
 ---
 
