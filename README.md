@@ -4,6 +4,8 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
+**Round 179 verified Vulkan compute offload with `DRI_PRIME=1`.** The 4700S ran the trained steering network and rendered a verified 32-frame Lane Shift replay through a local RADV build. This test still requires an administrator-only kernel binding. There is no graphics queue yet. [Watch the replay](docs/lane179.png) · [Results and build](docs/COMPUTE_REPEAT.md#round-179--vulkan-compute-with-dri_prime)
+
 **Round 178 ran trained neural inference through native AMDGPU command submission.** Three GPU dispatches matched 1,536 FP32 reference values and 32 steering decisions on each of two builds. The client requires administrator access. Stock Mesa disables this chip’s compute queue. [Test, patch and limits](docs/COMPUTE_REPEAT.md#round-178--neural-inference-through-native-amdgpu)
 
 **Round 177 verified native AMDGPU command submission.** A user command wrote the correct value and completed its fence on the 4700S compute queue. Vulkan still stops during device discovery. [Patch, test and limits](docs/COMPUTE_REPEAT.md#round-177--native-compute-queue-submission)

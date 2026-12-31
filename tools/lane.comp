@@ -1,0 +1,33 @@
+#version 450
+layout(local_size_x=32) in;
+layout(binding=0,std430) buffer Data {
+    int points[24];
+    uint atlas[1024];
+    uint pixels[12288];
+    uint guard[64];
+} d;
+ivec2 point(int i) {
+    return ivec2(d.points[2*i],d.points[2*i+1]);
+}
+int edge(ivec2 a,ivec2 b,ivec2 p) {
+    return (b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);
+}
+void main() {
+    for(uint i=gl_GlobalInvocationID.x;i<12288;i+=gl_NumWorkGroups.x*32) {
+        ivec2 p=ivec2(i%128,i/128)*2+1;
+        uint color=0xff1e0f0au;
+        // Player is closest. The first covered triangle wins at equal depth.
+        for(int k=0;k<4;k++) {
+            ivec2 a=point(3*k),b=point(3*k+1),c=point(3*k+2);
+            int area=edge(a,b,c);
+            int u=edge(b,c,p),v=edge(c,a,p);
+            if(area<=0 || u<0 || v<0 || u+v>area) continue;
+            int scale=1048576/area;
+            int idx=min(31,u*scale/32768)+32*min(31,v*scale/32768);
+            if(k%2==1)idx=1023-idx;
+            color=d.atlas[idx]|0xff000000u;
+            break;
+        }
+        d.pixels[i]=color;
+    }
+}

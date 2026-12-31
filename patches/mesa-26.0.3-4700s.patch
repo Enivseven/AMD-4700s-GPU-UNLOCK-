@@ -1,0 +1,75 @@
+--- a/src/amd/common/ac_gpu_info.c
++++ b/src/amd/common/ac_gpu_info.c
+@@ -450,10 +450,17 @@
+                                             ip_info.ib_size_alignment, 256);
+    }
+ 
+-   /* GFX1013 is known to have broken compute queue */
+-   if (device_info.family == FAMILY_NV && ASICREV_IS(device_info.external_rev, GFX1013)) {
++   /* Preserve the GFX1013 workaround outside the opt-in 13fd single-KCQ test.
++    * Only derive the ISA from a real queue. Never invent a graphics ring.
++    */
++   const bool cyan_compute_only = device_info.family == FAMILY_NV &&
++      ASICREV_IS(device_info.external_rev, GFX1013) && device_info.device_id == 0x13fd &&
++      info->ip[AMD_IP_GFX].num_queues == 0 && info->ip[AMD_IP_COMPUTE].num_queues == 1 &&
++      info->ip[AMD_IP_COMPUTE].ver_major == 10 && info->ip[AMD_IP_COMPUTE].ver_minor == 1 &&
++      info->ip[AMD_IP_COMPUTE].ver_rev == 3 && debug_get_bool_option("AMD_4700S_TEST_KCQ", false);
++   if (device_info.family == FAMILY_NV && ASICREV_IS(device_info.external_rev, GFX1013) &&
++       !cyan_compute_only)
+       info->ip[AMD_IP_COMPUTE].num_queues = 0;
+-   }
+ 
+    /* Set dword padding minus 1. */
+    info->ip[AMD_IP_GFX].ib_pad_dw_mask = 0x7;
+@@ -671,7 +678,8 @@
+          info->gfx_level = GFX11;
+       else if (info->ip[AMD_IP_GFX].ver_major == 10 && info->ip[AMD_IP_GFX].ver_minor == 3)
+          info->gfx_level = GFX10_3;
+-      else if (info->ip[AMD_IP_GFX].ver_major == 10 && info->ip[AMD_IP_GFX].ver_minor == 1)
++      else if (cyan_compute_only ||
++               (info->ip[AMD_IP_GFX].ver_major == 10 && info->ip[AMD_IP_GFX].ver_minor == 1))
+          info->gfx_level = GFX10;
+       else if (info->ip[AMD_IP_GFX].ver_major == 9 || info->ip[AMD_IP_COMPUTE].ver_major == 9)
+          info->gfx_level = GFX9;
+--- a/src/amd/common/ac_cmdbuf.c
++++ b/src/amd/common/ac_cmdbuf.c
+@@ -53,8 +53,11 @@
+                                   struct ac_pm4_state *pm4)
+ {
+    const struct radeon_info *info = pm4->info;
+-   const uint32_t compute_cu_en = S_00B858_SH0_CU_EN(info->spi_cu_en) |
+-                                  S_00B858_SH1_CU_EN(info->spi_cu_en);
++   /* The 13fd single-KCQ test uses the same SA0 mask as the native client. */
++   const bool cyan_kcq = !info->has_graphics && info->pci_id == 0x13fd &&
++                         info->family == CHIP_GFX1013;
++   const uint32_t compute_cu_en = cyan_kcq ? 1u :
++      (S_00B858_SH0_CU_EN(info->spi_cu_en) | S_00B858_SH1_CU_EN(info->spi_cu_en));
+ 
+    if (info->gfx_level < GFX11)
+       ac_pm4_set_reg(pm4, R_0301EC_CP_COHER_START_DELAY, 0x20);
+@@ -168,7 +171,7 @@
+ {
+    const struct radeon_info *info = pm4->info;
+ 
+-   if (!info->has_graphics) {
++   if (!info->has_graphics && !(info->pci_id == 0x13fd && info->family == CHIP_GFX1013)) {
+       cdna_init_compute_preamble_state(state, pm4);
+    } else if (info->gfx_level >= GFX12) {
+       gfx12_init_compute_preamble_state(state, pm4);
+--- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c
+@@ -593,6 +593,14 @@
+    if (flags & RADEON_FLAG_VIRTUAL)
+       return radv_amdgpu_winsys_virtual_bo_create(_ws, size, alignment, flags, replay_address, out_bo);
+ 
++   /* No SDMA clear ring on the diagnostic KCQ. Allocate ordinary buffers
++    * in zero-initialized GTT instead of requesting uninitialized VRAM.
++    */
++   if (ws->info.pci_id == 0x13fd && ws->info.family == CHIP_GFX1013 &&
++       !ws->info.has_graphics && (initial_domain == RADEON_DOMAIN_VRAM ||
++                                  initial_domain == RADEON_DOMAIN_VRAM_GTT))
++      initial_domain = RADEON_DOMAIN_GTT;
++
+    /* Just be robust for callers that might use NULL-ness for determining if things should be freed.
+     */
+    *out_bo = NULL;

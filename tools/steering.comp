@@ -1,0 +1,23 @@
+#version 450
+layout(local_size_x=32) in;
+layout(binding=0,std430) buffer Data {
+    float w[256];
+    float v[256];
+    float x[512];
+    float h[512];
+    float y[512];
+    uint guard[64];
+} d;
+void main() {
+    uint base=gl_GlobalInvocationID.x*16;
+    for(uint j=0;j<16;j++) {
+        precise float a=0;
+        for(uint k=0;k<16;k++) a+=d.x[base+k]*d.w[k*16+j];
+        d.h[base+j]=max(a,0);
+    }
+    for(uint j=0;j<16;j++) {
+        precise float a=0;
+        for(uint k=0;k<16;k++) a+=d.h[base+k]*d.v[k*16+j];
+        d.y[base+j]=a;
+    }
+}

@@ -538,3 +538,55 @@ python3 steering_weights.py > steering.bin
 ```
 
 On an already validated test binding, the client reads the 2,048-byte model from standard input with `DRI_PRIME=1 ./native_ai < steering.bin`. It requires administrator access to this diagnostic node. Review and build the source locally before use. The client does not configure firmware, power or cooling.
+
+## Round 179 — Vulkan compute with DRI_PRIME
+
+With both NVK and a locally built RADV available, Vulkan listed the NVIDIA display GPU first by default. Setting `DRI_PRIME=1` put the 4700S first. Both tests used that first device and required AMD device ID 13fd. Neither test selected a GPU by scanning for a preferred vendor. The system Mesa installation was unchanged.
+
+* **AI.** A GLSL compute shader ran both learned matrix layers and ReLU in one workgroup. All 512 hidden values and 512 output values matched the CPU reference. All 32 steering decisions matched the expected actions. The input and guards were intact. A BC-250 reference run passed too. The independent llvmpipe control failed in LLVM and was excluded.
+* **Lane Shift.** The 4700S rasterized and textured the ship and obstacles with a Vulkan compute shader. The host supplied game state, background and HUD. All 393,216 RGBA pixels across 32 frames matched the reference before compositing. A second run through the SDL loop with automatic steering and the dummy video driver cleared eight waves. Manual input and on-screen presentation remain unverified. The recording uses fixed playback delays. It is not a performance benchmark.
+
+[View the verified replay](lane179.png)
+
+### Driver scope
+
+The [Mesa patch](../patches/mesa-26.0.3-4700s.patch) targets [Mesa 26.0.3](https://archive.mesa3d.org/mesa-26.0.3.tar.xz). The tested archive SHA-256 was `ddb7443d328e89aa45b4b6b80f077bf937f099daeca8ba48cabe32aab769e134`. The patch retains a real single compute queue on this compute-only 13fd binding when explicitly enabled. It derives the ISA from compute IP 10.1.3, uses a GFX10 preamble and limits each shader engine to its baseline SA0 bit. It routes ordinary VRAM buffer requests to GTT. The original VRAM request failed during device creation and raised a kernel cleanup warning because the memory clear ring is offline. No VRAM clearing checks were disabled.
+
+The Round 178 kernel binding still requires administrator access. The test exposes one compute queue and zero graphics queues. The GPU clock crystal frequency is reported as zero, so timestamps are unreliable. Stock Mesa, ordinary graphics games, sustained workloads, automatic recovery and general multi-user operation are unverified. Keep these changes local to an isolated test setup. Do not run a desktop or game launcher as root.
+
+### Reproducing the bounded tests
+
+Use a separate Mesa source directory. Apply the patch from the source root with `git apply /path/to/mesa-26.0.3-4700s.patch`. The tested build used these settings.
+
+```sh
+meson setup build -Dgallium-drivers= -Dvulkan-drivers=amd -Dllvm=disabled \
+  -Dglx=disabled -Degl=disabled -Dgbm=disabled -Dplatforms=x11,wayland \
+  -Dvideo-codecs= -Dbuildtype=plain -Db_ndebug=true -Dc_args=-O1 -Dcpp_args=-O1 \
+  -Dvalgrind=disabled -Dlibunwind=disabled -Dbuild-tests=false
+ninja -C build -j2 src/amd/vulkan/libvulkan_radeon.so src/amd/vulkan/radeon_icd.x86_64.json
+```
+
+Make a private copy of that JSON manifest and point its `ICD.library_path` to the absolute path of the new library. Use only a reviewed build and a trusted manifest. Keep the display GPU manifest in the list. The following environment belongs to the test process on an already validated binding.
+
+```sh
+export VK_DRIVER_FILES="/path/to/local-radeon.json:/usr/share/vulkan/icd.d/nouveau_icd.x86_64.json"
+export AMD_4700S_TEST_KCQ=true DRI_PRIME=1 MESA_SHADER_CACHE_DISABLE=true
+```
+
+From the repository tools directory, build with a C compiler, Vulkan headers and loader, glslangValidator and spirv-val. The Python checks also use Pillow and SDL2.
+
+```sh
+bash build-vk.sh
+python3 steering_weights.py > steering.bin
+python3 vk_lane.py prepare course.bin
+```
+
+Only the reviewed Vulkan workers need device access. Run each separately and check the result before continuing. Use the same environment for each command.
+
+```sh
+./vk-ai probe
+./vk-ai gpu < steering.bin
+./vk-lane gpu < course.bin > frames.rgba
+```
+
+As a regular user, run `python3 vk_lane.py verify frames.rgba --record replay.png`. For interactive testing, `python3 play_vk.py -- ./vk-lane gpu` expects the worker to already have access. Under the current administrator-only diagnostic, keep SDL unprivileged and supply a separately authorized worker command after `--`. Use A/D or arrows to steer, P to pause and Escape to quit. The worker caps a course at 32 frames with 400 ms between submissions. The automated test used `SDL_VIDEODRIVER=dummy` and `--auto`.
