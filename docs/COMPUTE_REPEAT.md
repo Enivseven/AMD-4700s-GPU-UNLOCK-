@@ -711,3 +711,11 @@ The diagnostic path returns from `amdgpu_device_ip_init` before `amdgpu_device_i
 For source review, apply `tools/round189.patch` then `tools/round190.patch` to the Round 188 driver. The experimental option `prime_gfx189` defaults off. The lab scheduler uses an unbounded kernel timeout, so a failed submission can require a power cycle. This is unsuitable for a production desktop. The private RADV build adds `tools/mesa189.patch` after the compute changes to keep GTT allocation and the limited compute mask when graphics is exposed.
 
 The next checks are separate regular-user submissions via `tools/round189-compute.c` and `tools/round189-gfx.c`. Each requires one available ring of each type, its own marker, a completed fence and 1,023 unchanged guard words. A graphics draw still needs pixel verification.
+
+## Round 190 regular-user graphics submission
+
+A regular user submitted independent command buffers to the 4700S graphics and compute queues through the DRM render node. Each returned sequence 1, signaled its fence, wrote its own marker and preserved 1,023 guard words. The missing graphics scheduler was confirmed at probe. Scheduler initialization and interrupt setup both succeeded.
+
+With both Vulkan drivers available, `DRI_PRIME=1` selected PCI ID `1002:13fd` and RADV reported graphics family 0. The offscreen triangle submission returned successfully but the two-second fence wait timed out. No pixel result was obtained. Process exit remained blocked on a fence during GPU virtual memory cleanup. PCI configuration still responded in D0 while the sampled graphics registers all returned ones. That readback does not establish a power failure. The stuck client still held a driver reference, so no hot unload was attempted.
+
+The [staged Vulkan test](../tools/vk_stages.c) accepts a device argument and one of `empty`, `update`, `clear` or `draw`. Build with the same generated vertex and fragment headers as the triangle test. The BC-250 passed all four stages, including exactly 768 covered pixels out of 4,096 for the draw. Testing these stages on the 4700S is pending. The prior AI and headless game results were on a compute-only binding.

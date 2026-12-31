@@ -4,11 +4,13 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
-**Round 188 passed the kernel graphics queue test on the 4700S.** The GPU executed a graphics command buffer and delivered its completion interrupt. The driver still exposes only compute to applications. [Test results](docs/COMPUTE_REPEAT.md#round-188-graphics-queue-execution)
+**Round 190 passed regular-user graphics and compute command submission.** Vulkan selected the 4700S with `DRI_PRIME=1` and exposed a graphics queue. The first draw timed out before pixel verification. [Results and next tests](docs/COMPUTE_REPEAT.md#round-190-regular-user-graphics-submission)
+
+**Round 188 passed the kernel graphics queue test on the 4700S.** The GPU executed a graphics command buffer and delivered its completion interrupt. That build exposed only compute to applications. [Test results](docs/COMPUTE_REPEAT.md#round-188-graphics-queue-execution)
 
 **Round 180 passed as a regular user.** With the experimental driver loaded, one selected account ran Vulkan AI inference and all 32 headless game frames through `DRI_PRIME=1`. [Results and limits](docs/COMPUTE_REPEAT.md#round-180-regular-user-vulkan-offload)
 
-[Graphics queue validation](docs/COMPUTE_REPEAT.md#graphics-queue-validation) passed on the BC-250 reference. The current 4700S binding exposes compute only.
+[Graphics queue validation](docs/COMPUTE_REPEAT.md#graphics-queue-validation) passed on the BC-250 reference. The 4700S draw remains unverified.
 
 **Round 179 verified Vulkan compute offload with `DRI_PRIME=1`.** The 4700S ran the trained steering network and rendered a verified 32-frame Lane Shift replay through a local RADV build. Round 179 used an administrator-only kernel binding. That run used compute only. [Watch the replay](docs/lane179.png) · [Results and build](docs/COMPUTE_REPEAT.md#round-179--vulkan-compute-with-dri_prime)
 
