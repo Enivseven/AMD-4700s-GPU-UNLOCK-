@@ -197,3 +197,11 @@ With the Round 153 driver running, use the appropriate render node from the repo
 ```sh
 python3 tools/depth.py /dev/dri/renderD130 docs/solid154.png crossing.png
 ```
+
+## Round 156 — four-face shader staged for hardware
+
+**Offline validation only.** The kernel module built, and a CPU model of the assembled gfx1010 instructions reproduced the 24 saved tetrahedron poses, both comparison orders of the intersecting triangles and two equal-depth tests at the signed depth limits. Hardware execution is pending.
+
+The [driver patch](../patches/round156-from-round153.patch) adds a bounded scene request to cyan_compute 1.7. The [shader](../tools/depth156.s) evaluates up to four triangles per pixel. Each face has integer half-pixel coordinates and signed vertex depths from −8192 to 8191. Larger depth wins. The shader compares signed 64-bit cross products to avoid depth division and preserves the earlier face on ties. The CPU still prepares edge coefficients and orders faces for ties. The intended output is a single 128×96 RGBA buffer in one compute dispatch per scene.
+
+The [test](../tools/check_scene.py) compares against the earlier captures and switches back to integer shaders that share code slots. The test plan uses 28 scene dispatches, three matrix dispatches and four integer dispatches. Native graphics and real-time presentation remain untested.

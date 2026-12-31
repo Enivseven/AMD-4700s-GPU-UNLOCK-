@@ -196,3 +196,36 @@ class Device:
                     raise
                 self.retries+=1
                 time.sleep(.045)
+
+    def scene(self,faces):
+        """Draw 1..4 triangles. Larger signed Z wins, with first face winning ties."""
+        if self.minor<7:
+            raise NotImplementedError('Scene requires cyan_compute 1.7')
+        buf=(c.c_ubyte*(128*96*4))()
+        cmd=scene_payload(faces,c.addressof(buf))
+        deadline=time.monotonic()+5
+        while True:
+            try:
+                fcntl.ioctl(self.fd,0x40986448,cmd)
+                return bytes(buf)
+            except OSError as exc:
+                if exc.errno!=errno.EAGAIN or time.monotonic()>=deadline:
+                    raise
+                self.retries+=1
+                time.sleep(.045)
+
+def scene_payload(faces,address):
+    faces=list(faces)
+    if not 1<=len(faces)<=4:
+        raise ValueError('Expected 1..4 faces')
+    words=[]
+    for face in faces+[faces[-1]]*(4-len(faces)):
+        if len(face)!=3 or any(len(p)!=3 or any(type(v) is not int for v in p)
+                or not 0<=p[0]<=256 or not 0<=p[1]<=192 or not -8192<=p[2]<=8191
+                for p in face):
+            raise ValueError('Invalid (x,y,z) vertex')
+        a,b,d=face
+        if (b[0]-a[0])*(d[1]-a[1])-(b[1]-a[1])*(d[0]-a[0])<256:
+            raise ValueError('Expected signed area at least 256')
+        words.extend(v for axis in zip(*face) for v in axis)
+    return struct.pack('<36iQ',*words,address)
