@@ -217,3 +217,23 @@ python3 tools/weave.py /dev/dri/renderD130 weave.png
 ```
 
 The recording plays at 100 ms per frame. Capture included deliberate pauses and CPU verification. This is offscreen compute on two WGPs. Native graphics, presentation and sustained game performance remain untested.
+
+## Round 158 — live SDL viewer
+
+The [viewer](../tools/viewer.py) submits each frame to the 4700S through cyan_compute 1.7. SDL2 uses the host software renderer to scale and present the returned pixels. This still requires a host display adapter.
+
+In a headless SDL test, all 24 live frames matched the Round 157 recording at 3× nearest-neighbor scale. The test read back 2,654,208 RGBA pixels at 384×288. All 24 jobs completed through fence 177, with zero submission retries, logged GPU faults or guard changes. The test environment denied access to physical input devices. A separate replay test injected keyboard events and verified pause, stepping across the loop boundary, resume and quit. Physical window output and keyboard control remain unverified.
+
+The median Python scene call took 2.844 ms (range 1.480–3.744 ms), including the driver round trip and readback. The measured submission rate was 3.63 frames per second. The driver enforces a 250 ms cooldown after a job and the viewer waits 270 ms after each call, overlapping that cooldown. These timings do not establish an uncapped frame rate.
+
+Run from the repository root in a graphical session with Python 3, Pillow, SDL2 and the experimental driver. Choose the render node for cyan_compute. Space toggles pause, the arrow keys step while paused, and Escape quits.
+
+```sh
+python3 tools/viewer.py /dev/dri/renderD130
+```
+
+To repeat the headless comparison, use the original animated PNG.
+
+```sh
+SDL_VIDEODRIVER=dummy python3 tools/viewer.py /dev/dri/renderD130 --scale 3 --check docs/weave.png
+```

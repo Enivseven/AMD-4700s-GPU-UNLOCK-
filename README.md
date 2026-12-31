@@ -4,6 +4,8 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
+**Round 158 verified live GPU frames through SDL2 in headless mode.** All 24 scaled frames matched the reference. The host handles presentation. [Viewer, timing and controls](docs/COMPUTE_REPEAT.md#round-158--live-sdl-viewer)
+
 **Rounds 156–157 verified four triangles per compute dispatch.** The GPU resolves depth and writes the visible color. All 638,976 pixels matched across 52 offscreen scenes. [Hardware results](docs/COMPUTE_REPEAT.md#round-156--four-face-shader-verified-on-hardware) and [recording details](docs/COMPUTE_REPEAT.md#round-157--intersecting-panels)
 
 ![Two intersecting panels rendered by the 4700S](docs/weave.png)
