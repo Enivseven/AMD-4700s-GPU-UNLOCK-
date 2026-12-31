@@ -2,6 +2,8 @@
 
 Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver source, and step-by-step documentation for bringing up the disabled integrated **Cyan Skillfish RDNA1 GPU (`1002:13fd`)** inside the **AMD 4700S Desktop Kit**.
 
+**Round 166 is ready for hardware testing.** The new compute shader reads a 32×32 texture from memory. All 26 offline test frames matched. [Patch and test plan](docs/COMPUTE_REPEAT.md#round-166--texture-sampling-staged-for-hardware)
+
 ## Current Status (Verified on Real Hardware)
 
 **Round 165 verified the interactive game loop with synthetic keyboard input.** The first 96 frames ran at 10.67 FPS in headless mode. The game then returned to normal pacing. [Controls, timing and test limits](docs/COMPUTE_REPEAT.md#round-165--interactive-motion-and-automatic-fallback)

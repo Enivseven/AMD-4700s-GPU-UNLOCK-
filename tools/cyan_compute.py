@@ -214,6 +214,26 @@ class Device:
                 self.retries+=1
                 time.sleep(.045)
 
+    def texture(self,faces,rgba):
+        """Draw two triangle pairs sharing one opaque 32x32 RGBA image."""
+        if self.minor<8:
+            raise NotImplementedError('Texture requires cyan_compute 1.8')
+        buf=(c.c_ubyte*(128*96*4))()
+        if len(faces)!=4 or not isinstance(rgba,(bytes,bytearray)) or len(rgba)!=4096:
+            raise ValueError('Expected four triangles and 4096 RGBA bytes')
+        cmd=bytearray(scene_payload(faces,c.addressof(buf)))
+        cmd.extend(rgba)
+        deadline=time.monotonic()+5
+        while True:
+            try:
+                fcntl.ioctl(self.fd,0x50986449,cmd,True)
+                return bytes(buf)
+            except OSError as exc:
+                if exc.errno!=errno.EAGAIN or time.monotonic()>=deadline:
+                    raise
+                self.retries+=1
+                time.sleep(.045)
+
 def scene_payload(faces,address):
     faces=list(faces)
     if not 1<=len(faces)<=4:

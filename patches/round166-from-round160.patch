@@ -1,0 +1,250 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -10297,7 +10297,15 @@
+ #define DRM_CYAN_SCENE 8
+ #define DRM_IOCTL_CYAN_SCENE DRM_IOW(DRM_COMMAND_BASE + DRM_CYAN_SCENE, struct cyan_scene156)
+ 
++struct cyan_texture166 {
++	struct cyan_scene156 scene;
++	__u32 texel[1024];
++};
++#define DRM_CYAN_TEXTURE 9
++#define DRM_IOCTL_CYAN_TEXTURE DRM_IOW(DRM_COMMAND_BASE + DRM_CYAN_TEXTURE, struct cyan_texture166)
++
+ struct cyan_frame153 {
++	const u32 *texel;
+ 	bool scene;
+ 	u32 plane[4 * 14];
+ 	u32 coeff[10];
+@@ -10681,6 +10689,119 @@
+ 		dst[imm[i]] = f->plane[i];
+ }
+ 
++/* v10 selects one of 1024 texels or the fixed background at index 1024.
++ * The shader clamps the index before forming the input-relative address.
++ */
++static void cyan_emit166(u32 *dst, const struct cyan_frame153 *f)
++{
++	static const u32 shader[] = {
++		0xb903f817, 0x8702ff02, 0x000003ff, 0x8f028502,
++		0x4a020002, 0x360202ff, 0x00007fff, 0x34040283,
++		0x360002ff, 0x0000007f, 0x2c020287, 0x7e1002ff,
++		0xffffc000, 0x7e120281, 0x7e1402ff, 0x00000400,
++		0x7e0e02ff, 0x15600000, 0xd5690003, 0x00020f00,
++		0x7e0e02ff, 0x15600001, 0xd5690006, 0x00020f01,
++		0x4a060706, 0x4a0606ff, 0x15600002, 0x7e0e02ff,
++		0x15600003, 0xd5690004, 0x00020f00, 0x7e0e02ff,
++		0x15600004, 0xd5690006, 0x00020f01, 0x4a080906,
++		0x4a0808ff, 0x15600005, 0x7e0e02ff, 0x15600006,
++		0xd5690005, 0x00020f00, 0x7e0e02ff, 0x15600007,
++		0xd5690006, 0x00020f01, 0x4a0a0b06, 0x4a0a0aff,
++		0x15600008, 0x380c0903, 0x380c0b06, 0x300c0c9f,
++		0x7e0e02ff, 0x1560000a, 0xd5690007, 0x00020f03,
++		0x7e1602ff, 0x1560000b, 0xd569000b, 0x00021704,
++		0x4a0e0f0b, 0x7e1602ff, 0x1560000c, 0xd569000b,
++		0x00021705, 0x4a0e0f0b, 0x7e1602f5, 0xd54a0007,
++		0x041e1706, 0x7e1602ff, 0x1560000d, 0xd569000c,
++		0x00021307, 0xd56c000d, 0x00021307, 0xd569000e,
++		0x00021708, 0xd56c000f, 0x00021708, 0x7d481d0c,
++		0x02100f08, 0x02121709, 0x7e0e02ff, 0x15600009,
++		0xd5690003, 0x00020f03, 0x2c06068f, 0x2606069f,
++		0xd5690004, 0x00020f04, 0x2c08088f, 0x2608089f,
++		0x34080885, 0x38080903, 0x0214090a, 0x7e0e02ff,
++		0x1560000e, 0xd5690003, 0x00020f00, 0x7e0e02ff,
++		0x1560000f, 0xd5690006, 0x00020f01, 0x4a060706,
++		0x4a0606ff, 0x15600010, 0x7e0e02ff, 0x15600011,
++		0xd5690004, 0x00020f00, 0x7e0e02ff, 0x15600012,
++		0xd5690006, 0x00020f01, 0x4a080906, 0x4a0808ff,
++		0x15600013, 0x7e0e02ff, 0x15600014, 0xd5690005,
++		0x00020f00, 0x7e0e02ff, 0x15600015, 0xd5690006,
++		0x00020f01, 0x4a0a0b06, 0x4a0a0aff, 0x15600016,
++		0x380c0903, 0x380c0b06, 0x300c0c9f, 0x7e0e02ff,
++		0x15600018, 0xd5690007, 0x00020f03, 0x7e1602ff,
++		0x15600019, 0xd569000b, 0x00021704, 0x4a0e0f0b,
++		0x7e1602ff, 0x1560001a, 0xd569000b, 0x00021705,
++		0x4a0e0f0b, 0x7e1602f5, 0xd54a0007, 0x041e1706,
++		0x7e1602ff, 0x1560001b, 0xd569000c, 0x00021307,
++		0xd56c000d, 0x00021307, 0xd569000e, 0x00021708,
++		0xd56c000f, 0x00021708, 0x7d481d0c, 0x02100f08,
++		0x02121709, 0x7e0e02ff, 0x15600017, 0xd5690003,
++		0x00020f03, 0x2c06068f, 0x2606069f, 0xd5690004,
++		0x00020f04, 0x2c08088f, 0x2608089f, 0x34080885,
++		0x38080903, 0x3a0808ff, 0x000003ff, 0x0214090a,
++		0x7e0e02ff, 0x1560001c, 0xd5690003, 0x00020f00,
++		0x7e0e02ff, 0x1560001d, 0xd5690006, 0x00020f01,
++		0x4a060706, 0x4a0606ff, 0x1560001e, 0x7e0e02ff,
++		0x1560001f, 0xd5690004, 0x00020f00, 0x7e0e02ff,
++		0x15600020, 0xd5690006, 0x00020f01, 0x4a080906,
++		0x4a0808ff, 0x15600021, 0x7e0e02ff, 0x15600022,
++		0xd5690005, 0x00020f00, 0x7e0e02ff, 0x15600023,
++		0xd5690006, 0x00020f01, 0x4a0a0b06, 0x4a0a0aff,
++		0x15600024, 0x380c0903, 0x380c0b06, 0x300c0c9f,
++		0x7e0e02ff, 0x15600026, 0xd5690007, 0x00020f03,
++		0x7e1602ff, 0x15600027, 0xd569000b, 0x00021704,
++		0x4a0e0f0b, 0x7e1602ff, 0x15600028, 0xd569000b,
++		0x00021705, 0x4a0e0f0b, 0x7e1602f5, 0xd54a0007,
++		0x041e1706, 0x7e1602ff, 0x15600029, 0xd569000c,
++		0x00021307, 0xd56c000d, 0x00021307, 0xd569000e,
++		0x00021708, 0xd56c000f, 0x00021708, 0x7d481d0c,
++		0x02100f08, 0x02121709, 0x7e0e02ff, 0x15600025,
++		0xd5690003, 0x00020f03, 0x2c06068f, 0x2606069f,
++		0xd5690004, 0x00020f04, 0x2c08088f, 0x2608089f,
++		0x34080885, 0x38080903, 0x0214090a, 0x7e0e02ff,
++		0x1560002a, 0xd5690003, 0x00020f00, 0x7e0e02ff,
++		0x1560002b, 0xd5690006, 0x00020f01, 0x4a060706,
++		0x4a0606ff, 0x1560002c, 0x7e0e02ff, 0x1560002d,
++		0xd5690004, 0x00020f00, 0x7e0e02ff, 0x1560002e,
++		0xd5690006, 0x00020f01, 0x4a080906, 0x4a0808ff,
++		0x1560002f, 0x7e0e02ff, 0x15600030, 0xd5690005,
++		0x00020f00, 0x7e0e02ff, 0x15600031, 0xd5690006,
++		0x00020f01, 0x4a0a0b06, 0x4a0a0aff, 0x15600032,
++		0x380c0903, 0x380c0b06, 0x300c0c9f, 0x7e0e02ff,
++		0x15600034, 0xd5690007, 0x00020f03, 0x7e1602ff,
++		0x15600035, 0xd569000b, 0x00021704, 0x4a0e0f0b,
++		0x7e1602ff, 0x15600036, 0xd569000b, 0x00021705,
++		0x4a0e0f0b, 0x7e1602f5, 0xd54a0007, 0x041e1706,
++		0x7e1602ff, 0x15600037, 0xd569000c, 0x00021307,
++		0xd56c000d, 0x00021307, 0xd569000e, 0x00021708,
++		0xd56c000f, 0x00021708, 0x7d481d0c, 0x02100f08,
++		0x02121709, 0x7e0e02ff, 0x15600033, 0xd5690003,
++		0x00020f03, 0x2c06068f, 0x2606069f, 0xd5690004,
++		0x00020f04, 0x2c08088f, 0x2608089f, 0x34080885,
++		0x38080903, 0x3a0808ff, 0x000003ff, 0x0214090a,
++		0x7e0e02ff, 0x00000400, 0x26141507, 0x34061482,
++		0x4a0606ff, 0x00041000, 0xdc308000, 0x04000003,
++		0xbf8c3f70, 0x380808ff, 0xff000000, 0x7e0a0203,
++		0xdc748000, 0x00000402, 0xbf810000,
++	};
++	static const u16 imm[] = {
++		17, 21, 26, 28, 32, 37, 39, 43, 48, 83,
++		53, 57, 62, 70, 96, 100, 105, 107, 111, 116,
++		118, 122, 127, 162, 132, 136, 141, 149, 177, 181,
++		186, 188, 192, 197, 199, 203, 208, 243, 213, 217,
++		222, 230, 256, 260, 265, 267, 271, 276, 278, 282,
++		287, 322, 292, 296, 301, 309,
++	};
++	int i;
++
++	BUILD_BUG_ON(sizeof(shader) > 6 * 256);
++	BUILD_BUG_ON(GFX113_HALF != 0x41000);
++	BUILD_BUG_ON(ARRAY_SIZE(imm) != ARRAY_SIZE(f->plane));
++	memcpy(dst, shader, sizeof(shader));
++	for (i = 0; i < ARRAY_SIZE(imm); i++)
++		dst[imm[i]] = f->plane[i];
++}
++
+ static int gfx10_shader98_once(struct amdgpu_ring *q, struct gfx10_shader94 *s,
+ 			      u32 trial, struct drm_sched_entity *entity)
+ {
+@@ -10805,7 +10926,10 @@
+ 			if (trial != 1 || s->target)
+ 				return -EINVAL;
+ 			if (s->frame->scene) {
+-				cyan_emit156(mem + 9 * 64, s->frame);
++				if (s->frame->texel)
++					cyan_emit166(mem + 9 * 64, s->frame);
++				else
++					cyan_emit156(mem + 9 * 64, s->frame);
+ 				entry = GFX119_VA + 9 * 256;
+ 			} else {
+ 				cyan_emit153(mem + 12 * 64, s->frame);
+@@ -10842,6 +10966,11 @@
+ 				v[2 * i + 1] = 0x7f4a7c15U * (i ^ 0x1357U) + t;
+ 			}
+ 		}
++		if (s->frame && s->frame->texel) {
++			BUILD_BUG_ON(CYAN_PIXELS153 * 2 < 1026);
++			memcpy(in, s->frame->texel, 1024 * sizeof(*in));
++			in[1024] = 0xff1e0f0a;
++		}
+ 		if (s->request136) {
+ 			if (lanes != 512 || s->target)
+ 				return -EINVAL;
+@@ -11040,6 +11169,12 @@
+ 		u32 simd = REG_GET_FIELD(id, SQ_WAVE_HW_ID1, SIMD_ID);
+ 
+ 		if (s->frame) {
++			if (s->frame->texel && i < 512) {
++				x = s->frame->texel[2 * i];
++				y = s->frame->texel[2 * i + 1];
++			} else if (s->frame->texel && i == 512) {
++				x = 0xff1e0f0a;
++			}
+ 			if ((sum >> 24) != 0xff)
+ 				wrong++;
+ 			s->frame->pixels[i] = sum;
+@@ -11850,7 +11985,7 @@
+ 	}
+ 	if (!r && job)
+ 		d->shader.banks[bank].valid |= BIT(job->dest);
+-	next136 = jiffies + msecs_to_jiffies(cyan_delay160(!r && frame && frame->scene));
++	next136 = jiffies + msecs_to_jiffies(cyan_delay160(!r && frame && frame->scene && !frame->texel));
+ 	compute122_failed = !!r;
+ 	dev_info(adev->dev, "4700S prime: render136 seq=%u rc=%d op=%u steps=%u fp32=%u matrix=%u resident=%u frame=%u\n",
+ 		 q->fence_drv.sync_seq, r, op, program ? program->length : 0, fp32, matrix, !!job, !!frame);
+@@ -11946,6 +12081,22 @@
+ 	return 0;
+ }
+ 
++static int cyan_setup166(struct cyan_frame153 *f, const struct cyan_texture166 *a)
++{
++	int i, r = cyan_setup156(f, &a->scene);
++
++	if (r)
++		return r;
++	for (i = 0; i < 4; i++) {
++		u32 *p = f->plane + 14 * i;
++
++		/* Validated area is 256..49152. Scale each weight to Q20. */
++		p[9] = (1U << 20) / p[13];
++	}
++	f->texel = a->texel;
++	return 0;
++}
++
+ static int cyan_draw156(struct drm_device *dev, struct cyan_frame153 *frame, u64 rgba)
+ {
+ 	void __user *dst = u64_to_user_ptr(rgba);
+@@ -11982,6 +12133,15 @@
+ 	return r ? r : cyan_draw156(dev, &f, a->rgba);
+ }
+ 
++static int cyan_texture166_ioctl(struct drm_device *dev, void *data, struct drm_file *file)
++{
++	const struct cyan_texture166 *a = data;
++	struct cyan_frame153 f = {};
++	int r = cyan_setup166(&f, a);
++
++	return r ? r : cyan_draw156(dev, &f, a->scene.rgba);
++}
++
+ static int cyan_open136(struct drm_device *dev, struct drm_file *file)
+ {
+ 	return drm_is_render_client(file) ? 0 : -EACCES;
+@@ -11993,7 +12153,8 @@
+ 	    cmd != DRM_IOCTL_CYAN_MATH && cmd != DRM_IOCTL_CYAN_PROGRAM &&
+ 	    cmd != DRM_IOCTL_CYAN_FP32 && cmd != DRM_IOCTL_CYAN_MATRIX &&
+ 	    cmd != DRM_IOCTL_CYAN_TRANSFER && cmd != DRM_IOCTL_CYAN_RESIDENT &&
+-	    cmd != DRM_IOCTL_CYAN_TRIANGLE && cmd != DRM_IOCTL_CYAN_SCENE)
++	    cmd != DRM_IOCTL_CYAN_TRIANGLE && cmd != DRM_IOCTL_CYAN_SCENE &&
++	    cmd != DRM_IOCTL_CYAN_TEXTURE)
+ 		return -ENOTTY;
+ 	return drm_ioctl(file, cmd, arg);
+ }
+@@ -12008,6 +12169,7 @@
+ 	DRM_IOCTL_DEF_DRV(CYAN_RESIDENT, cyan_resident151_ioctl, DRM_RENDER_ALLOW),
+ 	DRM_IOCTL_DEF_DRV(CYAN_TRIANGLE, cyan_triangle153_ioctl, DRM_RENDER_ALLOW),
+ 	DRM_IOCTL_DEF_DRV(CYAN_SCENE, cyan_scene156_ioctl, DRM_RENDER_ALLOW),
++	DRM_IOCTL_DEF_DRV(CYAN_TEXTURE, cyan_texture166_ioctl, DRM_RENDER_ALLOW),
+ };
+ static const struct file_operations cyan_fops136 = {
+ 	.fop_flags = FOP_UNSIGNED_OFFSET,
+@@ -12024,7 +12186,7 @@
+ 	.ioctls = cyan_cmds136,
+ 	.num_ioctls = ARRAY_SIZE(cyan_cmds136),
+ 	.name = "cyan_compute",
+-	.minor = 7,
++	.minor = 8,
+ 	.desc = "4700S diagnostic compute",
+ 	.major = 1,
+ };
