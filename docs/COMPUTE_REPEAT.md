@@ -365,3 +365,19 @@ The [driver patch](../patches/round166-from-round160.patch) built successfully a
 The [compute shader](../tools/texture166.s) uses the two leading barycentric weights to select a texel from a shared 32×32 RGBA image. The second triangle of each pair reverses both axes to cover the opposite half of a panel. Signed cross products resolve depth before a single bounded memory read per pixel. Index 1024 holds a fixed background. Output alpha is opaque. This is affine nearest-neighbor sampling using a buffer load. The hardware texture sampler and native graphics pipeline remain untested.
 
 The [test](../tools/check_texture.py) changes the image at fixed geometry using two address-tag patterns, checks all 1,024 texels per pattern, switches back to the existing maximum and scene shaders, then draws 24 views of overlapping panels. The new request uses the standard 250 ms cooldown. All 28 submissions completed through fence 65, including the two intervening shader checks. The kernel reported no guard changes or missing outputs. Playback timing in the [animation](texture166.png) is independent of GPU throughput.
+
+## Round 167 — textured Lane Shift
+
+The [textured game](../tools/lane_texture.py) uploads a 32×32 image with moving stripes each turn. The shader uses opposite halves of the image for alternating triangles. The CPU adds the grid, score and messages. The original flat-color mode remains available.
+
+In a headless SDL run with synthetic key events, the game cleared eight waves, restarted, processed pause and resume, then hit an obstacle. The 36 raw GPU frames matched the CPU renderer at all 442,368 pixels before composition. All 36 submissions completed through fence 137 with no retries or guard changes. Every decoded [animation](lane167.png) frame matched the composed output.
+
+The measured rate was 2.75 FPS with a 340 ms delay after each submission. Texture mode uses normal pacing throughout. The capture holds the result screens longer. Physical keyboard input and desktop presentation are still unverified in this mode. The driver again logged error -95 when disabling the fullscreen 3D power profile.
+
+With the Round 166 driver already active, run this from a graphical session using the 4700S render node on your system.
+
+```sh
+python3 tools/lane_texture.py /dev/dri/renderD130
+```
+
+Space starts the game. A/D or the arrow keys steer. P pauses, R restarts and Escape exits.

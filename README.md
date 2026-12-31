@@ -4,6 +4,10 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
+**Round 167 brought textures into Lane Shift.** The 4700S rendered 36 frames in a headless game run with scripted steering. All 442,368 GPU pixels matched the reference. [Controls and results](docs/COMPUTE_REPEAT.md#round-167--textured-lane-shift)
+
+![Lane Shift with animated ship and obstacle textures](docs/lane167.png)
+
 **Round 166 passed on the 4700S.** The compute shader sampled an uploaded texture and rendered two overlapping panels. All 319,488 pixels across 26 test frames matched the CPU reference. [Test results and limits](docs/COMPUTE_REPEAT.md#round-166--texture-sampling-on-the-4700s)
 
 ![Two rotating textured panels rendered on the 4700S](docs/texture166.png)
