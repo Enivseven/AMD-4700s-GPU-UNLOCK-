@@ -1,0 +1,41 @@
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
+@@ -3147,6 +3147,29 @@
+ 	const struct drm_amdgpu_info *info = data;
+ 
+ 	switch (info->query) {
++	case AMDGPU_INFO_READ_MMR_REG: {
++		struct amdgpu_device *adev = drm_to_adev(dev);
++		u32 value = adev->gfx.config.gb_addr_config;
++
++		/* libdrm reads GB_ADDR_CONFIG. Match nv_get_register_value()
++		 * without touching the live GC or toggling GFXOFF.
++		 */
++		if (!adev->accel_working || adev->pdev->device != 0x13fd ||
++		    info->read_mmr_reg.dword_offset != 0x263e ||
++		    info->read_mmr_reg.count != 1 || info->read_mmr_reg.flags ||
++		    info->read_mmr_reg.instance != U32_MAX ||
++		    info->return_size != sizeof(value))
++			return -EOPNOTSUPP;
++		if (!value || value == U32_MAX)
++			return -EIO;
++		return copy_to_user(u64_to_user_ptr(info->return_pointer),
++				    &value, sizeof(value)) ? -EFAULT : 0;
++	}
++	case AMDGPU_INFO_MAX_IBS:
++	case AMDGPU_INFO_VRAM_USAGE:
++	case AMDGPU_INFO_VIS_VRAM_USAGE:
++	case AMDGPU_INFO_GTT_USAGE:
++	case AMDGPU_INFO_VRAM_LOST_COUNTER:
+ 	case AMDGPU_INFO_ACCEL_WORKING:
+ 	case AMDGPU_INFO_DEV_INFO:
+ 	case AMDGPU_INFO_MEMORY:
+@@ -3157,6 +3180,8 @@
+ 	case AMDGPU_INFO_GDS_CONFIG:
+ 		return amdgpu_info_ioctl(dev, data, file);
+ 	default:
++		dev_info_ratelimited(dev->dev, "4700S prime: native178 unsupported info=%#x\n",
++				     info->query);
+ 		return -EOPNOTSUPP;
+ 	}
+ }

@@ -4,6 +4,8 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
+**Round 178 ran trained neural inference through native AMDGPU command submission.** Three GPU dispatches matched 1,536 FP32 reference values and 32 steering decisions on each of two builds. The client requires administrator access. Stock Mesa disables this chip’s compute queue. [Test, patch and limits](docs/COMPUTE_REPEAT.md#round-178--neural-inference-through-native-amdgpu)
+
 **Round 177 verified native AMDGPU command submission.** A user command wrote the correct value and completed its fence on the 4700S compute queue. Vulkan still stops during device discovery. [Patch, test and limits](docs/COMPUTE_REPEAT.md#round-177--native-compute-queue-submission)
 
 **Round 176 verified native AMDGPU buffer allocation and PRIME sharing with Nouveau.** Mesa recognized the AMDGPU node. That build exposed memory operations only. [Driver patch, tests and limits](docs/COMPUTE_REPEAT.md#round-176--native-amdgpu-memory-and-prime-sharing)

@@ -517,3 +517,24 @@ The [native client](../tools/native_submit.c) created a context, mapped separate
 This verifies a command processor write. User shader dispatch, Vulkan and games still need separate tests. The client opened the 4700S render node directly. A separate Radeon-only Vulkan probe with `DRI_PRIME=1` passed the acceleration check and stopped in libdrm when the driver rejected a one-word `GB_ADDR_CONFIG` query at dword `0x263e`. No software fallback was counted.
 
 The test used the Round 176 native configuration with `prime_cs177=1`. It keeps the kernel test queue for native submissions and excludes concurrent sysfs workloads. This experimental mode has no automatic scheduler recovery. Keep it isolated from desktop applications.
+
+## Round 178 — neural inference through native AMDGPU
+
+The [native inference client](../tools/native_ai.c) used the Round 177 queue to run the [trained steering model](../tools/steering.json) with standard AMDGPU command submission and fence waits. Each 16-workgroup dispatch used one baseline thread-management bit per shader engine. The GPU executed two FP32 matrix layers with a ReLU stage between them. The CPU provided inputs, compared every intermediate result and selected the largest output for each decision.
+
+The first run matched all 1,536 FP32 values and all 32 steering decisions on a fixed subset of the training states. The guards stayed intact. The driver then drained and unmapped its queue cleanly. This checks execution correctness on those states, without measuring model generalization.
+
+The client handles `DRI_PRIME=1` or `prime=1` by selecting the sole non-boot GPU and checking the AMDGPU device ID. It needs the administrator-only diagnostic mode. Ordinary Mesa selection and graphics queues remain separate milestones.
+
+The [Round 178 patch](../patches/round178-from-round177.patch) serves the single cached GB_ADDR_CONFIG read used by libdrm and adds standard memory and IB limit queries. It leaves other register reads disabled.
+
+On Round 178, libdrm initialized successfully. The client again passed 32/32 decisions. The driver reported 40 active CUs, which describes configuration and does not establish that every CU ran this workload. The installed RADV driver stopped at queue discovery. [Mesa 26.0.3](https://raw.githubusercontent.com/chaotic-cx/mesa-mirror/mesa-26.0.3/src/amd/common/ac_gpu_info.c) clears the compute queue count for GFX1013. This device reported family 143, external revision 0x84, discovery IP 10.1.3 and zero graphics queues.
+
+Build the diagnostic with the DRM kernel headers available. From the tools directory, compile and pack the existing weights.
+
+```sh
+cc -O2 -Wall -Wextra -Werror -ffp-contract=off native_ai.c -o native_ai
+python3 steering_weights.py > steering.bin
+```
+
+On an already validated test binding, the client reads the 2,048-byte model from standard input with `DRI_PRIME=1 ./native_ai < steering.bin`. It requires administrator access to this diagnostic node. Review and build the source locally before use. The client does not configure firmware, power or cooling.
