@@ -4,6 +4,8 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
+**Rounds 138–139 passed 48 more GPU jobs.** Two processes shared the diagnostic queue, and the [Python client](tools/cyan_compute.py) handled arrays up to 4,096 elements. [Test details](docs/COMPUTE_REPEAT.md)
+
 **Round 137 verified userspace GPU compute.** An unprivileged client submitted eight jobs through a diagnostic DRM render node. All 4,096 sums passed. [Evidence and limitations](docs/COMPUTE_REPEAT.md#round-137--first-verified-userspace-compute)
 
 **Round 135 passed 2,794,880 checked additions across 276 dispatches.** The 20-WGP run was brief. The 64 repeat batches used two WGPs. [Results and experimental render-node status](docs/COMPUTE_REPEAT.md)
