@@ -1,0 +1,56 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -11708,6 +11708,10 @@
+ 	return r;
+ }
+ 
++static bool prime_wgp193;
++module_param_named(prime_wgp193, prime_wgp193, bool, 0444);
++MODULE_PARM_DESC(prime_wgp193, "13fd apply verified WGP policy before graphics mapping");
++
+ static bool prime_gfx189;
+ module_param_named(prime_gfx189, prime_gfx189, bool, 0444);
+ MODULE_PARM_DESC(prime_gfx189, "13fd retain verified graphics queue for native submission");
+@@ -13007,6 +13011,9 @@
+ 	u64 addr;
+ 	int r, check, unload;
+ 
++	if (prime_wgp193 && (!prime_gfx189 || !prime_shader_trial || !prime_wide_mqd ||
++			     adev->pdev->device != 0x13fd))
++		return -EINVAL;
+ 	if (prime_gfx189 && (!prime_kgq181 || !prime_ib184 || !prime_compute_bind ||
+ 			     !prime_cs177 || amdgpu_runtime_pm))
+ 		return -EINVAL;
+@@ -13115,6 +13122,23 @@
+ 		 value, cookie, i, r);
+ 	if (!r && prime_shader_trial)
+ 		r = gfx10_irq114(q, slot, addr, &d->shader);
++	/* The native path rejects compute_test writes. Apply the same checked
++	 * policy while KCQ is drained and before mapping the graphics queue.
++	 */
++	if (!r && prime_wgp193) {
++		if (d->shader.owner != q || !d->shader.last_ib_vmid ||
++		    atomic_read(&q->sched.credit_count) || amdgpu_fence_count_emitted(q) ||
++		    RREG32_SOC15(GC, 0, mmCP_ME_CNTL) != 0x15000000)
++			r = -EBUSY;
++		else
++			r = gfx10_wake132(adev, 913);
++		if (!r) {
++			d->shader.wake132 = 913;
++			r = gfx10_hqd121(q, "after-wake193", true, d->shader.last_ib_vmid);
++		}
++		dev_info(adev->dev, "4700S prime: wgp193 policy=%u rc=%d\n",
++			 d->shader.wake132, r);
++	}
+ 	if (!r && prime_kgq181) {
+ 		bool uncertain = false;
+ 
+@@ -13134,7 +13158,7 @@
+ 	    d->shader.last_ib_vmid && !amdgpu_runtime_pm) {
+ 		mutex_lock(&compute122_lock);
+ 		if (!compute122_ctx) {
+-			d->shader.wake132 = 0;
++			/* Retain the verified policy or the zero from kzalloc. */
+ 			d->shader.ramp132 = 0;
+ 			compute122_failed = false;
+ 			compute122_ctx = d;
