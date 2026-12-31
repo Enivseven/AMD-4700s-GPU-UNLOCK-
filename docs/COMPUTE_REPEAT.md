@@ -415,3 +415,17 @@ The headless [replay](../tools/check_lane_texture.py) used synthetic SDL steerin
 The two segments use 11 and 24 intervals respectively, including the first normal interval after frame 12. The whole replay averaged 4.08 FPS. The driver reported zero trial frames remaining after frame 12 and again at the end. The fullscreen power profile operation still returned error -95.
 
 A local monitor checked the fan, CPU temperature, kernel log and remaining frame budget. CPU Tctl peaked at 70.4°C during replay. This sensor cannot establish VRM temperature or power headroom. The published game keeps its normal pacing by default. This short run does not establish sustained performance or desktop presentation speed.
+
+## Round 170 — repeated replay and interrupted capture
+
+Three separate headless replays each ran 12 textured frames at the trial setting followed by 24 at normal pacing. All 108 raw frames matched the CPU renderer and all composed frames matched the earlier recording. The application reported zero retries. The timing monitor read the normal 250 ms setting after frame 12 and at the end of each run.
+
+| Replay | First 12 frames | Next 24 frames | Kernel completions recovered |
+| --- | ---: | ---: | ---: |
+| 1 | 6.30 FPS | 3.51 FPS | 36 of 36 |
+| 2 | 6.17 FPS | 3.47 FPS | 36 of 36 |
+| 3 | 6.06 FPS | 3.43 FPS | 31 of 36 |
+
+The machine shut down uncleanly before the final kernel log export finished. The application records survived. The previous boot journal provided 103 complete submissions through fence 287. The final five submissions lack independent kernel verification. The last thermal sample came after the last frame. Sampled CPU Tctl peaked at 68.75°C and the monitored fan stayed at or above 1,748 RPM. No saved panic or thermal shutdown record identified a cause. These sensors cannot rule out a power or VRM issue.
+
+The new [checkpoint helper](../tools/frame_checkpoint.py) checks scheduler, shader and fence records together and syncs each accepted frame to a private local file. It passed an offline replay of all 103 surviving kernel records. It has yet to run live. This is a partial capture, and sustained stability remains unresolved.
