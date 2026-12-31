@@ -1,0 +1,124 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -8795,7 +8795,9 @@
+ 		 RREG32_SOC15(GC, 0, mmGCVM_L2_PROTECTION_FAULT_STATUS));
+ }
+ 
+-static int gfx_v10_0_cp_gfx_start(struct amdgpu_device *adev)
++static int gfx10_kgq181_state(struct amdgpu_ring *g, const char *phase, bool live);
++
++static int gfx_v10_0_cp_gfx_start(struct amdgpu_device *adev, bool check185)
+ {
+ 	struct amdgpu_ring *ring;
+ 	const struct cs_section_def *sect = NULL;
+@@ -8849,6 +8851,11 @@
+ 		return r;
+ 
+ 	ring = &adev->gfx.gfx_ring[0];
++	if (check185) {
++		r = gfx10_kgq181_state(ring, "unhalted", true);
++		if (r)
++			return r;
++	}
+ 	if (prime_scratch_first && prime_ring_trial && atom75_enabled() &&
+ 	    gfx10_atom_trace_enabled(adev) && gfx10_4700s_tcc_profile(adev)) {
+ 		gfx10_13fd_ring_snapshot(adev, "before-first", 0);
+@@ -9197,7 +9204,7 @@
+ 	mutex_unlock(&adev->srbm_mutex);
+ 
+ 	/* start the ring */
+-	return gfx_v10_0_cp_gfx_start(adev);
++	return gfx_v10_0_cp_gfx_start(adev, false);
+ }
+ 
+ static void gfx_v10_0_cp_compute_enable(struct amdgpu_device *adev, bool enable)
+@@ -9557,7 +9564,7 @@
+ 	if (r)
+ 		return r;
+ 
+-	return gfx_v10_0_cp_gfx_start(adev);
++	return gfx_v10_0_cp_gfx_start(adev, false);
+ }
+ 
+ static int gfx_v10_0_compute_mqd_init(struct amdgpu_device *adev, void *m,
+@@ -12502,6 +12509,64 @@
+ 	return value == tag ? 0 : -ETIMEDOUT;
+ }
+ 
++/* A completed KIQ marker is not sufficient. Verify the descriptor and
++ * the empty ring while halted. Require MAPPED after CP start and before
++ * the first graphics packet, as a separate observation.
++ */
++static int gfx10_kgq185_halted(struct amdgpu_ring *g)
++{
++	struct amdgpu_device *adev = g->adev;
++	struct v10_gfx_mqd *mqd = g->mqd_ptr;
++	u32 active, mapped, vm, rp, wp, wh, db, cntl, fault, dq, cp;
++	u64 base, mq, ra, wa;
++	const u32 size_mask = CP_GFX_HQD_CNTL__RB_BUFSZ_MASK |
++			      CP_GFX_HQD_CNTL__RB_BLKSZ_MASK;
++	int i, r = -EIO;
++
++	mutex_lock(&adev->srbm_mutex);
++	nv_grbm_select(adev, g->me, g->pipe, g->queue, 0);
++	for (i = 0; i < 1000; i++) {
++		active = RREG32_SOC15(GC, 0, mmCP_GFX_HQD_ACTIVE);
++		if (active)
++			break;
++		udelay(1);
++	}
++	mapped = RREG32_SOC15(GC, 0, mmCP_GFX_HQD_MAPPED);
++	vm = RREG32_SOC15(GC, 0, mmCP_GFX_HQD_VMID);
++	rp = RREG32_SOC15(GC, 0, mmCP_GFX_HQD_RPTR);
++	wp = RREG32_SOC15(GC, 0, mmCP_GFX_HQD_WPTR);
++	wh = RREG32_SOC15(GC, 0, mmCP_GFX_HQD_WPTR_HI);
++	dq = RREG32_SOC15(GC, 0, mmCP_GFX_HQD_DEQUEUE_REQUEST);
++	db = RREG32_SOC15(GC, 0, mmCP_RB_DOORBELL_CONTROL);
++	cntl = RREG32_SOC15(GC, 0, mmCP_GFX_HQD_CNTL);
++	base = RREG32_SOC15(GC, 0, mmCP_GFX_HQD_BASE);
++	base |= (u64)RREG32_SOC15(GC, 0, mmCP_GFX_HQD_BASE_HI) << 32;
++	mq = RREG32_SOC15(GC, 0, mmCP_GFX_MQD_BASE_ADDR);
++	mq |= (u64)RREG32_SOC15(GC, 0, mmCP_GFX_MQD_BASE_ADDR_HI) << 32;
++	ra = RREG32_SOC15(GC, 0, mmCP_GFX_HQD_RPTR_ADDR);
++	ra |= (u64)RREG32_SOC15(GC, 0, mmCP_GFX_HQD_RPTR_ADDR_HI) << 32;
++	wa = RREG32_SOC15(GC, 0, mmCP_RB_WPTR_POLL_ADDR_LO);
++	wa |= (u64)RREG32_SOC15(GC, 0, mmCP_RB_WPTR_POLL_ADDR_HI) << 32;
++	nv_grbm_select(adev, 0, 0, 0, 0);
++	mutex_unlock(&adev->srbm_mutex);
++	cp = RREG32_SOC15(GC, 0, mmCP_ME_CNTL);
++	fault = RREG32_SOC15(GC, 0, mmGCVM_L2_PROTECTION_FAULT_STATUS);
++	if (active == 1 && mapped <= 1 && !vm && !rp && !wp && !wh && !dq &&
++	    !fault && cp == 0x15000000 && !g->wptr && !g->sched.ready &&
++	    base == (g->gpu_addr >> 8) && mq == g->mqd_gpu_addr &&
++	    ra == g->rptr_gpu_addr && wa == g->wptr_gpu_addr &&
++	    cntl != U32_MAX && !((cntl ^ READ_ONCE(mqd->cp_gfx_hqd_cntl)) & size_mask) &&
++	    db != U32_MAX && (db & CP_RB_DOORBELL_CONTROL__DOORBELL_EN_MASK) &&
++	    REG_GET_FIELD(db, CP_RB_DOORBELL_CONTROL, DOORBELL_OFFSET) == g->doorbell_index)
++		r = 0;
++	dev_info(adev->dev, "4700S prime: kgq185 base=%#llx/%#llx mq=%#llx/%#llx ra=%#llx/%#llx wa=%#llx/%#llx db=%#x cntl=%#x cp=%#x\n",
++		 base, (u64)g->gpu_addr >> 8, mq, (u64)g->mqd_gpu_addr, ra,
++		 (u64)g->rptr_gpu_addr, wa, (u64)g->wptr_gpu_addr, db, cntl, cp);
++	dev_info(adev->dev, "4700S prime: kgq185 halted active=%u mapped=%u vm=%u rp=%u wp=%u wh=%u dq=%u fault=%u check=%d\n",
++		 active, mapped, vm, rp, wp, wh, dq, fault, r);
++	return r;
++}
++
+ static bool prime_ib184;
+ module_param_named(prime_ib184, prime_ib184, bool, 0444);
+ MODULE_PARM_DESC(prime_ib184, "13fd probe-only KGQ indirect WRITE_DATA and interrupt test");
+@@ -12667,13 +12732,12 @@
+ 		gfx10_kgq181_state(g, "map-failed", true);
+ 		return r;
+ 	}
+-	/* Require a valid mapped HQD before starting the graphics CP. */
+-	check = gfx10_kgq181_state(g, "halted", true);
++	check = gfx10_kgq185_halted(g);
+ 	if (check) {
+ 		r = check;
+ 		goto unmap;
+ 	}
+-	r = gfx_v10_0_cp_gfx_start(adev);
++	r = gfx_v10_0_cp_gfx_start(adev, true);
+ 	scratch = RREG32_SOC15(GC, 0, mmSCRATCH_REG0);
+ 	check = gfx10_kgq181_state(g, "started", true);
+ 	dev_info(adev->dev, "4700S prime: kgq181 start=%d scratch=%#x check=%d\n",

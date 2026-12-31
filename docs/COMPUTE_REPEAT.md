@@ -642,3 +642,11 @@ The [driver change](../tools/round184.patch) uses 32 bytes in the unused half of
 | Both markers, guard intact and interrupt delivered | Check teardown and compute regression results before testing a scheduled graphics job with a user VMID. |
 
 Even a successful kernel test would leave desktop presentation and ordinary 3D games unverified.
+
+## Round 183 hardware result and Round 185 startup test
+
+The 4700S reported an active, unmapped RB0 on the first diagnostic load after a cold boot. Both active indicators cleared immediately under the idle checks. KIQ executed the marker after MAP_QUEUES in four polls. Graphics ACTIVE returned to one but MAPPED remained zero over 1,000 polls with the graphics processors halted. The test stopped before scratch submission. The unmap marker timed out and shutdown was unconfirmed. This state requires a fresh boot.
+
+The CP status sampled **after** the unmap attempt was 0x84008000 (CP_BUSY, CE_BUSY and PFP_BUSY). This does not establish what was busy before unmap. The original graphics ring base was already visible before mapping, so the base alone cannot prove the new descriptor loaded.
+
+The upstream asynchronous path starts graphics after the KIQ mapping step. The [Round 185 change](../tools/round185.patch), applied after Round 184, verifies the queue descriptor address, ring address and size, pointer destinations, doorbell, VMID and empty pointers before startup. It records MAPPED while halted and requires it after startup before sending the scratch packet. The [result checker](../tools/round185-check.py) also requires the indirect write, interrupt, unmap and compute queue recheck. The [synthetic cases](../tools/round185-fixture.py) exercise both halted MAPPED values and reject a missing live mapping. Round 185 has no hardware result yet.
