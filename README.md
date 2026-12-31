@@ -4,6 +4,10 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
+**Round 161 verified smoother Lane Shift motion in a short headless SDL replay.** The fastest trial reached 10.86 frames per second with four rendered positions per game step. [Timing and test limits](docs/COMPUTE_REPEAT.md#round-161--lane-shift-motion-through-sdl)
+
+![Lane Shift motion trial](docs/lane-motion.png)
+
 **Round 160 confirmed desktop gameplay and measured scene timing.** Lane Shift worked on the desktop. A separate 24-frame offscreen test reached 10.89 verified frames per second. The driver returned to its normal delay. [Measurements and limitations](docs/COMPUTE_REPEAT.md#round-160--desktop-gameplay-and-scene-timing)
 
 **Round 159 verified Lane Shift, a small arcade game for the experimental compute driver.** A scripted player crashed, restarted and cleared eight waves on the 4700S. [How to play and what was tested](docs/COMPUTE_REPEAT.md#round-159--lane-shift)

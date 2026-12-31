@@ -275,3 +275,23 @@ Rate is measured across 23 intervals between submission starts. The client waite
 The [driver patch](../patches/round160-from-round156.patch) keeps 250 ms as the default. A privileged test setting permits 23 shorter gaps on the scene path. The driver resets the setting when the budget expires or a different job reaches the cooldown calculation. The test runner checked that the setting returned to 250 ms with no remaining trial gaps after each run. Lane Shift retains its original timing.
 
 Cooling checks stopped the first reload attempt when CPU Tctl reached 89.4°C before the new module loaded. The board cooled before the next attempt. Tctl is a CPU reading and gives no direct measurement of VRM temperature.
+
+## Round 161 — Lane Shift motion through SDL
+
+The [replay](lane-motion.png) shows six game steps, each drawn in four positions. The CPU moves the triangle vertices between steps and the 4700S renders each position in a fresh dispatch. The score updates when a step completes. The host draws the HUD and uses SDL2 software rendering to enlarge the 128×96 frame to 384×288.
+
+| Driver cooldown | Median scene call | Headless SDL presents per second |
+| --- | ---: | ---: |
+| 250 ms | 2.825 ms | 3.86 |
+| 125 ms | 2.817 ms | 7.46 |
+| 83 ms | 2.849 ms | 10.86 |
+
+Each trial used the same 24 scripted frames on two WGPs. The rate uses the interval between the first and last SDL present calls, including a 6 ms margin over the driver cooldown, pixel readback, scaling and the test harness. The CPU checked every raw frame after timing. All 884,736 GPU pixels matched, all 72 scaled SDL buffers matched, and the decoded animations were identical across speeds. All fences completed through sequence 297 with no logged GPU faults or submission retries.
+
+The fastest run spanned about 2.12 seconds between presents. Its recording uses 92 ms per frame. This headless test used no keyboard or physical display. SDL reported denied input device access. The earlier interactive desktop result still applies to the original game speed. The driver returned to 250 ms and the playable game is unchanged. The fastest trial's monitoring window reached 77.75°C CPU Tctl. Sustained operation and VRM temperatures remain unverified.
+
+Run the [replay client](../tools/lane_motion.py) at the default interval from the repository root with the experimental device, Pillow and SDL2. Use the render node for cyan_compute. The client cannot change the driver cooldown.
+
+```sh
+SDL_VIDEODRIVER=dummy python3 tools/lane_motion.py /dev/dri/renderD130 motion.png
+```
