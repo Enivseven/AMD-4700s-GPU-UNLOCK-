@@ -4,6 +4,7 @@ import errno
 import fcntl
 import os
 import time
+import struct
 
 class Version(c.Structure):
     _fields_ = [(k,c.c_int) for k in ('major','minor','patch')] + [
@@ -20,6 +21,7 @@ class Math(Add):
 class Program(Add):
     _fields_ = [('length',c.c_uint32),('steps',c.c_uint32*16)]
 
+FP_OPS = ('add','sub','mul','min','max')
 OPS = ('add','sub','mul','xor','and','or','min','max')
 
 def request(number, payload):
@@ -71,7 +73,22 @@ class Device:
         words=[OPS.index(op)+8*('y','x','acc').index(src) for op,src in steps]
         return self._dispatch(x,y,0,words)
 
-    def _dispatch(self,x,y,op,words):
+    def fp32(self,steps,x,y):
+        """Apply up to 16 binary32 steps, starting from X. Use finite normal inputs."""
+        if self.minor<3:
+            raise NotImplementedError('FP32 requires cyan_compute 1.3')
+        if not 1<=len(steps)<=16 or len(x)!=len(y) or len(x)>4096:
+            raise ValueError('Expected 1..16 steps and equal lengths up to 4096')
+        words=[FP_OPS.index(op)+8*('y','x','acc').index(src) for op,src in steps]
+        def bits(values):
+            raw=struct.unpack(f'<{len(values)}I',struct.pack(f'<{len(values)}f',*values))
+            if any((v&0x7fffffff)>=0x7f800000 or 0<(v&0x7fffffff)<0x800000 for v in raw):
+                raise ValueError('Use finite normal binary32 numbers or zero')
+            return raw
+        raw=self._dispatch(bits(x),bits(y),0,words,True)
+        return list(struct.unpack(f'<{len(raw)}f',struct.pack(f'<{len(raw)}I',*raw)))
+
+    def _dispatch(self,x,y,op,words,fp=False):
         if len(x)!=len(y) or len(x)>4096:
             raise ValueError('Expected equal lengths up to 4096')
         result=[]
@@ -79,7 +96,7 @@ class Device:
             if words is not None:
                 a=Program(version=1,count=512,length=len(words))
                 a.steps[:len(words)]=words
-                command=0x42
+                command=0x43 if fp else 0x42
             else:
                 a=Math(version=1,count=512,op=op) if op else Add(version=1,count=512)
                 command=0x41 if op else 0x40
@@ -97,7 +114,7 @@ class Device:
                         raise
                     self.retries+=1
                     time.sleep(.045)
-            if any(a.result[n:]):
+            if any((v & 0x7fffffff if fp else v) for v in a.result[n:]):
                 raise ArithmeticError('Nonzero padding')
             result.extend(a.result[:n])
         return result
