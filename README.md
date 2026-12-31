@@ -4,6 +4,8 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
+**Round 191 verified both Vulkan queues on one 4700S driver binding.** With `DRI_PRIME=1`, AI inference and 32 headless game frames passed on compute. Graphics completed a buffer update, then timed out during the clear and readback test. [Results and limits](docs/COMPUTE_REPEAT.md#round-191-vulkan-compute-and-graphics-together)
+
 **Round 190 passed regular-user graphics and compute command submission.** Vulkan selected the 4700S with `DRI_PRIME=1` and exposed a graphics queue. The first draw timed out before pixel verification. [Results and next tests](docs/COMPUTE_REPEAT.md#round-190-regular-user-graphics-submission)
 
 **Round 188 passed the kernel graphics queue test on the 4700S.** The GPU executed a graphics command buffer and delivered its completion interrupt. That build exposed only compute to applications. [Test results](docs/COMPUTE_REPEAT.md#round-188-graphics-queue-execution)

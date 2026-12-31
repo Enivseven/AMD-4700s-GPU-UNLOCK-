@@ -1,0 +1,20 @@
+--- a/src/amd/common/ac_gpu_info.c
++++ b/src/amd/common/ac_gpu_info.c
+@@ -453,13 +453,14 @@
+    /* Preserve the GFX1013 workaround outside the opt-in 13fd single-KCQ test.
+     * Only derive the ISA from a real queue. Never invent a graphics ring.
+     */
+-   const bool cyan_compute_only = device_info.family == FAMILY_NV &&
++   const bool cyan_test_kcq = device_info.family == FAMILY_NV &&
+       ASICREV_IS(device_info.external_rev, GFX1013) && device_info.device_id == 0x13fd &&
+-      info->ip[AMD_IP_GFX].num_queues == 0 && info->ip[AMD_IP_COMPUTE].num_queues == 1 &&
++      info->ip[AMD_IP_GFX].num_queues <= 1 && info->ip[AMD_IP_COMPUTE].num_queues == 1 &&
+       info->ip[AMD_IP_COMPUTE].ver_major == 10 && info->ip[AMD_IP_COMPUTE].ver_minor == 1 &&
+       info->ip[AMD_IP_COMPUTE].ver_rev == 3 && debug_get_bool_option("AMD_4700S_TEST_KCQ", false);
++   const bool cyan_compute_only = cyan_test_kcq && !info->ip[AMD_IP_GFX].num_queues;
+    if (device_info.family == FAMILY_NV && ASICREV_IS(device_info.external_rev, GFX1013) &&
+-       !cyan_compute_only)
++       !cyan_test_kcq)
+       info->ip[AMD_IP_COMPUTE].num_queues = 0;
+ 
+    /* Set dword padding minus 1. */

@@ -719,3 +719,19 @@ A regular user submitted independent command buffers to the 4700S graphics and c
 With both Vulkan drivers available, `DRI_PRIME=1` selected PCI ID `1002:13fd` and RADV reported graphics family 0. The offscreen triangle submission returned successfully but the two-second fence wait timed out. No pixel result was obtained. Process exit remained blocked on a fence during GPU virtual memory cleanup. PCI configuration still responded in D0 while the sampled graphics registers all returned ones. That readback does not establish a power failure. The stuck client still held a driver reference, so no hot unload was attempted.
 
 The [staged Vulkan test](../tools/vk_stages.c) accepts a device argument and one of `empty`, `update`, `clear` or `draw`. Build with the same generated vertex and fragment headers as the triangle test. The BC-250 passed all four stages, including exactly 768 covered pixels out of 4,096 for the draw. Testing these stages on the 4700S is pending. The prior AI and headless game results were on a compute-only binding.
+
+## Round 191 Vulkan compute and graphics together
+
+With both GPU drivers available, `DRI_PRIME=1` placed the 4700S first. On one driver binding the selected regular user ran the following tests in sequence.
+
+| Test | Result |
+| --- | --- |
+| Native compute and graphics | Both completed again after idle with intact guards |
+| Vulkan compute family 1 | 1,024 FP32 values and 32/32 decisions passed |
+| Lane Shift on compute family 1 | 8 waves, 32 verified headless frames |
+| Vulkan graphics family 0 | Empty command buffer and buffer update passed |
+| Attachment clear and readback | Fence timed out before the application draw stage |
+
+The earlier Mesa workaround hid the compute queue once a graphics queue existed. Apply [mesa191.patch](../tools/mesa191.patch) after the earlier Mesa changes. With the opt-in flag and the tested device and IP checks, the driver preserves the single reported compute queue alongside graphics. The [dual queue client](../tools/dual_queue/vk_4700s.c) requires a dedicated compute family in GPU mode. Build as before with the existing shader headers on the include path. The game used SDL dummy video. Interactive display and conventional 3D gameplay are still unverified.
+
+The graphics registers read all ones before Vulkan and after successful submissions. Both memory hub values remained 0x460. That combination cannot identify a graphics power failure. Both boards reported 16 render backends with mask 0xffff. The [split test](../tools/vk_split.c) adds a fence before image readback. The BC-250 passed all stages including 768 covered pixels and also passed a draw with `RADV_DEBUG=nodcc,nofastclears`. Round 192 will try this diagnostic configuration on the 4700S. A pass would require follow-up runs to separate the two flags and the change in submission boundaries.
