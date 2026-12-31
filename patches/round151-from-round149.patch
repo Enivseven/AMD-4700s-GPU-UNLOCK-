@@ -1,0 +1,413 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -10260,7 +10260,30 @@
+ #define DRM_CYAN_MATRIX 4
+ #define DRM_IOCTL_CYAN_MATRIX DRM_IOWR(DRM_COMMAND_BASE + DRM_CYAN_MATRIX, struct cyan_add136)
+ 
++/* File-local slots, never userspace addresses. Each slot contains
++ * 512 interleaved data/ID pairs and a second page of guard words.
++ */
++#define CYAN_BANKS 4
++#define CYAN_SLOTS 8
++struct cyan_transfer151 {
++	__u32 slot, write, data[512];
++};
++struct cyan_job151 {
++	__u32 left, right, dest, op;
++};
++#define DRM_CYAN_TRANSFER 5
++#define DRM_CYAN_RESIDENT 6
++#define DRM_IOCTL_CYAN_TRANSFER DRM_IOWR(DRM_COMMAND_BASE + DRM_CYAN_TRANSFER, struct cyan_transfer151)
++#define DRM_IOCTL_CYAN_RESIDENT DRM_IOW(DRM_COMMAND_BASE + DRM_CYAN_RESIDENT, struct cyan_job151)
++struct cyan_bank151 {
++	struct drm_file *owner;
++	u32 valid;
++};
++
+ struct gfx10_shader94 {
++	struct cyan_bank151 banks[CYAN_BANKS];
++	const struct cyan_job151 *resident;
++	u32 bank151;
+ 	bool matrix149;
+ 	const struct cyan_program143 *program143;
+ 	bool fp146;
+@@ -10279,7 +10302,8 @@
+ /* Shader literal 0x41000 separates output and input pairs. */
+ #define GFX113_HALF 0x41000U
+ #define GFX102_STRIDE (2 * GFX113_HALF)
+-#define GFX112_IB_START (PAGE_SIZE + GFX102_TRIALS * GFX102_STRIDE)
++#define CYAN_POOL151 (PAGE_SIZE + GFX102_TRIALS * GFX102_STRIDE)
++#define GFX112_IB_START (CYAN_POOL151 + CYAN_BANKS * CYAN_SLOTS * 8192)
+ #define GFX102_BYTES (GFX112_IB_START + GFX102_TRIALS * PAGE_SIZE)
+ 
+ 
+@@ -10414,6 +10438,52 @@
+ 	return target >= 304 && target <= 320 && !(target % 4);
+ }
+ 
++static u32 cyan_offset151(u32 bank, u32 slot)
++{
++	return CYAN_POOL151 - PAGE_SIZE + (bank * CYAN_SLOTS + slot) * 8192;
++}
++
++static u32 *cyan_data151(struct gfx10_shader94 *s, u32 bank, u32 slot)
++{
++	return (u32 *)s->cpu + (PAGE_SIZE + cyan_offset151(bank, slot)) / 4;
++}
++
++/* Static gfx1010 instructions. Patch only checked literal offsets and
++ * the ALU opcode. Retain the original diagnostic store for verification.
++ */
++static void cyan_emit151(u32 *code, const u32 *matrix, u32 bank, const struct cyan_job151 *job)
++{
++	static const u32 vec[] = {
++		0xb903f817, 0x87028f02, 0x8f028502, 0x4a020002,
++		0x360202ff, 0x1ff, 0x34040283, 0x4a0604ff,
++		0x208000, 0x4a0c04ff, 0x20a000, 0xdc308000,
++		0x04000003, 0xdc308000, 0x05000006, 0xbf8c3f70,
++		0x06080b04, 0x7e0a0203, 0xdc748000, 0x402,
++	};
++	static const u32 ops[] = {
++		0x06080b04, 0x08080b04, 0x10080b04, 0x1e080b04, 0x20080b04,
++	};
++	u32 n;
++
++	if (job->op == ARRAY_SIZE(ops)) {
++		n = 33;
++		memcpy(code, matrix, n * sizeof(u32));
++		code[12] = cyan_offset151(bank, job->left);
++		code[14] = cyan_offset151(bank, job->right);
++	} else {
++		n = ARRAY_SIZE(vec);
++		memcpy(code, vec, sizeof(vec));
++		code[8] = cyan_offset151(bank, job->left);
++		code[10] = cyan_offset151(bank, job->right);
++		code[16] = ops[job->op];
++	}
++	code[n++] = 0x4a0604ff;
++	code[n++] = cyan_offset151(bank, job->dest);
++	code[n++] = 0xdc748000;
++	code[n++] = 0x403;
++	code[n] = 0xbf810000;
++}
++
+ static int gfx10_shader98_once(struct amdgpu_ring *q, struct gfx10_shader94 *s,
+ 			      u32 trial, struct drm_sched_entity *entity)
+ {
+@@ -10526,12 +10596,15 @@
+ 			memcpy(prog + 13, math140[t], words * sizeof(u32));
+ 			memcpy(prog + 13 + words, code + 14, sizeof(code) - 14 * sizeof(u32));
+ 		}
+-		if (s->program143 || s->matrix149) {
+-			if (!s->request136 || !q->funcs || !q->funcs->emit_mem_sync)
++		if (s->program143 || s->matrix149 || s->resident) {
++			if ((!s->request136 && !s->resident) || !q->funcs || !q->funcs->emit_mem_sync)
+ 				return -EINVAL;
+ 			BUILD_BUG_ON(ARRAY_SIZE(code) != 18);
+ 			BUILD_BUG_ON(sizeof(matrix149) > 256);
+-			if (s->matrix149)
++			BUILD_BUG_ON(ARRAY_SIZE(matrix149) != 34);
++			if (s->resident)
++				cyan_emit151(mem + 13 * 64, matrix149, s->bank151, s->resident);
++			else if (s->matrix149)
+ 				memcpy(mem + 13 * 64, matrix149, sizeof(matrix149));
+ 			else
+ 				cyan_emit143(mem + 13 * 64, code, s->program143, s->fp146);
+@@ -10542,7 +10615,9 @@
+ 				return -EINVAL;
+ 			entry = GFX119_VA + slots141[s->op140] * 256;
+ 		}
+-		for (; i < bytes / sizeof(*mem); i++)
++		for (; i < CYAN_POOL151 / sizeof(*mem); i++)
++			mem[i] = 0xcafedead;
++		for (i = GFX112_IB_START / 4; i < bytes / 4; i++)
+ 			mem[i] = 0xcafedead;
+ 		for (t = 0; t < GFX102_TRIALS; t++) {
+ 			u32 *v = in + t * (GFX102_STRIDE / sizeof(*in));
+@@ -10753,6 +10828,12 @@
+ 			y = s->request136->y[i];
+ 			s->request136->result[i] = sum;
+ 		}
++		if (s->resident) {
++			u32 *slot = cyan_data151(s, s->bank151, s->resident->dest);
++
++			if (READ_ONCE(slot[2 * i]) != sum || READ_ONCE(slot[2 * i + 1]) != id)
++				wrong++;
++		}
+ 		if (id == 0xcafedead) {
+ 			missing++;
+ 			continue;
+@@ -10793,6 +10874,12 @@
+ 	}
+ 	dev_info(adev->dev, "4700S prime: raw132 target=%u trial=%u se0=%#x se1=%#x\n",
+ 		 s->target, trial, raw_seen[0], raw_seen[1]);
++	if (s->resident) {
++		u32 *slot = cyan_data151(s, s->bank151, s->resident->dest);
++
++		for (i = 1024; i < 2048; i++)
++			guards += READ_ONCE(slot[i]) != 0xcafedead;
++	}
+ 	for (i = 2 * lanes; i < GFX113_HALF / sizeof(*out); i++) {
+ 		guards += READ_ONCE(out[i]) != 0xcafedead;
+ 		guards += READ_ONCE(in[i]) != 0xcafedead;
+@@ -10807,8 +10894,8 @@
+ 	r = gfx10_hqd121(q, "after-dispatch", true, vmid);
+ 	dev_info(adev->dev, "4700S prime: shader119 trial=%u valid=%u/%u missing=%u inconsistent=%u guard_changes=%u outside=%u masks=%#x/%#x/%#x/%#x first=%#x last=%#x seq=%u check=%d wrong=%u\n",
+ 		 trial, good, lanes, missing, inconsistent, guards, outside, masks[0][0], masks[0][1], masks[1][0],
+-		 masks[1][1], s->request136 ? 0 : READ_ONCE(out[0]),
+-		 s->request136 ? 0 : READ_ONCE(out[2 * (lanes - 1)]), completed, r, wrong);
++		 masks[1][1], (s->request136 || s->resident) ? 0 : READ_ONCE(out[0]),
++		 (s->request136 || s->resident) ? 0 : READ_ONCE(out[2 * (lanes - 1)]), completed, r, wrong);
+ 	return r || good != lanes || guards ? -EIO : 0;
+ }
+ 
+@@ -10950,7 +11037,7 @@
+ 	if (s->target >= 42)
+ 		gfx10_tcp127(adev, s->target, "pre");
+ 	gfx10_gates104(adev, 0);
+-	for (trial = 1; trial <= (s->request136 || (s->target >= 42 && !gfx10_ramp132(s->target)) ? 1 : GFX102_TRIALS); trial++) {
++	for (trial = 1; trial <= (s->request136 || s->resident || (s->target >= 42 && !gfx10_ramp132(s->target)) ? 1 : GFX102_TRIALS); trial++) {
+ 		if (trial == 3) {
+ 			r = gfx10_midpoint100(q, slot, fence, s->last_ib_vmid);
+ 			if (r)
+@@ -11337,16 +11424,97 @@
+ static struct drm_device *render136;
+ static unsigned long next136;
+ 
++/* All owner, validity and memory transitions use compute122_lock. */
++static int cyan_bank151_get(struct gfx10_shader94 *s, struct drm_file *file, bool create)
++{
++	int i, empty = -1;
++
++	for (i = 0; i < CYAN_BANKS; i++) {
++		if (s->banks[i].owner == file)
++			return i;
++		if (!s->banks[i].owner && empty < 0)
++			empty = i;
++	}
++	if (!create)
++		return -ENOENT;
++	if (empty < 0)
++		return -ENOSPC;
++	s->banks[empty].owner = file;
++	s->banks[empty].valid = 0;
++	return empty;
++}
++
++static void cyan_close151(struct drm_device *dev, struct drm_file *file)
++{
++	struct gfx10_deferred96 *d;
++	int bank;
++
++	mutex_lock(&compute122_lock);
++	d = compute122_ctx;
++	if (d && dev == READ_ONCE(render136)) {
++		bank = cyan_bank151_get(&d->shader, file, false);
++		if (bank >= 0)
++			d->shader.banks[bank] = (struct cyan_bank151){};
++	}
++	mutex_unlock(&compute122_lock);
++}
++
++static int cyan_transfer151_ioctl(struct drm_device *dev, void *data, struct drm_file *file)
++{
++	struct cyan_transfer151 *a = data;
++	struct gfx10_deferred96 *d;
++	u32 *buf, i;
++	int idx, bank, r = -ENODEV;
++
++	if (a->slot >= CYAN_SLOTS || a->write > 1)
++		return -EINVAL;
++	if (!drm_dev_enter(dev, &idx))
++		return -ENODEV;
++	mutex_lock(&compute122_lock);
++	d = compute122_ctx;
++	if (!d || dev != READ_ONCE(render136) || d->adev->dev != dev->dev ||
++	    compute122_failed || d->shader.wake132 != 913)
++		goto out;
++	bank = cyan_bank151_get(&d->shader, file, a->write);
++	if (bank < 0) {
++		r = bank;
++		goto out;
++	}
++	buf = cyan_data151(&d->shader, bank, a->slot);
++	if (a->write) {
++		for (i = 0; i < 512; i++) {
++			buf[2 * i] = a->data[i];
++			buf[2 * i + 1] = 0;
++		}
++		dma_wmb();
++		d->shader.banks[bank].valid |= BIT(a->slot);
++	} else {
++		if (!(d->shader.banks[bank].valid & BIT(a->slot))) {
++			r = -ENOENT;
++			goto out;
++		}
++		dma_rmb();
++		for (i = 0; i < 512; i++)
++			a->data[i] = READ_ONCE(buf[2 * i]);
++	}
++	r = 0;
++out:
++	mutex_unlock(&compute122_lock);
++	drm_dev_exit(idx);
++	return r;
++}
++
+ static int cyan_run140(struct drm_device *dev, void *data, u32 op,
+-		       const struct cyan_program143 *program, bool fp32, bool matrix)
++		       const struct cyan_program143 *program, bool fp32, bool matrix,
++		       struct drm_file *file, const struct cyan_job151 *job)
+ {
+ 	struct cyan_add136 *a = data;
+ 	struct gfx10_deferred96 *d;
+ 	struct amdgpu_ring *q;
+ 	struct amdgpu_device *adev;
+-	int idx, r = -ENODEV, put;
++	int idx, bank = 0, r = -ENODEV, put;
+ 
+-	if (op > 7 || a->version != 1 || a->count != 512)
++	if (op > 7 || (!job && (a->version != 1 || a->count != 512)))
+ 		return -EINVAL;
+ 	if (!drm_dev_enter(dev, &idx))
+ 		return -ENODEV;
+@@ -11355,6 +11523,15 @@
+ 	if (!d || dev != READ_ONCE(render136) || d->adev->dev != dev->dev ||
+ 	    compute122_failed || d->shader.wake132 != 913)
+ 		goto out;
++	if (job) {
++		u32 need = BIT(job->left) | BIT(job->right);
++
++		bank = cyan_bank151_get(&d->shader, file, false);
++		if (bank < 0 || (d->shader.banks[bank].valid & need) != need) {
++			r = -ENOENT;
++			goto out;
++		}
++	}
+ 	if (next136 && time_before(jiffies, next136)) {
+ 		r = -EAGAIN;
+ 		goto out;
+@@ -11366,6 +11543,16 @@
+ 		r = amdgpu_irq_get(adev, q->fence_drv.irq_src, q->fence_drv.irq_type);
+ 	if (!r) {
+ 		d->shader.target = 0;
++		if (job) {
++			u32 *buf = cyan_data151(&d->shader, bank, job->dest);
++			u32 i;
++
++			d->shader.banks[bank].valid &= ~BIT(job->dest);
++			for (i = 0; i < 2048; i++)
++				buf[i] = 0xcafedead;
++			d->shader.bank151 = bank;
++			d->shader.resident = job;
++		}
+ 		d->shader.matrix149 = matrix;
+ 		d->shader.fp146 = fp32;
+ 		d->shader.program143 = program;
+@@ -11375,6 +11562,7 @@
+ 		r = gfx10_sched119(q, &d->shader, d->slot, adev->wb.gpu_addr + 4ULL * d->slot);
+ 		q->sched.ready = false;
+ 		d->shader.request136 = NULL;
++		d->shader.resident = NULL;
+ 		d->shader.matrix149 = false;
+ 		d->shader.fp146 = false;
+ 		d->shader.program143 = NULL;
+@@ -11383,10 +11571,12 @@
+ 		if (!r)
+ 			r = put;
+ 	}
++	if (!r && job)
++		d->shader.banks[bank].valid |= BIT(job->dest);
+ 	next136 = jiffies + msecs_to_jiffies(250);
+ 	compute122_failed = !!r;
+-	dev_info(adev->dev, "4700S prime: render136 seq=%u rc=%d op=%u steps=%u fp32=%u matrix=%u\n",
+-		 q->fence_drv.sync_seq, r, op, program ? program->length : 0, fp32, matrix);
++	dev_info(adev->dev, "4700S prime: render136 seq=%u rc=%d op=%u steps=%u fp32=%u matrix=%u resident=%u\n",
++		 q->fence_drv.sync_seq, r, op, program ? program->length : 0, fp32, matrix, !!job);
+ out:
+ 	mutex_unlock(&compute122_lock);
+ 	drm_dev_exit(idx);
+@@ -11395,14 +11585,14 @@
+ 
+ static int cyan_add136_ioctl(struct drm_device *dev, void *data, struct drm_file *file)
+ {
+-	return cyan_run140(dev, data, 0, NULL, false, false);
++	return cyan_run140(dev, data, 0, NULL, false, false, NULL, NULL);
+ }
+ 
+ static int cyan_math140_ioctl(struct drm_device *dev, void *data, struct drm_file *file)
+ {
+ 	struct cyan_math140 *a = data;
+ 
+-	return cyan_run140(dev, &a->vectors, a->op, NULL, false, false);
++	return cyan_run140(dev, &a->vectors, a->op, NULL, false, false, NULL, NULL);
+ }
+ 
+ static int cyan_validate146(const struct cyan_program143 *a, bool fp32)
+@@ -11423,7 +11613,7 @@
+ 
+ 	if (cyan_validate146(a, false))
+ 		return -EINVAL;
+-	return cyan_run140(dev, &a->vectors, 0, a, false, false);
++	return cyan_run140(dev, &a->vectors, 0, a, false, false, NULL, NULL);
+ }
+ 
+ static int cyan_fp146_ioctl(struct drm_device *dev, void *data, struct drm_file *file)
+@@ -11432,12 +11622,22 @@
+ 
+ 	if (cyan_validate146(a, true))
+ 		return -EINVAL;
+-	return cyan_run140(dev, &a->vectors, 0, a, true, false);
++	return cyan_run140(dev, &a->vectors, 0, a, true, false, NULL, NULL);
+ }
+ 
+ static int cyan_matrix149_ioctl(struct drm_device *dev, void *data, struct drm_file *file)
+ {
+-	return cyan_run140(dev, data, 0, NULL, true, true);
++	return cyan_run140(dev, data, 0, NULL, true, true, NULL, NULL);
++}
++
++static int cyan_resident151_ioctl(struct drm_device *dev, void *data, struct drm_file *file)
++{
++	const struct cyan_job151 *a = data;
++
++	if (a->left >= CYAN_SLOTS || a->right >= CYAN_SLOTS || a->dest >= CYAN_SLOTS ||
++	    a->dest == a->left || a->dest == a->right || a->op > 5)
++		return -EINVAL;
++	return cyan_run140(dev, NULL, a->op, NULL, true, a->op == 5, file, a);
+ }
+ 
+ static int cyan_open136(struct drm_device *dev, struct drm_file *file)
+@@ -11449,7 +11649,8 @@
+ {
+ 	if (cmd != DRM_IOCTL_VERSION && cmd != DRM_IOCTL_CYAN_ADD &&
+ 	    cmd != DRM_IOCTL_CYAN_MATH && cmd != DRM_IOCTL_CYAN_PROGRAM &&
+-	    cmd != DRM_IOCTL_CYAN_FP32 && cmd != DRM_IOCTL_CYAN_MATRIX)
++	    cmd != DRM_IOCTL_CYAN_FP32 && cmd != DRM_IOCTL_CYAN_MATRIX &&
++	    cmd != DRM_IOCTL_CYAN_TRANSFER && cmd != DRM_IOCTL_CYAN_RESIDENT)
+ 		return -ENOTTY;
+ 	return drm_ioctl(file, cmd, arg);
+ }
+@@ -11460,6 +11661,8 @@
+ 	DRM_IOCTL_DEF_DRV(CYAN_PROGRAM, cyan_program143_ioctl, DRM_RENDER_ALLOW),
+ 	DRM_IOCTL_DEF_DRV(CYAN_FP32, cyan_fp146_ioctl, DRM_RENDER_ALLOW),
+ 	DRM_IOCTL_DEF_DRV(CYAN_MATRIX, cyan_matrix149_ioctl, DRM_RENDER_ALLOW),
++	DRM_IOCTL_DEF_DRV(CYAN_TRANSFER, cyan_transfer151_ioctl, DRM_RENDER_ALLOW),
++	DRM_IOCTL_DEF_DRV(CYAN_RESIDENT, cyan_resident151_ioctl, DRM_RENDER_ALLOW),
+ };
+ static const struct file_operations cyan_fops136 = {
+ 	.fop_flags = FOP_UNSIGNED_OFFSET,
+@@ -11471,11 +11674,12 @@
+ static const struct drm_driver cyan_driver136 = {
+ 	.driver_features = DRIVER_RENDER,
+ 	.open = cyan_open136,
++	.postclose = cyan_close151,
+ 	.fops = &cyan_fops136,
+ 	.ioctls = cyan_cmds136,
+ 	.num_ioctls = ARRAY_SIZE(cyan_cmds136),
+ 	.name = "cyan_compute",
+-	.minor = 4,
++	.minor = 5,
+ 	.desc = "4700S diagnostic compute",
+ 	.major = 1,
+ };

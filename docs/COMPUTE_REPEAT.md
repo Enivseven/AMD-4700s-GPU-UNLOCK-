@@ -117,3 +117,11 @@ The experimental cyan_compute 1.4 driver computes two independent 16×16 FP32 ma
 Hardware fences completed for all 43 dispatches across the two driver versions. No GPU page faults or guard changes appeared in the test windows. The drop from 31 submissions to one measures dispatch count only. No throughput speedup or sustained full-die stability was measured.
 
 The [driver patch](../patches/round149-from-round146.patch) applies to the experimental Round 146 source. The [Python client](../tools/cyan_compute.py) exposes the operation as Device.matrix_pair. The existing diagnostic queue and rate limit remain in place. The duplicate debugfs registration and unsupported fullscreen power-profile messages still appear at initialization.
+
+## Round 151 — persistent buffer candidate
+
+The [incremental patch](../patches/round151-from-round149.patch) adds eight 512-element FP32 slots per open file for up to four clients. Slots occupy a separate non-executable region in the pinned GTT buffer. The [Python client](../tools/cyan_compute.py) uses put, run and get. A run sends a 16-byte command selecting two inputs, an output and one of five elementwise operations or paired matrix multiplication. Inputs may coincide. The output must be separate.
+
+The shader writes each result to the destination and a diagnostic buffer. The kernel compares both copies and checks guard words before making the destination readable. Intermediate results can stay in GPU-addressable memory across jobs without passing through Python. All clients share the diagnostic queue and VM. Slot ownership is enforced by the driver. This design does not establish hardware memory isolation.
+
+The module compiled and 9,408 valid instruction layouts matched LLVM templates with their expected slot offsets. The [test client](../tools/check_resident.py) passed a simulated ioctl test. Hardware verification remains pending, including GPU visibility between dispatches, cross-client access rejection, guard integrity and slot reuse after close.

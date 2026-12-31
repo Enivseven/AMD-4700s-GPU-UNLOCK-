@@ -15,6 +15,12 @@ class Add(c.Structure):
     _fields_ = [('version',c.c_uint32),('count',c.c_uint32)] + [
         (k,c.c_uint32*512) for k in ('x','y','result')]
 
+class Transfer(c.Structure):
+    _fields_=[('slot',c.c_uint32),('write',c.c_uint32),('data',c.c_uint32*512)]
+
+class Resident(c.Structure):
+    _fields_=[(name,c.c_uint32) for name in ('left','right','dest','op')]
+
 class Math(Add):
     _fields_ = [('op',c.c_uint32)]
 
@@ -129,3 +135,43 @@ class Device:
                 raise ArithmeticError('Nonzero padding')
             result.extend(a.result[:n])
         return result
+
+    def _slot(self,index):
+        if self.minor<5:
+            raise NotImplementedError('Persistent buffers require cyan_compute 1.5')
+        if type(index) is not int or not 0<=index<8:
+            raise ValueError('Expected slot 0..7')
+        return index
+
+    def put(self,slot,values):
+        """Upload 512 binary32 elements to a file-local slot."""
+        a=Transfer(slot=self._slot(slot),write=1)
+        if len(values)!=512:
+            raise ValueError('Expected 512 values')
+        a.data[:]=struct.unpack('<512I',struct.pack('<512f',*values))
+        if any((v&0x7fffffff)>=0x7f800000 or 0<(v&0x7fffffff)<0x800000 for v in a.data):
+            raise ValueError('Use finite normal binary32 numbers or zero')
+        fcntl.ioctl(self.fd,request(0x45,a),a,True)
+
+    def get(self,slot):
+        """Download a valid slot as 512 binary32 values."""
+        a=Transfer(slot=self._slot(slot))
+        fcntl.ioctl(self.fd,request(0x45,a),a,True)
+        return list(struct.unpack('<512f',bytes(a.data)))
+
+    def run(self,operation,left,right,dest):
+        """Submit a 16-byte command. The output must be separate from both inputs."""
+        op=(*FP_OPS,'matrix').index(operation)
+        job=Resident(self._slot(left),self._slot(right),self._slot(dest),op)
+        if dest in (left,right):
+            raise ValueError('Destination overlaps input')
+        deadline=time.monotonic()+5
+        while True:
+            try:
+                fcntl.ioctl(self.fd,0x40006446 | (c.sizeof(job)<<16),job,True)
+                return
+            except OSError as exc:
+                if exc.errno!=errno.EAGAIN or time.monotonic()>=deadline:
+                    raise
+                self.retries+=1
+                time.sleep(.045)
