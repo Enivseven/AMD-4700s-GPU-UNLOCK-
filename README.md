@@ -12,8 +12,9 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 - **RLC WGP Wake Unlock (Stage 4):** Host-side `WREG32_SOC15` writes to `RLC_PG_CNTL`, `SPI_PG_ENABLE_STATIC_WGP_MASK`, `RLC_PG_ALWAYS_ON_WGP_MASK`, `RLC_LB_ALWAYS_ACTIVE_WGP_MASK`, and `RLC_MAX_PG_WGP` wake the sleeping WGPs (`target 902` -> Round 132/133 `mode 913`).
 - **All 20 WGP Locations Verified (Round 133):**
   - Individual tests (`16 / 64 / 256 / 1024` workgroups per WGP): **20 × 43,520 = 870,400 / 870,400** verified vector sums.
-  - Parallel ramp (`4 -> 8 -> 12 -> 16 -> 20` distinct WGPs simultaneously, `4 / 8 / 16 / 32` workgroups): **9,600 / 9,600** verified vector sums (`target 320` returned `0x03070307` on each engine, 20 distinct locations, 0 errors).
+  - Parallel ramp (`4 -> 8 -> 12 -> 16 -> 20` eligible WGPs, `4 / 8 / 16 / 32` workgroups): **9,600 / 9,600** verified vector sums (`target 320` returned `0x03070307` on each engine, 20 distinct locations, 0 errors).
   - Total Round 133 verified vector sums: **880,000 / 880,000** (excluding probe baseline).
+  - [Per-dispatch placement audit](docs/WGP_COVERAGE.md) — with 20 WGPs eligible, the four dispatches used 4, 8, 16 and 20 distinct locations. The timing of activity within a dispatch remains unknown.
 
 | Capability | Status |
 |---|---|
