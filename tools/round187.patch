@@ -1,0 +1,162 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -8152,6 +8152,42 @@
+ 	return -ECANCELED;
+ }
+ 
++static bool prime_kgq181;
++
++static bool gfx10_cyan187(struct amdgpu_device *adev)
++{
++	return adev->pdev->device == 0x13fd && prime_kgq181 && prime_kiq_trial &&
++	       adev->firmware.load_type == AMDGPU_FW_LOAD_DIRECT;
++}
++
++/* Cyan GFX has one packaged code + JT region per engine. Unlike MEC,
++ * the table offset is relative to that same region. Check the installed
++ * layout before allocating or uploading any of the three images.
++ */
++static int gfx10_layout187(const struct firmware *fw, u32 version, u32 words)
++{
++	const struct gfx_firmware_header_v1_0 *hdr;
++	const __le32 *image;
++	u32 payload = 0x40000 + words * 4;
++
++	if (!fw || fw->size != payload + 0x300)
++		return -EINVAL;
++	hdr = (const void *)fw->data;
++	if (le32_to_cpu(hdr->header.ucode_array_offset_bytes) != 0x100 ||
++	    le32_to_cpu(hdr->header.ucode_size_bytes) != payload + 0x200 ||
++	    le32_to_cpu(hdr->header.ucode_version) != version ||
++	    le32_to_cpu(hdr->jt_offset) != 0x10000 ||
++	    le32_to_cpu(hdr->jt_size) != words)
++		return -EINVAL;
++	image = (const __le32 *)(fw->data + 0x100);
++	if (le32_to_cpup(image + 4) != 0x31535024 ||
++	    le32_to_cpup(image + 5) != payload ||
++	    le32_to_cpup(image + 24) != version ||
++	    le32_to_cpup(image + 27) != payload + 0x200)
++		return -EINVAL;
++	return 0;
++}
++
+ static int gfx_v10_0_cp_gfx_load_pfp_microcode(struct amdgpu_device *adev)
+ {
+ 	int r;
+@@ -8170,6 +8206,10 @@
+ 	fw_data = (const __le32 *)(adev->gfx.pfp_fw->data +
+ 		le32_to_cpu(pfp_hdr->header.ucode_array_offset_bytes));
+ 	fw_size = le32_to_cpu(pfp_hdr->header.ucode_size_bytes);
++	if (gfx10_cyan187(adev)) {
++		fw_data += 64;
++		fw_size -= 0x200;
++	}
+ 
+ 	if (prime_pfp_pages && gfx10_4700s_tcc_profile(adev)) {
+ 		if (!prime_map_observe || prime_local_fw != 1 ||
+@@ -8178,7 +8218,7 @@
+ 			return -EINVAL;
+ 		offset = prime_pfp_pages * AMDGPU_GPU_PAGE_SIZE;
+ 	}
+-	r = amdgpu_bo_create_reserved(adev, (u64)fw_size + offset,
++	r = amdgpu_bo_create_reserved(adev, (u64)le32_to_cpu(pfp_hdr->header.ucode_size_bytes) + offset,
+ 				      PAGE_SIZE, gfx10_local_fw(adev, true) ?
+ 				      AMDGPU_GEM_DOMAIN_VRAM : AMDGPU_GEM_DOMAIN_GTT,
+ 				      &adev->gfx.pfp.pfp_fw_obj,
+@@ -8195,6 +8235,8 @@
+ 					adev->gfx.pfp.pfp_fw_gpu_addr, offset, fw_data, fw_size, "PFP");
+ 	else
+ 		memcpy(adev->gfx.pfp.pfp_fw_ptr, fw_data, fw_size);
++	if (gfx10_cyan187(adev))
++		memset((u8 *)adev->gfx.pfp.pfp_fw_ptr + fw_size, 0, 0x200);
+ 
+ 	amdgpu_bo_kunmap(adev->gfx.pfp.pfp_fw_obj);
+ 	amdgpu_bo_unreserve(adev->gfx.pfp.pfp_fw_obj);
+@@ -8349,6 +8391,10 @@
+ 	fw_data = (const __le32 *)(adev->gfx.ce_fw->data +
+ 		le32_to_cpu(ce_hdr->header.ucode_array_offset_bytes));
+ 	fw_size = le32_to_cpu(ce_hdr->header.ucode_size_bytes);
++	if (gfx10_cyan187(adev)) {
++		fw_data += 64;
++		fw_size -= 0x200;
++	}
+ 
+ 	r = amdgpu_bo_create_reserved(adev, ce_hdr->header.ucode_size_bytes,
+ 				      PAGE_SIZE, gfx10_local_fw(adev, false) ?
+@@ -8367,6 +8413,8 @@
+ 					adev->gfx.ce.ce_fw_gpu_addr, 0, fw_data, fw_size, "CE");
+ 	else
+ 		memcpy(adev->gfx.ce.ce_fw_ptr, fw_data, fw_size);
++	if (gfx10_cyan187(adev))
++		memset((u8 *)adev->gfx.ce.ce_fw_ptr + fw_size, 0, 0x200);
+ 
+ 	amdgpu_bo_kunmap(adev->gfx.ce.ce_fw_obj);
+ 	amdgpu_bo_unreserve(adev->gfx.ce.ce_fw_obj);
+@@ -8451,6 +8499,10 @@
+ 	fw_data = (const __le32 *)(adev->gfx.me_fw->data +
+ 		le32_to_cpu(me_hdr->header.ucode_array_offset_bytes));
+ 	fw_size = le32_to_cpu(me_hdr->header.ucode_size_bytes);
++	if (gfx10_cyan187(adev)) {
++		fw_data += 64;
++		fw_size -= 0x200;
++	}
+ 
+ 	r = amdgpu_bo_create_reserved(adev, me_hdr->header.ucode_size_bytes,
+ 				      PAGE_SIZE, gfx10_local_fw(adev, false) ?
+@@ -8469,6 +8521,8 @@
+ 					adev->gfx.me.me_fw_gpu_addr, 0, fw_data, fw_size, "ME");
+ 	else
+ 		memcpy(adev->gfx.me.me_fw_ptr, fw_data, fw_size);
++	if (gfx10_cyan187(adev))
++		memset((u8 *)adev->gfx.me.me_fw_ptr + fw_size, 0, 0x200);
+ 
+ 	amdgpu_bo_kunmap(adev->gfx.me.me_fw_obj);
+ 	amdgpu_bo_unreserve(adev->gfx.me.me_fw_obj);
+@@ -8622,6 +8676,11 @@
+ 	    off > bytes / 4 || !n || n > 256 || n > bytes / 4 - off)
+ 		return -EINVAL;
+ 	table = (const __le32 *)(fw->data + base) + off;
++	if (gfx10_cyan187(adev)) {
++		if (bytes / 4 - off - n != 128)
++			return -EINVAL;
++		table += 64;
++	}
+ 	if (RREG32_SOC15(GC, 0, mmCP_ME_CNTL) != 0x15000000 ||
+ 	    RREG32_SOC15(GC, 0, mmCP_STAT))
+ 		return -EBUSY;
+@@ -8665,9 +8724,9 @@
+ {
+ 	int r;
+ 
+-	if (!prime_jt_check || adev->pdev->device != 0x13fd)
++	if ((!prime_jt_check && !gfx10_cyan187(adev)) || adev->pdev->device != 0x13fd)
+ 		return 0;
+-	if (!prime_ring_trial || !prime_queue_trace || !prime_rb_rearm ||
++	if (!prime_ring_trial || (!gfx10_cyan187(adev) && (!prime_queue_trace || !prime_rb_rearm)) ||
+ 	    !atom75_enabled() || !gfx10_4700s_tcc_profile(adev) ||
+ 	    adev->firmware.load_type != AMDGPU_FW_LOAD_DIRECT)
+ 		return -EINVAL;
+@@ -8691,6 +8750,15 @@
+ 	if (!adev->gfx.me_fw || !adev->gfx.pfp_fw || !adev->gfx.ce_fw)
+ 		return -EINVAL;
+ 
++	if (gfx10_cyan187(adev)) {
++		if (prime_pfp_pages || prime_local_fw || prime_map_observe ||
++		    gfx10_layout187(adev->gfx.pfp_fw, 0x94, 128) ||
++		    gfx10_layout187(adev->gfx.ce_fw, 0x25, 96) ||
++		    gfx10_layout187(adev->gfx.me_fw, 0x63, 128))
++			return -EINVAL;
++		dev_info(adev->dev, "4700S prime: gfx187 validated offset=512 code=262144 jt=128/96/128\n");
++	}
++
+ 	r = gfx_v10_0_cp_gfx_enable(adev, false);
+ 	if (r)
+ 		return r;
+@@ -12427,7 +12495,6 @@
+ 	mutex_unlock(&compute122_lock);
+ }
+ 
+-static bool prime_kgq181;
+ module_param_named(prime_kgq181, prime_kgq181, bool, 0444);
+ MODULE_PARM_DESC(prime_kgq181, "13fd single KGQ scratch and EOP test before native registration");
+ 

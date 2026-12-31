@@ -665,3 +665,19 @@ On the working BC-250, [read-only snapshots](../tools/round186-reference.py) bra
 These samples cannot tell whether MAPPED changes during execution. They do show that requiring it to be one before submission would reject the healthy reference.
 
 The [Round 186 patch](../tools/round186.patch) applies after Round 185. It checks ACTIVE, descriptor addresses, doorbell selection, dequeue state, VMID and faults while logging MAPPED. It still requires both queue bits clear before mapping and after unmapping. The [checker](../tools/round186-check.py) requires graphics scratch, fence, indirect write, interrupt, guard, teardown and compute recheck evidence. [Synthetic tests](../tools/round186-fixture.py) cover both live MAPPED values. The new 4700S hardware test is pending.
+
+## Round 186 result and Round 187 graphics firmware layout
+
+The 4700S accepted the graphics doorbell. The write pointer advanced to 0x100, the read pointer stayed at zero and the scratch value remained 0xcafedead. PFP, ME and CE each reported a primed instruction cache but their instruction pointers all stayed at 2. No VM fault was reported. Queue shutdown timed out, so the next run requires a fresh boot.
+
+The Round 87 readback verified that hardware received the selected words. It did not establish that the driver selected the right words. The installed Cyan graphics firmware files each have a 256-byte package header inside the region identified by the Linux firmware header. The old direct loader started 256 bytes early for both instructions and jump tables. The first 64 words it uploaded to each table were zero and the last 64 intended words were omitted.
+
+| Engine | Version | Corrected table words | Nonzero words |
+| --- | --- | ---: | ---: |
+| PFP | 0x94 | 128 | 128 |
+| CE | 0x25 | 96 | 96 |
+| ME | 0x63 | 128 | 128 |
+
+The [Round 187 patch](../tools/round187.patch) applies after Round 186 and changes the opt-in graphics queue diagnostic for these specific direct-load images. It validates all three layouts, stages the payloads in GTT and checks four hardware table entries per engine before queue startup. The firmware files are unchanged.
+
+The [layout test](../tools/round187-layout.py) compiled the actual C validator, checked the three installed images and rejected ten invalid cases per image. The [log checker](../tools/round187-check.py) and [synthetic cases](../tools/round187-fixture.py) require the table samples and graphics execution evidence. Hardware results for this change are pending.
