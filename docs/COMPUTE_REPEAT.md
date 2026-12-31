@@ -507,3 +507,13 @@ cc -Wall -Wextra -O2 tools/prime_import.c -o prime_import
 ./native_memory "$CYAN_RENDER" memory
 ./prime_import "$CYAN_RENDER" "$NOUVEAU_RENDER"
 ```
+
+## Round 177 — native compute queue submission
+
+The 4700S executed its first verified user command through the standard AMDGPU CS interface in this project. The [driver patch](../patches/round177-from-round176.patch) adds an administrator-only diagnostic mode with one mapped compute queue and no graphics queues. The kernel vector check passed 43,520 sums before the render node opened.
+
+The [native client](../tools/native_submit.c) created a context, mapped separate command and result buffers, submitted one memory write and waited for sequence 1. The GPU wrote the expected marker. All 1,023 neighboring words were unchanged. The client released its mappings and context. All 600 heartbeat samples arrived during the monitored run.
+
+This verifies a command processor write. User shader dispatch, Vulkan and games still need separate tests. The client opened the 4700S render node directly. A separate Radeon-only Vulkan probe with `DRI_PRIME=1` passed the acceleration check and stopped in libdrm when the driver rejected a one-word `GB_ADDR_CONFIG` query at dword `0x263e`. No software fallback was counted.
+
+The test used the Round 176 native configuration with `prime_cs177=1`. It keeps the kernel test queue for native submissions and excludes concurrent sysfs workloads. This experimental mode has no automatic scheduler recovery. Keep it isolated from desktop applications.

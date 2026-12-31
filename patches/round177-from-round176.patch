@@ -1,0 +1,131 @@
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_ctx.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_ctx.c
+@@ -25,6 +25,7 @@
+ #include <drm/drm_auth.h>
+ #include <drm/drm_drv.h>
+ #include "amdgpu.h"
++#include "compute122.h"
+ #include "amdgpu_sched.h"
+ #include "amdgpu_ras.h"
+ #include <linux/nospec.h>
+@@ -437,6 +438,10 @@
+ 	int r;
+ 	struct drm_sched_entity *ctx_entity;
+ 
++	if (compute122_active(ctx->mgr->adev) &&
++	    (hw_ip != AMDGPU_HW_IP_COMPUTE || ring || instance))
++		return -EINVAL;
++
+ 	if (hw_ip >= AMDGPU_HW_IP_NUM) {
+ 		DRM_ERROR("unknown HW IP type: %d\n", hw_ip);
+ 		return -EINVAL;
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -10167,6 +10167,9 @@
+ #include <drm/drm_ioctl.h>
+ 
+ /* Fixed at module load so begin/end always use the same policy. */
++static bool prime_cs177;
++module_param_named(prime_cs177, prime_cs177, bool, 0444);
++MODULE_PARM_DESC(prime_cs177, "13fd native compute queue diagnostic, administrator only");
+ static bool prime_no_profile172;
+ module_param_named(prime_no_profile172, prime_no_profile172, bool, 0444);
+ MODULE_PARM_DESC(prime_no_profile172, "13fd compute diagnostic: omit workload profile requests");
+@@ -11742,6 +11745,10 @@
+ 	if (!d || d->adev->dev != dev || compute122_failed)
+ 		goto out;
+ 	adev = d->adev;
++	if (prime_cs177) {
++		r = -EBUSY;
++		goto out;
++	}
+ 	q = d->shader.owner;
+ 	dev_info(dev, "4700S prime: bound122 begin target=%u seq=%u wide=%u\n",
+ 		 target, q->fence_drv.sync_seq, prime_wide_mqd);
+@@ -12307,6 +12314,29 @@
+ 	    d->shader.owner->sched.ops != &amdgpu_sched_ops)
+ 		goto out;
+ 
++	if (prime_cs177) {
++		struct amdgpu_ring *q = d->shader.owner;
++		struct amdgpu_sched *s;
++
++		if (q != &adev->gfx.compute_ring[0] || q->no_scheduler ||
++		    q->no_user_submission || q->sched.ready || adev->xcp_mgr ||
++		    q->funcs->type != AMDGPU_RING_TYPE_COMPUTE ||
++		    !q->fence_drv.initialized || !q->fence_drv.irq_src ||
++		    atomic_read(&q->sched.credit_count) || amdgpu_fence_count_emitted(q))
++			goto out;
++		r = amdgpu_irq_get(adev, q->fence_drv.irq_src, q->fence_drv.irq_type);
++		if (r)
++			goto out;
++		/* Only this KCQ is mapped. No file exists yet. */
++		memset(adev->gpu_sched, 0, sizeof(adev->gpu_sched));
++		s = &adev->gpu_sched[AMDGPU_HW_IP_COMPUTE][AMDGPU_RING_PRIO_DEFAULT];
++		s->sched[0] = &q->sched;
++		s->num_scheds = 1;
++		q->sched.ready = true;
++		adev->accel_working = true;
++		dev_info(adev->dev, "4700S prime: native177 ready %s seq=%u\n",
++			 q->name, q->fence_drv.sync_seq);
++	}
+ 	m->vm_pte_scheds[0] = &d->shader.owner->sched;
+ 	m->vm_pte_num_scheds = 1;
+ 	r = 0;
+@@ -12336,6 +12366,24 @@
+ 	WRITE_ONCE(compute122_dev, NULL);
+ 	compute122_ctx = NULL;
+ 	q = d->shader.owner;
++	if (prime_cs177 && q->sched.ready) {
++		unsigned int i;
++
++		adev->accel_working = false;
++		flush_workqueue(q->sched.submit_wq);
++		for (i = 0; i < 500 && (atomic_read(&q->sched.credit_count) ||
++		     amdgpu_fence_count_emitted(q)); i++)
++			usleep_range(1000, 1200);
++		if (atomic_read(&q->sched.credit_count) || amdgpu_fence_count_emitted(q)) {
++			dev_err(adev->dev, "4700S prime: native177 queue not drained\n");
++			mutex_lock(&gfx10_pending96_lock);
++			list_add_tail(&d->node, &gfx10_pending96);
++			mutex_unlock(&gfx10_pending96_lock);
++			goto out;
++		}
++		q->sched.ready = false;
++		amdgpu_irq_put(adev, q->fence_drv.irq_src, q->fence_drv.irq_type);
++	}
+ 	if (adev->vm_manager.vm_pte_num_scheds == 1 &&
+ 	    adev->vm_manager.vm_pte_scheds[0] == &q->sched) {
+ 		adev->vm_manager.vm_pte_num_scheds = 0;
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
+@@ -3140,8 +3140,7 @@
+ };
+ 
+ /* Headless AMDGPU bring-up. Keep the normal per-file VM, TTM and
+- * PRIME implementations. No submission or register access until the
+- * compute scheduler and graphics queues pass their separate tests.
++ * PRIME implementations. Only the optional compute diagnostic can submit.
+  */
+ static int native176_info(struct drm_device *dev, void *data, struct drm_file *file)
+ {
+@@ -3167,6 +3166,8 @@
+ 	struct amdgpu_device *adev = drm_to_adev(dev);
+ 	int r;
+ 
++	if (adev->accel_working && !capable(CAP_SYS_ADMIN))
++		return -EPERM;
+ 	if (!drm_is_render_client(file) || !compute122_active(adev))
+ 		return -ENODEV;
+ 	r = amdgpu_driver_open_kms(dev, file);
+@@ -3175,6 +3176,10 @@
+ }
+ 
+ static const struct drm_ioctl_desc native176_ioctls[] = {
++	DRM_IOCTL_DEF_DRV(AMDGPU_CTX, amdgpu_ctx_ioctl, DRM_AUTH | DRM_RENDER_ALLOW | DRM_ROOT_ONLY),
++	DRM_IOCTL_DEF_DRV(AMDGPU_BO_LIST, amdgpu_bo_list_ioctl, DRM_AUTH | DRM_RENDER_ALLOW | DRM_ROOT_ONLY),
++	DRM_IOCTL_DEF_DRV(AMDGPU_CS, amdgpu_cs_ioctl, DRM_AUTH | DRM_RENDER_ALLOW | DRM_ROOT_ONLY),
++	DRM_IOCTL_DEF_DRV(AMDGPU_WAIT_CS, amdgpu_cs_wait_ioctl, DRM_AUTH | DRM_RENDER_ALLOW | DRM_ROOT_ONLY),
+ 	DRM_IOCTL_DEF_DRV(AMDGPU_INFO, native176_info, DRM_AUTH | DRM_RENDER_ALLOW),
+ 	DRM_IOCTL_DEF_DRV(AMDGPU_GEM_CREATE, amdgpu_gem_create_ioctl, DRM_AUTH | DRM_RENDER_ALLOW),
+ 	DRM_IOCTL_DEF_DRV(AMDGPU_GEM_MMAP, amdgpu_gem_mmap_ioctl, DRM_AUTH | DRM_RENDER_ALLOW),

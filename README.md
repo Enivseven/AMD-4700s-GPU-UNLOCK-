@@ -4,7 +4,9 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
-**Round 176 verified native AMDGPU buffer allocation and PRIME sharing with Nouveau.** Mesa recognized the AMDGPU node. Vulkan initialization still stops because native command submission is unavailable. [Driver patch, tests and limits](docs/COMPUTE_REPEAT.md#round-176--native-amdgpu-memory-and-prime-sharing)
+**Round 177 verified native AMDGPU command submission.** A user command wrote the correct value and completed its fence on the 4700S compute queue. Vulkan still stops during device discovery. [Patch, test and limits](docs/COMPUTE_REPEAT.md#round-177--native-compute-queue-submission)
+
+**Round 176 verified native AMDGPU buffer allocation and PRIME sharing with Nouveau.** Mesa recognized the AMDGPU node. That build exposed memory operations only. [Driver patch, tests and limits](docs/COMPUTE_REPEAT.md#round-176--native-amdgpu-memory-and-prime-sharing)
 
 **Round 175 ran a trained steering model and textured Lane Shift on the 4700S.** The custom client selected the GPU with `DRI_PRIME=1` and cleared all eight waves. Standard Mesa Vulkan support remains open. [Run the demo and see the limits](docs/COMPUTE_REPEAT.md#round-175--neural-steering-and-device-selection)
 
