@@ -1001,3 +1001,9 @@ The experimental RGBA8 path blends four buffer reads. The BC-250 matched its nat
 The last recorded graphics precommit used VMID 1 for fence 140. The subsequent TCP read fault reported VMID 3. The sampled valid-ID mask was 0x2. Graphics completion and writeback both stopped at 139, while compute had completed its recorded work. Cleanup deferred release and one module reference remained. These observations do not establish which job generated the fault or why.
 
 The [Mesa experiment](../tools/preamble235.patch) labels a single initial graphics preamble on the target device. The [kernel experiment](../tools/context235.patch) requests graphics context reload for a matching pair of preamble and ordinary IBs on same-context reuse. Both options default off. The changes preserve VMID allocation and fence completion rules. The context hypothesis is unverified. The isolated predicates passed 8,192 kernel and 128 Mesa cases. Those tests do not establish hardware recovery.
+
+## Rounds 236 and 237, offline submission checks
+
+The graphics supervisor now selects the patched Mesa build explicitly, checks the shader bytes and releases one nearest-filtered frame at a time. Before another frame is allowed, it requires the previous pixels to match the saved reference and checks the corresponding kernel records. The [frame checker](../tools/frame237.py) expects two graphics jobs per frame for this specific window path. It checks allocation and precommit IDs, fence progression, and the tagged reload decision on context reuse. A reload message records driver intent only. It cannot confirm that hardware applied a context change.
+
+Offline verification accepted 12 synthetic record windows and rejected 187 invalid windows including the saved fault. A simulated eight-frame run passed. All 41 simulated early stops withheld the next frame. No hardware workloads were submitted during these checks. Context reload and the cause of the earlier timeout remain unverified.
