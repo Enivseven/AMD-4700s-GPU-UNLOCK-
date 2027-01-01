@@ -1,0 +1,62 @@
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_ids.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_ids.c
+@@ -579,6 +579,17 @@
+ }
+ 
+ static bool prime_low_ids205;
++static bool prime_first_id218;
++module_param_named(prime_first_id218, prime_first_id218, bool, 0444);
++MODULE_PARM_DESC(prime_first_id218, "13fd diagnostic: prefer VMID 1 at initial GFXHUB pool setup");
++
++static bool native218_first_id(struct amdgpu_device *adev, unsigned int hub,
++			       unsigned int count)
++{
++	return prime_first_id218 && prime_low_ids205 && hub == AMDGPU_GFXHUB(0) &&
++	       count == 4 && native199_binding(adev) && adev->pdev->device == 0x13fd;
++}
++
+ module_param_named(prime_low_ids205, prime_low_ids205, bool, 0444);
+ MODULE_PARM_DESC(prime_low_ids205, "13fd native diagnostic: limit GFXHUB user VMIDs to 1-3");
+ 
+@@ -627,6 +638,14 @@
+ 			amdgpu_sync_create(&id_mgr->ids[j].active);
+ 			list_add_tail(&id_mgr->ids[j].list, &id_mgr->ids_lru);
+ 		}
++		/* grab_idle walks in reverse. Only change the initial preference,
++		 * before any users exist. Leave ordinary ownership, active fences,
++		 * reservations, and reuse rules intact.
++		 */
++		if (native218_first_id(adev, i, id_mgr->num_ids)) {
++			list_move_tail(&id_mgr->ids[1].list, &id_mgr->ids_lru);
++			dev_info(adev->dev, "4700S prime: vm218 initial GFXHUB preference=1 pool=3\n");
++		}
+ 	}
+ }
+ 
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_ib.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_ib.c
+@@ -34,6 +34,7 @@
+ #include "amdgpu.h"
+ #include "atom.h"
+ #include "amdgpu_trace.h"
++#include "compute122.h"
+ 
+ #define AMDGPU_IB_TEST_TIMEOUT	msecs_to_jiffies(1000)
+ #define AMDGPU_IB_TEST_GFX_XGMI_TIMEOUT	msecs_to_jiffies(2000)
+@@ -331,6 +332,16 @@
+ 	 */
+ 	amdgpu_fence_save_wptr(af);
+ 
++	/* This reports software intent before commit, never a GPU acknowledgement.
++	 * Avoid addresses and client identifiers. Limit output on busy rings.
++	 */
++	if (vm && native199_binding(adev) && adev->pdev->device == 0x13fd &&
++	    compute122_active(adev) && ring->vm_hub == AMDGPU_GFXHUB(0))
++		dev_info_ratelimited(adev->dev,
++				     "4700S prime: vm218 precommit ring=%s vmid=%u fence=%u ibs=%u\n",
++				     ring->name, (unsigned int)vmid,
++				     (u32)af->base.seqno, num_ibs);
++
+ 	amdgpu_ring_ib_end(ring);
+ 	amdgpu_ring_commit(ring);
+ 

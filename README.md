@@ -4,6 +4,8 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
+**Windowed Vulkan 3D passed eight frame comparisons on the 4700S.** The separate sampled-image draw faulted, so general 3D game compatibility remains open. [Window results and driver diagnostics](docs/COMPUTE_REPEAT.md#rounds-216-to-218-windowed-3d-and-graphics-fault-containment)
+
 **4700S Vulkan inference classified 1,724 of 1,797 handwritten digits correctly (95.94%).** All predictions matched the CPU. The interactive Dungeon Crawl Stone Soup check also passed with a custom Vulkan terminal renderer. Native 3D games and SqueezeNet remain unresolved. Avoid the pooling runs. [Results](docs/COMPUTE_REPEAT.md#rounds-214-and-215-4700s-handwritten-digit-inference) · [Classifier source](tools/digits215/README.md)
 
 **Round 201 reached three verified vitetris frames on the 4700S before a GPU fault.** Hardware gameplay remains unstable. [Game and containment results](docs/COMPUTE_REPEAT.md#round-201-vitetris)

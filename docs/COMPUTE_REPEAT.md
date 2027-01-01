@@ -907,3 +907,11 @@ The CPU trained a 64–32–10 network on 3,823 examples. The 4700S evaluated bo
 The combined Round 213 module loaded on the 4700S. Native compute and graphics markers passed with 1,023 intact guard words each. The steering model matched all 32 decisions. Dungeon Crawl Stone Soup again passed seven keyboard moves and eight frame comparisons through the custom Vulkan terminal renderer on a private X display. Checks after exit found zero outstanding module references and no flagged GPU errors. The new timeout branches were tested offline only.
 
 These runs do not establish native 3D game compatibility or full SqueezeNet support. The earlier pooling workloads remain excluded.
+
+## Rounds 216 to 218, windowed 3D and graphics fault containment
+
+**Windowed 3D passed on the 4700S and BC-250.** A [Vulkan XCB renderer](../tools/window216/README.md) presented eight 128 × 96 frames on a private X display using a three-image swapchain. The GPU drew the geometry with depth testing and a storage-buffer pattern. The X11 readback matched the saved reference at all 98,304 pixel positions. Presentation used a host copy. This does not establish physical display output or native 3D gameplay.
+
+In the separate sampled-image run the BC-250 matched the same reference. The 4700S completed the texture upload but timed out on the first draw before presentation. The kernel reported a GFXHUB TCP read fault on VMID 1. Nearby graphics allocation messages logged ID 3. These records are rate limited and cannot establish the exact job responsible. Graphics emitted 70 with completion and writeback at 69. Compute reported 129 for all three counts. The existing fault handler blocked subsequent native submissions and deferred release. One module reference remained. No forced unload was attempted.
+
+The [Round 218 diagnostic](../tools/round218-preference.patch) applies after Round 213. It logs the software VMID and fence sequence before ring commit, subject to rate limiting. The default-off preference changes the initial order of the three user IDs on the experimental 13fd GFXHUB binding. It leaves normal ownership, reservations, active-fence checks and later scheduler decisions intact. It neither pins an ID nor shares page tables. The [offline check](../tools/round218-check.py) covered 480 cases. No hardware fix is claimed.
