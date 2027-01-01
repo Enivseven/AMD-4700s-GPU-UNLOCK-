@@ -4,7 +4,9 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
-**Windowed Vulkan 3D passed eight frame comparisons on the 4700S.** The separate sampled-image draw faulted, so general 3D game compatibility remains open. [Window results and driver diagnostics](docs/COMPUTE_REPEAT.md#rounds-216-to-218-windowed-3d-and-graphics-fault-containment)
+**The 4700S rendered eight textured Vulkan frames through an experimental buffer-based texture path.** All 98,304 pixels matched native rendering on the BC-250. The CPU filled the source image. Native texture sampling on the 4700S remains unresolved. [Captured frames and limitations](docs/COMPUTE_REPEAT.md#rounds-232-and-233-textured-frames-on-the-4700s)
+
+![4700S textured cube frames](docs/frames233.png)
 
 **4700S Vulkan inference classified 1,724 of 1,797 handwritten digits correctly (95.94%).** All predictions matched the CPU. The interactive Dungeon Crawl Stone Soup check also passed with a custom Vulkan terminal renderer. Native 3D games and SqueezeNet remain unresolved. Avoid the pooling runs. [Results](docs/COMPUTE_REPEAT.md#rounds-214-and-215-4700s-handwritten-digit-inference) · [Classifier source](tools/digits215/README.md)
 

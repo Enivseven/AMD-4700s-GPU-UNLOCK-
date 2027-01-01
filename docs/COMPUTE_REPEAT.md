@@ -981,3 +981,15 @@ The BC-250 compared the same Vulkan client with the option off, with it on, and 
 All four native outputs were distinct. The nearest cases passed through the buffer implementation, while linear filtering still depends on native sampling. This is a limited single-level, single-layer combined sampler path. Mip chains, compressed textures and general game rendering remain unverified.
 
 The 4700S completed setup with the option on and off, produced distinct pipeline cache IDs and compiled the new shader path. The setup client contained no upload, draw, queue submission or present calls. There is no 4700S rendering result for this change. The earlier sampled-image fault is unresolved.
+
+## Rounds 232 and 233, textured frames on the 4700S
+
+The 4700S rendered a textured cube in a private 128×96 Vulkan window. The CPU filled a host-visible, coherent, linear 13×11 RGBA8 image with a 256-byte row pitch. The GPU executed the graphics pipeline, including coordinate addressing, texel reads through a raw buffer, shading and depth testing. Xvfb supplied the window. No GPU texture upload was used.
+
+![Eight captured 4700S frames in submission order](frames233.png)
+
+The initial frame matched 12,288 pixels. A separate eight-frame run matched all 98,304 pixels against native sampling on the BC-250. The first and seventh frames used the same angle in opposite face order and matched each other. The last frame used a different angle. The SHA-256 of the eight consecutive raw RGBA frames was `58a817f7269763ec30b58ed9d2fed7b49ca15ad4ce5ae175a3df1e03c35c4496`. The final health check found zero outstanding module references and no flagged kernel errors in the test window.
+
+The [lab sources](../tools/window233/) use a special diagnostic build. For the selected shader operations the native fallback returns zero. This would give incorrect output on unsupported inputs. LLVM decoded the actual graphics shader binaries before the client was allowed to submit. The fragment program contained one buffer_load_dword and neither graphics stage contained an image instruction. A separate compute shader with an image load also appeared during setup, byte-identical to the one in the storage-buffer control setup.
+
+This establishes one working route for textured graphics. Native sampled-image reads on the 4700S, GPU texture uploads, full games and resolution of the earlier fault remain unverified.
