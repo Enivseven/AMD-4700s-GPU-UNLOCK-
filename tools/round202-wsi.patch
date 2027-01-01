@@ -1,0 +1,61 @@
+--- a/src/amd/vulkan/radv_wsi.c
++++ b/src/amd/vulkan/radv_wsi.c
+@@ -14,6 +14,21 @@
+ #include "vk_semaphore.h"
+ #include "vk_util.h"
+ #include "wsi_common.h"
++
++/* The experimental 13fd render node has no SDMA or scanout.
++ * Limit private WSI waits and let the caller handle a lost device.
++ */
++static VKAPI_ATTR VkResult VKAPI_CALL
++cyan_present_wait(VkDevice device, uint32_t count, const VkFence *fences,
++                  VkBool32 all, uint64_t timeout)
++{
++   VK_FROM_HANDLE(radv_device, dev, device);
++   const uint64_t limit = 5000000000ull;
++   VkResult result = dev->vk.dispatch_table.WaitForFences(device, count, fences, all, MIN2(timeout, limit));
++   if (result == VK_TIMEOUT && timeout > limit)
++      return vk_device_set_lost(&dev->vk, "4700S presentation fence timed out");
++   return result;
++}
+ 
+ static VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL
+ radv_wsi_proc_addr(VkPhysicalDevice physicalDevice, const char *pName)
+@@ -79,15 +94,19 @@
+ {
+    const struct radv_instance *instance = radv_physical_device_instance(pdev);
+ 
++   const bool cyan = pdev->info.pci_id == 0x13fd && pdev->info.family == CHIP_GFX1013 &&
++                     !pdev->info.ip[AMD_IP_SDMA].num_queues;
+    VkResult result =
+       wsi_device_init(&pdev->wsi_device, radv_physical_device_to_handle(pdev), radv_wsi_proc_addr, &instance->vk.alloc,
+-                      pdev->master_fd, &instance->drirc.options, &(struct wsi_device_options){.sw_device = false});
++                      pdev->master_fd, &instance->drirc.options, &(struct wsi_device_options){.sw_device = cyan});
+    if (result != VK_SUCCESS)
+       return result;
+ 
+    pdev->wsi_device.supports_modifiers = pdev->info.gfx_level >= GFX9;
+    pdev->wsi_device.set_memory_ownership = radv_wsi_set_memory_ownership;
+-   pdev->wsi_device.get_blit_queue = radv_wsi_get_prime_blit_queue;
++   pdev->wsi_device.get_blit_queue = cyan ? NULL : radv_wsi_get_prime_blit_queue;
++   if (cyan)
++      pdev->wsi_device.WaitForFences = cyan_present_wait;
+ 
+    wsi_device_setup_syncobj_fd(&pdev->wsi_device, pdev->local_fd);
+ 
+--- a/src/vulkan/wsi/wsi_common.c
++++ b/src/vulkan/wsi/wsi_common.c
+@@ -1776,8 +1776,10 @@
+       }
+ 
+       if (wsi->sw) {
+-         wsi->WaitForFences(vk_device_to_handle(dev),
+-                            1, &swapchain->fences[image_index], true, ~0ull);
++         results[i] = wsi->WaitForFences(vk_device_to_handle(dev),
++                                         1, &swapchain->fences[image_index], true, ~0ull);
++         if (results[i] != VK_SUCCESS)
++            continue;
+       }
+ 
+       const VkPresentRegionKHR *region = NULL;

@@ -1,0 +1,68 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -12452,6 +12452,34 @@
+ 		    !q->fence_drv.initialized || !q->fence_drv.irq_src ||
+ 		    atomic_read(&q->sched.credit_count) || amdgpu_fence_count_emitted(q))
+ 			goto out;
++		/* The diagnostic path returns before GMC late_init. Allocate
++		 * invalidation engines while the queues are still drained and
++		 * before either scheduler is visible to userspace.
++		 */
++		if (d->gfx_live && native199_binding(adev) &&
++		    adev->pdev->device == 0x13fd) {
++			struct amdgpu_ring *g = &adev->gfx.gfx_ring[0];
++
++			if (g->vm_hub != AMDGPU_GFXHUB(0) ||
++			    q->vm_hub != AMDGPU_GFXHUB(0) ||
++			    g->idx >= adev->num_rings || q->idx >= adev->num_rings ||
++			    adev->rings[g->idx] != g || adev->rings[q->idx] != q ||
++			    g->sched.ready || !g->fence_drv.initialized ||
++			    amdgpu_fence_count_emitted(g))
++				goto out;
++
++			r = amdgpu_gmc_allocate_vm_inv_eng(adev);
++			if (r)
++				goto out;
++			if (g->vm_inv_eng == q->vm_inv_eng ||
++			    g->vm_inv_eng >= 17 || q->vm_inv_eng >= 17) {
++				r = -EINVAL;
++				goto out;
++			}
++			dev_info(adev->dev,
++				 "4700S prime: vm202 gfx_eng=%u compute_eng=%u hub=%u\n",
++				 g->vm_inv_eng, q->vm_inv_eng, q->vm_hub);
++		}
+ 		r = amdgpu_irq_get(adev, q->fence_drv.irq_src, q->fence_drv.irq_type);
+ 		if (r)
+ 			goto out;
+--- a/drivers/gpu/drm/amd/amdgpu/gmc_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gmc_v10_0.c
+@@ -181,6 +181,28 @@
+ 	if (!printk_ratelimit())
+ 		return 0;
+ 
++	/* A post-fault snapshot can race a context switch. Do not expose
++	 * physical addresses or infer the cause from a mismatch.
++	 */
++	if (vmhub_index == AMDGPU_GFXHUB(0) && entry->vmid &&
++	    native199_binding(adev) && gmc_v10_0_is_4700s(adev)) {
++		struct amdgpu_vmid_mgr *mgr = &adev->vm_manager.id_mgr[vmhub_index];
++		unsigned int id = entry->vmid;
++
++		if (id < mgr->num_ids) {
++			u32 off = hub->ctx_addr_distance * id;
++			u32 lo = RREG32(hub->ctx0_ptb_addr_lo32 + off);
++			u32 hi = RREG32(hub->ctx0_ptb_addr_hi32 + off);
++			u64 expected = READ_ONCE(mgr->ids[id].pd_gpu_addr);
++			u64 actual = ((u64)hi << 32) | lo;
++
++			dev_err(adev->dev,
++				"4700S prime: vm202 vmid=%u ptb_readable=%u valid=%u root_match=%u\n",
++				id, actual != U64_MAX, !!(lo & 1),
++				actual != U64_MAX && actual == expected);
++		}
++	}
++
+ 	dev_err(adev->dev,
+ 		"[%s] page fault (src_id:%u ring:%u vmid:%u pasid:%u)\n",
+ 		entry->vmid_src ? "mmhub" : "gfxhub",
