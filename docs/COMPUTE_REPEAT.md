@@ -1153,3 +1153,11 @@ An experimental RADV path reads single-layer linear A2B10G10R10 input attachment
 The first 4700S preflight stopped before graphics submission because the final vertex shader differed from the BC-250 build. It matched an earlier local capture. After checking that variant, all observed shader pairs matched the reviewed set. No native image instruction appeared in the six disassembled stages. Buffer accesses remained.
 
 The kernel reported GFXHUB page faults naming TCP and blocked further submissions. Graphics completion stayed one fence behind and cleanup deferred release. The submission log recorded VMID 1 while the fault reports named VMID 3. These observations do not identify the failing instruction, prove a VMID programming error or establish the cause. The run ended without a forced unload or reset. Further analysis should use the saved trace before any new hardware work.
+
+## Rounds 280–281 — recovery and repeat inference
+
+After a reboot, the verified driver registered the 4700S render node again. Graphics and compute each completed a marker write with all 1,023 guard values intact. The digit classifier then completed 57 batches on the dedicated Vulkan compute queue. It classified 1,724 of 1,797 examples correctly (95.94%), matching the earlier result. Each batch passed its output and guard checks. The final health check found no outstanding module references or new fault markers.
+
+This verifies recovery after reboot and repeat inference on one model. In-place recovery and native vkQuake gameplay remain unverified. The stalled frame was not replayed.
+
+Reviewing the saved graphics logs clarified a diagnostic ambiguity. In both rounds 260 and 279, the fault snapshot for VMID 3 showed zero hardware and software roots. The driver reports equality as a match even when both roots are zero. The validity bit was clear. This post-fault sample cannot establish which mapping the GPU used earlier.
