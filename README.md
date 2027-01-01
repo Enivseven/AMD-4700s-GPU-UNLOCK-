@@ -4,6 +4,8 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
+**Round 195 hit a GPU page fault in the sampled-texture test.** The previous cube used a storage buffer for its tile. [Fault details and follow-up tests](docs/COMPUTE_REPEAT.md#round-195-sampled-texture-fault)
+
 **Round 194 verified a rotating 3D cube with hardware depth testing.** All 32 images matched the BC-250 at two pacing settings. [Test and controls](docs/COMPUTE_REPEAT.md#round-194-rotating-cube-and-hardware-depth)
 
 ![4700S cube readback](docs/cube194.gif)

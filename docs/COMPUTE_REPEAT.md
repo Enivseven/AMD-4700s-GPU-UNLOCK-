@@ -769,3 +769,11 @@ Each 128×96 run drew 30 distinct poses, then repeated the first two with face o
 All 32 images from the 4700S matched the BC-250 byte for byte at both 450 ms and 100 ms of added delay per frame. SHA-256 of each 1,572,864-byte stream was `2bb194c60bfc0882a280d588a7f45c888ea4e5fcbf8f09961e8b5f553759afb0`. The GIF contains the first 30 frames at 450 ms each. Decoding it reproduced the raw pixels exactly. Both tests used SDL dummy video with CPU readback. The delays are pacing controls, not GPU benchmarks. No reset or timeout appeared in the kernel log.
 
 In the existing test environment, run `bash build-cube-gfx.sh` from tools, then `DRI_PRIME=1 python3 show_cube.py 4700s`. Use `--save file.rgba` for a new raw output file, `--compare reference.rgba` for full-frame comparison and `--quick` for the shorter delay. The viewer exits after 32 frames or on Escape.
+
+## Round 195 sampled texture fault
+
+The Round 194 cube read its tile from a storage buffer. The next test used a 16×16 RGBA8 UNORM image with a combined sampler, a buffer-to-image upload and linear filtering. On the BC-250, 32 frames contained 1,917 distinct RGBA values with linear filtering versus 17 with nearest filtering. The two streams differed at 53,273 pixels.
+
+The 4700S reported a GFXHUB read fault from TCP on VMID 5 at GPU page `0x800000002000`, status `0x0050113c`. The two-second Vulkan fence timed out. Cleanup was waiting in `amdgpu_vm_clear_freed` via `amdgpu_sync_wait`. The faster run was skipped. No driver unload was attempted with work pending.
+
+Upload, draw and readback shared a submission. The reported client alone cannot identify which operation faulted. Two follow-up workers produced the same 32 filtered frames on the BC-250. The first uses a CPU-filled linear image and separately fences its initial layout transition. The second keeps optimal tiling and fences the upload before drawing. Both still need testing on the 4700S. A successful linear run would verify hardware sampling. A separate upload timeout would narrow the issue to the upload or its transitions. If upload completes and drawing fails, isolate sampling from color readback next.
