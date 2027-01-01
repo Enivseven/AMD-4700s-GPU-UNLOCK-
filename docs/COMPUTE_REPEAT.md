@@ -1221,3 +1221,9 @@ The compiled wait logic passed 32 offline simulations. The 4700S passed host fen
 * WoodenEye rendered six offscreen frames. All six hashes matched the BC-250 reference across 12 graphics submissions.
 
 The driver had zero outstanding module references after each run. These results establish short runs on this driver combination. The previous sustained graphics stall remains unresolved. The failed workload was not repeated.
+
+## Rounds 300–301 — classification from a drawing
+
+The desktop now accepts strokes and shows the normalized 8 × 8 input. The private Vulkan client sends one digit replicated across the same 32 lanes used by the earlier classifier. It checks all 1,344 hidden and output values against a CPU implementation, and checks 64 guard words. A prediction is displayed only after the client exits, the kernel log confirms one compute submission, and the health check succeeds.
+
+A synthetic loop passed through the drawing rasterizer and classification function while the desktop window stayed open. Both the 4700S and the private LLVM 19 software reference predicted zero. The system LLVM 22 software reference aborted during shader compilation on the initial sample. The UI now draws with Cairo so it holds no idle reference on the 4700S. This exercise verifies the drawing path for one input. The earlier 95.94% result applies to the dataset only.
