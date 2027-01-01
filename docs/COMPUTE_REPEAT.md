@@ -1027,3 +1027,11 @@ The harness adapted the [public-domain SDL game](https://examples.libsdl.org/SDL
 The six frames below are in row order. The [adapted game source](woodeneye-241.c) depends on a separate supervisor and the experimental driver. This deliberately paced check does not establish interactive frame rates, direct display output, sampled texture stability or compatibility with arbitrary games.
 
 ![Six consecutive 4700S captures of WoodenEye 008](woodeneye-241.png)
+
+## Rounds 242–244 — SDL texture support and submission guard
+
+The private RADV changes cover BGRA8 channel ordering, optional transfer-source usage and explicit gradients for supported single-level views with matching minification and magnification filters. WoodenEye's restored SDL text overlay uses a frame label to keep the comparison deterministic. On the BC-250 the six captures matched native rendering byte for byte. The first implementation left an image instruction in the shader. After the gradient change, all 54 traced reference draws passed the instruction check.
+
+**4700S result:** No textured frame was verified. The one-frame client did not reach the supervisor's presentation checkpoint. The kernel recorded a graphics precommit on VMID 1, GFXHUB faults including a TCP report, an incomplete graphics fence and one outstanding driver reference. The kernel blocked further native work. These observations do not identify the responsible operation or establish a cause. The earlier untextured result stands separately.
+
+The presentation checkpoint missed work issued during setup. A new private diagnostic build checks for a one-use graphics permit inside the RADV submission path. Fourteen isolated checks passed. On the BC-250 it withheld a submission before the first ready marker with no permit supplied. This is a containment measure in that build only. It has not been run on the affected 4700S boot and does not resolve the fault.
