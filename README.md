@@ -4,6 +4,10 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
+**Round 193 passed Vulkan graphics and AI inference with `DRI_PRIME=1`.** The 4700S rendered all 32 Lane Shift frames pixel-for-pixel like the BC-250. Both headless runs cleared eight waves. [Readbacks, test details and limits](docs/COMPUTE_REPEAT.md#round-193-vulkan-graphics-and-inference)
+
+![Lane Shift on the 4700S](docs/lane193.png)
+
 **Round 192 reproduced the draw timeout without a clear or image copy.** AI inference and 32 headless game frames passed again. [Graphics test and next experiment](docs/COMPUTE_REPEAT.md#round-192-draw-without-attachment-clear)
 
 **Round 191 verified both Vulkan queues on one 4700S driver binding.** With `DRI_PRIME=1`, AI inference and 32 headless game frames passed on compute. Graphics completed a buffer update, then timed out during the clear and readback test. [Results and limits](docs/COMPUTE_REPEAT.md#round-191-vulkan-compute-and-graphics-together)
