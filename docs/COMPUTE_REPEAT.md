@@ -1051,3 +1051,11 @@ After a new boot, the experimental driver bound again. It verified 43,520 vector
 The dedicated Vulkan compute queue completed a 32-example check and then all 57 batches of the digit classifier. The full run correctly classified 1,724 of 1,797 examples (95.94%). The post-run health check found no flagged kernel errors or outstanding driver references.
 
 Separately, a CPU harness exercised the Round 245 upload helper with simulated memory and DMA calls. All 6,912 checks passed, including 256 full memory comparisons covering row padding and partial copies. This checks address calculations and rejection conditions only. No textured game ran on the 4700S in these rounds. The cause of the earlier fault remains unresolved.
+
+## Round 248 — GPU upload and CPU readback on both boards
+
+The 4700S and BC-250 each completed one guarded Vulkan graphics-queue submission using the private RADV DMA upload path. The [copy check](../tools/upload248.c) writes a 140 × 140 BGRA8 rectangle into a host-visible linear image with a one-pixel border. The source pitch was 144 texels and the destination pitch was 192 texels. The check requires a separate supervisor to authorize submission.
+
+After fence completion, the CPU verified all 19,600 copied pixels, all 564 untouched border pixels and the original source bytes. The 4700S kernel recorded one graphics precommit in the submission window. The final health check found no flagged kernel errors or outstanding module references. An earlier preflight stopped before submission on a clock-frequency warning. GPU timestamps were not used.
+
+This confirms one linear image upload and readback. The check does not sample the image, draw the game, verify repeated bilinear filtering or establish the cause of the earlier fault.
