@@ -897,3 +897,13 @@ Vulkan applications can wait through DRM sync objects and bypass WAIT_CS. The [s
 The [offline branch test](../tools/round213-check.py) checks 192 combinations of device, ring, previous fault state, binding, activation and recovery state. The earlier offline checks passed on the combined source too. No deliberate GPU hangs were used to validate either guard.
 
 Both modules built for Fedora kernel 6.19.10. The build used GCC 16.2.1 while the kernel used 16.0.1. BTF generation was skipped because vmlinux was unavailable. The new modules have not been loaded on the 4700S.
+
+## Rounds 214 and 215, 4700S handwritten digit inference
+
+**1,724 of 1,797 held-out digits classified correctly (95.94%).** The 4700S matched every CPU prediction on [UCI handwritten digits](https://archive.ics.uci.edu/dataset/80/optical+recognition+of+handwritten+digits). The BC-250 control reached the same result. See the [training code, Vulkan shader and verifier](../tools/digits215/README.md).
+
+The CPU trained a 64–32–10 network on 3,823 examples. The 4700S evaluated both dense layers on its dedicated compute queue. All 57 single-workgroup dispatches completed. Every batch matched 1,024 hidden activations and 320 output scores, with 64 intact guard words. The final batch used five new examples and 27 repeated rows for padding. Only the five new examples counted toward accuracy. Peak sampled Tctl was 68.25 °C in the full run. Tctl does not measure VRM temperature.
+
+The combined Round 213 module loaded on the 4700S. Native compute and graphics markers passed with 1,023 intact guard words each. The steering model matched all 32 decisions. Dungeon Crawl Stone Soup again passed seven keyboard moves and eight frame comparisons through the custom Vulkan terminal renderer on a private X display. Checks after exit found zero outstanding module references and no flagged GPU errors. The new timeout branches were tested offline only.
+
+These runs do not establish native 3D game compatibility or full SqueezeNet support. The earlier pooling workloads remain excluded.

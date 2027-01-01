@@ -4,7 +4,7 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
-**The 4700S passed an interactive Dungeon Crawl Stone Soup check with a custom Vulkan terminal renderer and a small inference check.** Full SqueezeNet remains unresolved. Avoid the pooling runs. [Hybrid inference results and driver guard](docs/COMPUTE_REPEAT.md#rounds-210-to-212-inference-and-stalled-waits)
+**4700S Vulkan inference classified 1,724 of 1,797 handwritten digits correctly (95.94%).** All predictions matched the CPU. The interactive Dungeon Crawl Stone Soup check also passed with a custom Vulkan terminal renderer. Native 3D games and SqueezeNet remain unresolved. Avoid the pooling runs. [Results](docs/COMPUTE_REPEAT.md#rounds-214-and-215-4700s-handwritten-digit-inference) · [Classifier source](tools/digits215/README.md)
 
 **Round 201 reached three verified vitetris frames on the 4700S before a GPU fault.** Hardware gameplay remains unstable. [Game and containment results](docs/COMPUTE_REPEAT.md#round-201-vitetris)
 
