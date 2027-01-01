@@ -1141,3 +1141,15 @@ On the first GPU pass, both transfer fences completed but the supervisor failed 
 With the updated driver and log reader, the 4700S completed the 252-byte buffer copy, then a 196,608-byte copy and 16 single-level texture uploads. All 16 RGBA views were recognized. Both application fences returned success and exactly two kernel precommits were recorded. The supervisor deliberately refused the third submission before its three draws. The engine reported a submit error as expected. The final health check found no monitored GPU fault or timeout and zero outstanding references.
 
 **No native Quake frame has been verified.** Fence completion alone does not validate texture pixels. The software gameplay trace also contained 191 mipmapped RGBA image creations with sampled and transfer-destination usage. These remain outside the single-level texture path.
+
+## Rounds 275–279 — vkQuake first-frame results
+
+**The first graphics submission timed out on the 4700S.** Both startup transfers completed. No native Quake frame was captured.
+
+The application trace counted three direct draws. RADV instrumentation recorded 552 shader bindings on the 4700S, including three distinct vertex and fragment shader pairs. The application count alone understated the work. The difference in counts remains unexplained.
+
+An experimental RADV path reads single-layer linear A2B10G10R10 input attachments through a bounded buffer descriptor. On the BC-250, the captured startup console matched the previous experimental build byte for byte. Against stock RADV, 188 of 76,800 pixels differed by at most one level per channel. This comparison covers one startup image only.
+
+The first 4700S preflight stopped before graphics submission because the final vertex shader differed from the BC-250 build. It matched an earlier local capture. After checking that variant, all observed shader pairs matched the reviewed set. No native image instruction appeared in the six disassembled stages. Buffer accesses remained.
+
+The kernel reported GFXHUB page faults naming TCP and blocked further submissions. Graphics completion stayed one fence behind and cleanup deferred release. The submission log recorded VMID 1 while the fault reports named VMID 3. These observations do not identify the failing instruction, prove a VMID programming error or establish the cause. The run ended without a forced unload or reset. Further analysis should use the saved trace before any new hardware work.
