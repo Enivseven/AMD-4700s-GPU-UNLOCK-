@@ -831,3 +831,17 @@ The [Mesa presentation patch](../tools/round202-wsi.patch) applies on top of Rou
 The [kernel patch](../tools/round202-vm.patch) addresses a separate initialization gap. The early return in amdgpu_device_init skips GMC late initialization. The patch calls the normal VM invalidation engine allocator before exposing the native queues. It checks that graphics and compute receive distinct engines and records a page-table root comparison if a fault occurs. The snapshot can race a context switch. The missing allocation has not been established as the cause of the faults. The module built and [log checker](../tools/round202-engines.py) passed synthetic controls. Hardware verification is pending.
 
 Luanti 5.18.1 loaded Minetest Game in a local 3D world through Zink and software Vulkan as a control. This is not a 4700S gameplay result. No system graphics libraries were replaced.
+
+## Round 203 graphics and inference
+
+The 4700S completed native compute and graphics submissions. Each returned the expected marker with all 1,023 guards intact. The small Vulkan inference check matched 1,024 FP32 values and 32 of 32 steering decisions.
+
+Luanti selected the 4700S through Zink and RADV on a private X server. It loaded shaders and selected the local world, then crashed before joining. The kernel reported GFXHUB faults with a TCP read report. The driver blocked further submissions and deferred release on VM and graphics fences. A module reference remained outstanding. Mesa reported buffer allocation failures. These observations do not establish that the system ran out of RAM.
+
+The fault snapshots reported VMID 3, matching hardware and software root values, and a clear valid bit. Both values could have been zero. A snapshot after a fault cannot establish what the job used at submission.
+
+The previous build timed out on the larger SqueezeNet model. Its CPU and BC-250 controls agreed on the top five predictions. The 4700S has no verified SqueezeNet result yet. The small inference result does not establish general model support.
+
+The [Round 203 exit patch](../tools/round203-drain.patch) adds a bounded wait during process exit and holds references for pending VM fences. Its [offline checks](../tools/round203-check.py) use simulated fences. This protects cleanup while a fence is pending and does not guarantee recovery.
+
+The [Round 204 diagnostic patch](../tools/round204-vmid.patch) checks the job root before VMID allocation and requests pipeline synchronization and a VM flush on reuse. It records whether each sampled root was zero without publishing addresses. Hardware validation is pending. Apply the patches in order to the corresponding experimental tree.

@@ -1,0 +1,121 @@
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
+@@ -3109,29 +3109,21 @@
+ 	native199_drop(hold);
+ }
+ 
+-static void native199_defer(struct file *file, struct amdgpu_ring *ring)
++/* The caller owns a reference during registration. The completion
++ * callback releases only the file hold. It may run before add returns.
++ */
++static void native203_hold(struct file *file, struct amdgpu_device *adev,
++			   struct dma_fence *fence, const char *name, u32 seq)
+ {
+-	struct amdgpu_fence_driver *drv = &ring->fence_drv;
+ 	struct native199_hold *hold, *it;
+ 	unsigned long flags;
+-	struct dma_fence *fence;
+-	u32 seq;
+ 	int r;
+ 
+-	if (!drv->initialized || !drv->fences)
+-		return;
+-	seq = READ_ONCE(drv->sync_seq);
+-	rcu_read_lock();
+-	fence = dma_fence_get_rcu_safe(&drv->fences[seq & drv->num_fences_mask]);
+-	rcu_read_unlock();
+-	if (!fence)
+-		return;
+-
+ 	hold = kmalloc(sizeof(*hold), GFP_KERNEL);
+ 	if (!hold) {
+-		dev_err_ratelimited(ring->adev->dev,
++		dev_err_ratelimited(adev->dev,
+ 				    "4700S prime: using normal blocking release on allocation failure\n");
+-		goto out;
++		return;
+ 	}
+ 	/* .flush runs for each duplicate descriptor. Hold only once per
+ 	 * file/fence pair. Never nest the fence lock under native199_lock.
+@@ -3141,7 +3133,7 @@
+ 		if (it->file == file && it->fence == fence) {
+ 			spin_unlock_irqrestore(&native199_lock, flags);
+ 			kfree(hold);
+-			goto out;
++			return;
+ 		}
+ 	}
+ 	hold->file = get_file(file);
+@@ -3155,14 +3147,58 @@
+ 		 */
+ 		native199_drop(hold);
+ 	} else {
+-		dev_warn_ratelimited(ring->adev->dev,
++		dev_warn_ratelimited(adev->dev,
+ 				     "4700S prime: deferred native release ring=%s seq=%u\n",
+-				     ring->name, seq);
++				     name, seq);
+ 	}
+-out:
++}
++
++static void native199_defer(struct file *file, struct amdgpu_ring *ring)
++{
++	struct amdgpu_fence_driver *drv = &ring->fence_drv;
++	struct dma_fence *fence;
++	u32 seq;
++
++	if (!drv->initialized || !drv->fences)
++		return;
++	seq = READ_ONCE(drv->sync_seq);
++	rcu_read_lock();
++	fence = dma_fence_get_rcu_safe(&drv->fences[seq & drv->num_fences_mask]);
++	rcu_read_unlock();
++	if (!fence)
++		return;
++
++	native203_hold(file, ring->adev, fence, ring->name, seq);
+ 	dma_fence_put(fence);
+ }
+ 
++/* Entity flush waits for scheduling. A submitted job may still own the
++ * VM. During process exit the CPU PTE path can return -ERESTARTSYS.
++ * Wait on the same reservation usages as amdgpu_sync_resv before GEM
++ * close, bounded even when the exiting task has a pending signal.
++ */
++static long native203_drain(struct file *file, struct amdgpu_device *adev,
++			    struct dma_resv *resv, long remaining)
++{
++	struct dma_resv_iter cursor;
++	struct dma_fence *fence;
++	long ret = remaining;
++
++	if (remaining > 0)
++		ret = dma_resv_wait_timeout(resv, DMA_RESV_USAGE_READ, false,
++					    min_t(long, remaining, msecs_to_jiffies(2000)));
++	if (ret > 0)
++		return ret;
++
++	dma_resv_iter_begin(&cursor, resv, DMA_RESV_USAGE_READ);
++	dma_resv_for_each_fence_unlocked(&cursor, fence) {
++		if (!dma_fence_is_signaled(fence))
++			native203_hold(file, adev, fence, "vm", (u32)fence->seqno);
++	}
++	dma_resv_iter_end(&cursor);
++	return ret;
++}
++
+ static int amdgpu_flush(struct file *f, fl_owner_t id)
+ {
+ 	struct drm_file *file_priv = f->private_data;
+@@ -3179,6 +3215,10 @@
+ 			timeout = amdgpu_vm_wait_idle(&fpriv->vm, timeout);
+ 	}
+ 
++	if (native && (current->flags & PF_EXITING) && fpriv->vm.root.bo)
++		timeout = native203_drain(f, adev, fpriv->vm.root.bo->tbo.base.resv,
++					  native198_faulted(adev) ? 0 : timeout);
++
+ 	if (native && (native198_faulted(adev) || timeout <= 0)) {
+ 		native199_defer(f, &adev->gfx.gfx_ring[0]);
+ 		native199_defer(f, &adev->gfx.compute_ring[0]);

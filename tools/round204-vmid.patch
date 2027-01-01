@@ -1,0 +1,67 @@
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_ids.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_ids.c
+@@ -27,6 +27,7 @@
+ 
+ 
+ #include "amdgpu.h"
++#include "compute122.h"
+ #include "amdgpu_trace.h"
+ 
+ /*
+@@ -380,6 +381,19 @@
+ 	struct amdgpu_vmid *idle = NULL;
+ 	struct amdgpu_vmid *id = NULL;
+ 	int r = 0;
++	bool native204 = native199_binding(adev) && adev->pdev->device == 0x13fd &&
++			 vmhub == AMDGPU_GFXHUB(0) && compute122_active(adev);
++
++	/* Check the scheduler input before taking a VMID or tracking a fence.
++	 * Do not turn a missing directory into a valid entry by setting bit 0.
++	 */
++	if (native204 && (job->vm_pd_addr == AMDGPU_BO_INVALID_OFFSET ||
++			  !(job->vm_pd_addr & AMDGPU_PTE_VALID))) {
++		dev_err_ratelimited(adev->dev,
++				    "4700S prime: vm204 rejected invalid job root ring=%s\n",
++				    ring->name);
++		return -EIO;
++	}
+ 
+ 	mutex_lock(&id_mgr->lock);
+ 	r = amdgpu_vmid_grab_idle(ring, &idle, fence);
+@@ -412,6 +426,17 @@
+ 		list_move_tail(&id->list, &id_mgr->ids_lru);
+ 	}
+ 
++	/* Keep normal VMID ownership and flush bookkeeping. Synchronize the
++	 * pipeline and reprogram the root even when reusing the same VMID.
++	 */
++	if (native204) {
++		dev_info_ratelimited(adev->dev,
++				     "4700S prime: vm204 ring=%s id=%u root_valid=1 prior_flush=%u\n",
++				     ring->name, (unsigned int)(id - id_mgr->ids),
++				     job->vm_needs_flush);
++		job->vm_needs_flush = true;
++	}
++
+ 	job->gds_switch_needed = amdgpu_vmid_gds_switch_needed(id, job);
+ 	if (job->vm_needs_flush) {
+ 		id->flushed_updates = amdgpu_vm_tlb_seq(vm);
+--- a/drivers/gpu/drm/amd/amdgpu/gmc_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gmc_v10_0.c
+@@ -195,6 +195,16 @@
+ 			u32 hi = RREG32(hub->ctx0_ptb_addr_hi32 + off);
+ 			u64 expected = READ_ONCE(mgr->ids[id].pd_gpu_addr);
+ 			u64 actual = ((u64)hi << 32) | lo;
++			u32 known = 0, n;
++
++			/* Best-effort snapshot only. Never take the VMID mutex in IRQ. */
++			for (n = 1; n < min_t(u32, mgr->num_ids, 16); n++)
++				if (READ_ONCE(mgr->ids[n].pd_gpu_addr) & AMDGPU_PTE_VALID)
++					known |= BIT(n);
++			dev_err_ratelimited(adev->dev,
++					    "4700S prime: vm204 id=%u hw_zero=%u sw_zero=%u valid_ids=%#x\n",
++					    id, !actual, !expected, known);
++
+ 
+ 			dev_err(adev->dev,
+ 				"4700S prime: vm202 vmid=%u ptb_readable=%u valid=%u root_match=%u\n",
