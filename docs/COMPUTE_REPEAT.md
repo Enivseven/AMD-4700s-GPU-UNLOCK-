@@ -857,3 +857,15 @@ The [layer-by-layer ncnn runner](../tools/round205-infer.cpp) retains GPU tensor
 The [Round 205 patch](../tools/round205-vmid.patch) blocks new diagnostic submissions when an exiting process has exhausted or interrupted its wait and its VM reservation still has pending fences. It logs the emitted, software-completed and writeback fence sequences. A false positive can leave this diagnostic binding unavailable until restart. No fence is forcibly signaled.
 
 An optional scheduler setting limits GFXHUB user VMIDs to 1–3 on the experimental 13fd binding. Previous faults reported different IDs on different runs. There is no evidence yet that limiting IDs fixes the stall. The [offline checks](../tools/round205-check.py) covered 1,024 scheduler configurations and 192 exit cases. Hardware validation is pending.
+
+## Round 205 first convolution and fence accounting
+
+On the 4700S, native graphics and compute both completed on VMID 3. The small Vulkan model matched 1,024 FP32 values and 32 steering decisions. SqueezeNet v1.1 completed its input upload but did not report completion of layer 2, the first convolution, before the 45-second deadline. There were no predictions. No new GPU page fault appeared in the captured interval.
+
+At exit, the graphics ring had emitted sequence 10. Software completion and hardware writeback both showed 9. The compute ring showed 13 for all three values. A missed completion interrupt alone would not explain the sampled writeback. The driver blocked further submissions and deferred release. The pending reference prevented an in-place reload.
+
+## Round 206 Mesa compute mask
+
+The experimental Mesa fork still forced a single CU bit in shader array 0 for each engine in its GFX10 compute preamble. RADV uses this preamble on graphics and compute queues. The [Mesa patch](../tools/round206-mask.patch) preserves that default and honors an explicit mask accepted by Mesa. It applies on top of the experimental tree. The [offline check](../tools/round206-check.py) verifies the mask calculation using the patched ac_cmdbuf.c file.
+
+With the private library and AMD_CU_MASK=0xf, the BC-250 reported four eligible CUs per shader array across four arrays. It completed all 74 layer checks after upload. The 1,000 output probabilities matched the CPU control within 2.65 × 10⁻⁷ and the top five indices agreed. The BC-250 uses a different PCI ID, so this control cannot validate the 4700S-specific branch on hardware. Mask eligibility does not measure actual CU utilization. The 4700S test is pending.

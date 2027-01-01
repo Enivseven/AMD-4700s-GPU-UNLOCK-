@@ -1,0 +1,19 @@
+--- a/src/amd/common/ac_cmdbuf.c
++++ b/src/amd/common/ac_cmdbuf.c
+@@ -53,10 +53,12 @@
+                                   struct ac_pm4_state *pm4)
+ {
+    const struct radeon_info *info = pm4->info;
+-   /* The 13fd single-KCQ test uses the same SA0 mask as the native client. */
+-   const bool cyan_kcq = info->pci_id == 0x13fd &&
+-                         info->family == CHIP_GFX1013;
+-   const uint32_t compute_cu_en = cyan_kcq ? 1u :
++   /* Preserve the original narrow diagnostic default. An explicit,
++    * validated Mesa CU mask applies to both arrays on either queue.
++    */
++   const bool narrow = info->pci_id == 0x13fd && info->family == CHIP_GFX1013 &&
++                       !info->spi_cu_en_has_effect;
++   const uint32_t compute_cu_en = narrow ? 1u :
+       (S_00B858_SH0_CU_EN(info->spi_cu_en) | S_00B858_SH1_CU_EN(info->spi_cu_en));
+ 
+    if (info->gfx_level < GFX11)
