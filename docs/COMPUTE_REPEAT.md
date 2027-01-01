@@ -1123,3 +1123,11 @@ The kernel module and Mesa library built successfully. The kernel build used a d
 On a new boot the module passed 43,520 vector sums and independent native graphics and compute marker checks. With the new Vulkan library the dedicated compute queue completed 57 batches and classified 1,724 of 1,797 digits correctly (95.94%). The six-frame upstream WoodenEye replay matched the saved BC-250 reference across 30 draws and 663,552 captured bytes. All six frames differed from each other. The monitored runs ended with zero outstanding references and no detected GPU page fault or fence timeout.
 
 The earlier extended failure was not replayed. The new status checks improve error reporting. The underlying fault remains unresolved and the hardware fault path is unverified.
+
+## Rounds 266–267 — Quake shareware and Vulkan initialization
+
+**Software rendering.** vkQuake 1.13.1 ran the original shareware data with a private Mesa 25.0.7 software Vulkan library and LLVM 19. The Necropolis demo produced 12 distinct captures. A separate local single-player run loaded The Slipgate Complex at 320 × 240, moved forward on keyboard input and exited through the game console. The frame limit was set to 15 FPS. This is a configuration value, not a measured frame rate. A previous 640 × 480 software run reached the thermal stop. The lower-load gameplay check peaked at 73.5 °C CPU Tctl.
+
+**Experimental 4700S GPU.** vkQuake selected the 4700S RADV device and reached pipeline creation. The supervisor deliberately supplied no submission permits. The first graphics submission was refused before reaching DRM, and the engine reported a failed queue submission. No graphics precommit was observed in the test window. The post-run health check found zero outstanding module references. No native Quake frame has been verified.
+
+The shareware files and engine binaries are not included in this repository.
