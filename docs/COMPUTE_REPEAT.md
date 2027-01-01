@@ -964,3 +964,20 @@ The BC-250 reference rendered all eight frames with the existing Vulkan client. 
 On the 4700S, setup without submission reported a 64-texel row pitch for a 16×16 R32_UINT image and compiled the guarded fragment shader. No texture upload or draw was submitted on the 4700S. The reference result does not establish a fix for its page faults.
 
 This patch is for review, disabled by default, and separate from the other local Mesa changes. The experimental RADV_CYAN_LINEAR227 option changes image layout and shader compilation together. The test used a private driver with shader caching disabled. Do not mix cached pipelines or shared images across configurations. Coverage is limited to a single mip and layer, direct combined sampler binding, explicit LOD, normalized nearest sampling and edge clamping. No general game compatibility is claimed.
+
+## Rounds 229 to 231, RGBA8 and pipeline cache isolation
+
+The [updated research patch](../tools/radv-linear231.patch) replaces the Round 227 patch on the same Mesa 26.0.3 base. It adds RGBA8 UNORM, implicit texture LOD and independent repeat or clamp-to-edge addressing for nearest sampling. The option remains off by default. It now changes the pipeline cache UUID so the two configurations are distinguishable. Shader caching was disabled for these comparisons. Cache reuse was not tested.
+
+The BC-250 compared the same Vulkan client with the option off, with it on, and with a separate control build that returns zero in the native fallback. The texture was 13×11 with a 64-texel linear pitch in experimental mode. The first design sampled at texel centers and could not distinguish linear filtering from nearest. The final shader used quarter-texel and three-quarter-texel positions and sampled across both edges. Each row covers eight frames.
+
+| BC-250 mode | Pixels matching native | Pixels changed by zeroing native fallback |
+| --- | ---: | ---: |
+| Nearest, repeat U and clamp V | 98,304 / 98,304 | 0 |
+| Nearest, clamp both | 98,304 / 98,304 | 0 |
+| Nearest, repeat both | 98,304 / 98,304 | 0 |
+| Linear, repeat U and clamp V | 98,304 / 98,304 | 25,611 |
+
+All four native outputs were distinct. The nearest cases passed through the buffer implementation, while linear filtering still depends on native sampling. This is a limited single-level, single-layer combined sampler path. Mip chains, compressed textures and general game rendering remain unverified.
+
+The 4700S completed setup with the option on and off, produced distinct pipeline cache IDs and compiled the new shader path. The setup client contained no upload, draw, queue submission or present calls. There is no 4700S rendering result for this change. The earlier sampled-image fault is unresolved.
