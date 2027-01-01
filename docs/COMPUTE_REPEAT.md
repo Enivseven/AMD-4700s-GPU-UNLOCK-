@@ -1200,3 +1200,11 @@ The private Round 290 Vulkan library passed both bounded workloads on the same b
 * WoodenEye rendered six offscreen frames through SDL Vulkan. All six full frame hashes matched the BC-250 reference. The kernel recorded 12 graphics submissions. Both runs ended with zero outstanding module references and passed the kernel log checks.
 
 These checks cover successful work. They do not establish fault recovery or sustained gameplay. The previous longer graphics timeout remains unresolved. No vkQuake frame was submitted on the 4700S in these runs.
+
+## Round 294 — distinguish invalid GPU page-table snapshots from mismatches
+
+The old diagnostic reported a match when both roots were zero. The [diagnostic patch](../tools/round294-root.patch) now reports whether both roots are valid and comparable. Only comparable, equal roots count as a match. When comparable is zero, a zero match flag says nothing about a mismatch. The snapshot can race a context switch.
+
+The compiled predicates classified 11 saved zero pairs from rounds 260 and 279 as incomparable. They also passed 49 synthetic combinations. These are offline checks. The change does not modify address translation, resolve the graphics stall, or establish which context was executing at the time of a fault.
+
+The separate kernel module built for the running kernel with debug sections stripped during linking. The compiler minor version differed, and missing vmlinux prevented BTF generation. The patch also reapplied cleanly to the previous source and reproduced the compiled source byte for byte. The module has not been loaded or tested on hardware.

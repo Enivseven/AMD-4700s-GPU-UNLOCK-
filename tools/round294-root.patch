@@ -1,0 +1,26 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gmc_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gmc_v10_0.c
+@@ -195,6 +195,10 @@
+ 			u32 hi = RREG32(hub->ctx0_ptb_addr_hi32 + off);
+ 			u64 expected = READ_ONCE(mgr->ids[id].pd_gpu_addr);
+ 			u64 actual = ((u64)hi << 32) | lo;
++			bool readable = actual != U64_MAX;
++			bool hw_valid = readable && (actual & AMDGPU_PTE_VALID);
++			bool sw_valid = expected != U64_MAX && (expected & AMDGPU_PTE_VALID);
++			bool comparable = hw_valid && sw_valid;
+ 			u32 known = 0, n;
+ 
+ 			/* Best-effort snapshot only. Never take the VMID mutex in IRQ. */
+@@ -207,9 +211,9 @@
+ 
+ 
+ 			dev_err(adev->dev,
+-				"4700S prime: vm202 vmid=%u ptb_readable=%u valid=%u root_match=%u\n",
+-				id, actual != U64_MAX, !!(lo & 1),
+-				actual != U64_MAX && actual == expected);
++				"4700S prime: vm202 vmid=%u ptb_readable=%u valid=%u root_match=%u sw_valid=%u comparable=%u\n",
++				id, readable, hw_valid, comparable && actual == expected,
++				sw_valid, comparable);
+ 		}
+ 	}
+ 
