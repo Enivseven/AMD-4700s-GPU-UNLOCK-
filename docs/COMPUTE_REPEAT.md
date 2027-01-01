@@ -932,3 +932,11 @@ Round | IRQ VMIDs | IRQ records | Status VMIDs | Status records | CID | RW | Wal
 The Round 218 module built successfully. Its VMID preference is unverified on hardware. The [marker checker](../tools/round219-markers.py) requires exactly one allocation and matching precommit record in each isolated marker window, along with a completed fence, expected marker and 1,023 intact guards. The userspace sequence and hardware fence number have different scopes. They are never compared for equality.
 
 The runner now checks for an outstanding reference or a kernel error between compute and graphics. Missing or ambiguous evidence stops the run without resubmitting. The checker passed 90 simulated cases. A saved clean hardware window passed the health filter and a saved fault window was rejected. These are offline checks only.
+
+## Rounds 219 to 222 on hardware
+
+The new driver build passed separate compute and graphics writes on the 4700S. Both isolated windows recorded VMID 1 at allocation and before submission. Each fence completed with the expected marker and 1,023 intact guard words. The VMID preference remains experimental. These results do not establish why earlier draws faulted.
+
+On the same boot, the storage-buffer Vulkan 3D window matched all 98,304 reference pixels across eight frames. The handwritten digit classifier scored 1,724/1,797 (95.94%). Dungeon Crawl Stone Soup passed the keyboard and exit check with eight matching frame inputs using the custom Vulkan terminal renderer. The first game launcher lacked local package links and stopped before game startup. Restoring those links allowed the check to run.
+
+The final health check found zero outstanding module references and no flagged kernel errors in the test window. The previously faulting sampled-image draw and stalled pooling workload were excluded. Native textured games and general model compatibility remain unverified.
