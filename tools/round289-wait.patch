@@ -1,0 +1,99 @@
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_gem.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_gem.c
+@@ -39,6 +39,7 @@
+ #include <drm/drm_syncobj.h>
+ 
+ #include "amdgpu.h"
++#include "native289_wait.h"
+ #include "amdgpu_display.h"
+ #include "amdgpu_dma_buf.h"
+ #include "amdgpu_hmm.h"
+@@ -640,8 +641,8 @@
+ 		return -ENOENT;
+ 
+ 	robj = gem_to_amdgpu_bo(gobj);
+-	ret = dma_resv_wait_timeout(robj->tbo.base.resv, DMA_RESV_USAGE_READ,
+-				    true, timeout);
++	ret = native289_wait(drm_to_adev(dev), NULL, robj->tbo.base.resv,
++			     timeout, args->in.timeout);
+ 
+ 	/* ret == 0 means not signaled,
+ 	 * ret > 0 means signaled
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_cs.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_cs.c
+@@ -36,6 +36,7 @@
+ 
+ #include "amdgpu_cs.h"
+ #include "amdgpu.h"
++#include "native289_wait.h"
+ #include "amdgpu_trace.h"
+ #include "amdgpu_gmc.h"
+ #include "amdgpu_gem.h"
+@@ -1514,7 +1515,8 @@
+ 	if (IS_ERR(fence))
+ 		r = PTR_ERR(fence);
+ 	else if (fence) {
+-		r = dma_fence_wait_timeout(fence, true, timeout);
++		r = native289_wait(drm_to_adev(dev), fence, NULL, timeout,
++				   wait->in.timeout);
+ 		if (r > 0 && fence->error)
+ 			r = fence->error;
+ 		dma_fence_put(fence);
+--- /dev/null
++++ b/drivers/gpu/drm/amd/amdgpu/native289_wait.h
+@@ -0,0 +1,55 @@
++/* SPDX-License-Identifier: MIT */
++#ifndef AMDGPU_NATIVE289_WAIT_H
++#define AMDGPU_NATIVE289_WAIT_H
++
++#include "compute122.h"
++
++/*
++ * The ioctl caller keeps the original fence or GEM object referenced.
++ * Only the private 13fd wait ioctls use slices. Their outer wrappers
++ * already cap the absolute deadline and check the latch on return.
++ * A fault aborts the user's wait, never the underlying DMA operation.
++ */
++static inline long
++native289_wait(struct amdgpu_device *adev, struct dma_fence *fence,
++	       struct dma_resv *resv, unsigned long timeout, u64 deadline)
++{
++	bool watch = native199_binding(adev) && adev->pdev->device == 0x13fd;
++	unsigned long start = 0, elapsed, left = timeout;
++	long ret;
++
++	if (watch) {
++		start = jiffies;
++		left = timeout = min(timeout, amdgpu_gem_timeout(deadline));
++	}
++	for (;;) {
++		unsigned long slice = left;
++
++		if (watch) {
++			if (native198_faulted(adev))
++				return -EIO;
++			slice = min_t(unsigned long, left, msecs_to_jiffies(50));
++		}
++
++		if (fence)
++			ret = dma_fence_wait_timeout(fence, true, slice);
++		else
++			ret = dma_resv_wait_timeout(resv, DMA_RESV_USAGE_READ,
++						    true, slice);
++		if (!watch || ret)
++			return ret;
++		if (native198_faulted(adev))
++			return -EIO;
++		if (slice == left)
++			return 0;
++
++		/* Preserve the original budget across sleeps and scheduling
++		 * delays, including unsigned jiffies wraparound.
++		 */
++		elapsed = jiffies - start;
++		if (elapsed >= timeout)
++			return 0;
++		left = timeout - elapsed;
++	}
++}
++#endif

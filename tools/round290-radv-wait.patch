@@ -1,0 +1,92 @@
+--- a/src/amd/vulkan/radv_device.c
++++ b/src/amd/vulkan/radv_device.c
+@@ -761,6 +761,77 @@
+       b->used[table] = true;
+ }
+ 
++#ifndef _WIN32
++#include <sys/ioctl.h>
++#include <errno.h>
++static bool
++cyan262_active(int fd)
++{
++   uint32_t working = 0;
++   struct drm_amdgpu_info info = {
++      .return_pointer = (uintptr_t)&working,
++      .return_size = sizeof(working),
++      .query = AMDGPU_INFO_ACCEL_WORKING,
++   };
++   int ret;
++   do {
++      ret = ioctl(fd, DRM_IOCTL_AMDGPU_INFO, &info);
++   } while (ret < 0 && errno == EINTR);
++   return ret == 0 && working == 1;
++}
++
++#endif
++#ifndef _WIN32
++/* Native 13fd only. Keep the requested timeout and return device loss when
++ * the kernel has quarantined the render node. Never reset a sync object. */
++static VkResult
++cyan290_wait(VkDevice device, uint32_t count, const VkFence *fences,
++             VkBool32 all, const VkSemaphoreWaitInfo *semaphores, uint64_t timeout)
++{
++   VK_FROM_HANDLE(radv_device, dev, device);
++   const int fd = radv_device_physical(dev)->local_fd;
++   const uint64_t start = os_time_get_nano();
++   const uint64_t quantum = 50000000ull;
++   if (!cyan262_active(fd))
++      return vk_device_set_lost(&dev->vk, "4700S unavailable before client wait");
++   for (;;) {
++      const uint64_t elapsed = (uint64_t)os_time_get_nano() - start;
++      const uint64_t left = elapsed >= timeout ? 0 : timeout - elapsed;
++      const uint64_t slice = MIN2(left, quantum);
++      VkResult result = semaphores ? vk_common_WaitSemaphores(device, semaphores, slice) :
++                                     vk_common_WaitForFences(device, count, fences, all, slice);
++      if (debug_get_bool_option("RADV_CYAN_TRACE290", false))
++         fprintf(stderr, "WAIT290 %s ns=%llu result=%d\n", semaphores ? "timeline" : "fence",
++                 (unsigned long long)slice, (int)result);
++      if (result != VK_TIMEOUT && result != VK_SUCCESS)
++         return result;
++      if (!cyan262_active(fd))
++         return vk_device_set_lost(&dev->vk, "4700S unavailable during client wait");
++      if (result == VK_SUCCESS || slice == left)
++         return result;
++   }
++}
++
++static VKAPI_ATTR VkResult VKAPI_CALL
++cyan290_fences(VkDevice device, uint32_t count, const VkFence *fences,
++               VkBool32 all, uint64_t timeout)
++{
++   return cyan290_wait(device, count, fences, all, NULL, timeout);
++}
++
++static VKAPI_ATTR VkResult VKAPI_CALL
++cyan290_semaphores(VkDevice device, const VkSemaphoreWaitInfo *info, uint64_t timeout)
++{
++   return cyan290_wait(device, 0, NULL, false, info, timeout);
++}
++
++static const struct vk_device_entrypoint_table cyan290_entrypoints = {
++   .WaitForFences = cyan290_fences,
++   .WaitSemaphores = cyan290_semaphores,
++   .WaitSemaphoresKHR = cyan290_semaphores,
++};
++#endif
++
+ static void
+ init_dispatch_tables(struct radv_device *device, struct radv_physical_device *pdev)
+ {
+@@ -806,6 +877,11 @@
+ 
+    add_entrypoints(&b, &radv_device_entrypoints, RADV_DISPATCH_TABLE_COUNT);
+    add_entrypoints(&b, &wsi_device_entrypoints, RADV_DISPATCH_TABLE_COUNT);
++#ifndef _WIN32
++   if (pdev->info.pci_id == 0x13fd && pdev->info.family == CHIP_GFX1013 &&
++       !pdev->info.ip[AMD_IP_SDMA].num_queues)
++      add_entrypoints(&b, &cyan290_entrypoints, RADV_DISPATCH_TABLE_COUNT);
++#endif
+    add_entrypoints(&b, &vk_common_device_entrypoints, RADV_DISPATCH_TABLE_COUNT);
+ }
+ 
