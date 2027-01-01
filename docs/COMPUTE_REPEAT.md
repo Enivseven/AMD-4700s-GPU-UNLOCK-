@@ -1007,3 +1007,13 @@ The [Mesa experiment](../tools/preamble235.patch) labels a single initial graphi
 The graphics supervisor now selects the patched Mesa build explicitly, checks the shader bytes and releases one nearest-filtered frame at a time. Before another frame is allowed, it requires the previous pixels to match the saved reference and checks the corresponding kernel records. The [frame checker](../tools/frame237.py) expects two graphics jobs per frame for this specific window path. It checks allocation and precommit IDs, fence progression, and the tagged reload decision on context reuse. A reload message records driver intent only. It cannot confirm that hardware applied a context change.
 
 Offline verification accepted 12 synthetic record windows and rejected 187 invalid windows including the saved fault. A simulated eight-frame run passed. All 41 simulated early stops withheld the next frame. No hardware workloads were submitted during these checks. Context reload and the cause of the earlier timeout remain unverified.
+
+## Rounds 236 to 239, context reload on the 4700S
+
+The new kernel module loaded and both native queue markers completed on VMID 1 with 1,023 intact guard words each. The private Mesa build tagged graphics preambles for the following checks on the same boot.
+
+- The nearest-filtered textured cube matched all 98,304 saved reference pixels across eight paced frames. The kernel logged 16 graphics precommits on VMID 1 and 15 tagged context reload decisions. These logs confirm the software path ran. They do not prove which hardware state was reloaded.
+- The Vulkan digit classifier completed 57 batches on the dedicated compute queue. It classified 1,724 of 1,797 held-out examples correctly (95.94%). The sampled peak CPU temperature during the full run was 65.625 °C.
+- Dungeon Crawl Stone Soup passed the keyboard and exit check with eight matching displayed frame inputs and 16 graphics frames through the custom Vulkan terminal renderer.
+
+The final health check found no flagged kernel errors or outstanding driver references. The cube used the experimental buffer path with CPU-filled image memory. The nearest-filtered workload also passed on the older build. The bilinear workload that timed out was excluded, so these results cannot establish that the context change fixed the earlier fault. General native 3D game compatibility remains unverified.
