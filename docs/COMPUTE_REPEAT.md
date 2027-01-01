@@ -915,3 +915,20 @@ These runs do not establish native 3D game compatibility or full SqueezeNet supp
 In the separate sampled-image run the BC-250 matched the same reference. The 4700S completed the texture upload but timed out on the first draw before presentation. The kernel reported a GFXHUB TCP read fault on VMID 1. Nearby graphics allocation messages logged ID 3. These records are rate limited and cannot establish the exact job responsible. Graphics emitted 70 with completion and writeback at 69. Compute reported 129 for all three counts. The existing fault handler blocked subsequent native submissions and deferred release. One module reference remained. No forced unload was attempted.
 
 The [Round 218 diagnostic](../tools/round218-preference.patch) applies after Round 213. It logs the software VMID and fence sequence before ring commit, subject to rate limiting. The default-off preference changes the initial order of the three user IDs on the experimental 13fd GFXHUB binding. It leaves normal ownership, reservations, active-fence checks and later scheduler decisions intact. It neither pins an ID nor shares page tables. The [offline check](../tools/round218-check.py) covered 480 cases. No hardware fix is claimed.
+
+## Round 219, offline fault and submission audit
+
+The six saved windows below contain TCP read reports. The GC 10.1 fault-status VMID field uses mask `0x00f00000` and shift 20. Both VMID 1 and VMID 3 appear. Neither ID is established as safe or defective. Status and interrupt counts differ in two windows, so rows describe sets of observed values rather than paired events. No count below represents a number of independent failed jobs.
+
+Round | IRQ VMIDs | IRQ records | Status VMIDs | Status records | CID | RW | Walker | Mapping | Permissions
+---|---|---|---|---|---|---|---|---|---
+196 | 3 | 1 | 3 | 1 | 8 | 0 | 6 | 1 | 3
+197 | 3 | 1 | 3 | 1 | 8 | 0 | 6 | 1 | 3
+201 | 1 | 1 | 1 | 1 | 8 | 0 | 6 | 1 | 3
+202 | 3 | 10 | 3 | 2 | 8 | 0 | 6 | 1 | 3
+203 | 3 | 10 | 3 | 1 | 8 | 0 | 6 | 1 | 3
+217 | 1 | 1 | 1 | 1 | 8 | 0 | 6 | 1 | 3
+
+The Round 218 module built successfully. Its VMID preference is unverified on hardware. The [marker checker](../tools/round219-markers.py) requires exactly one allocation and matching precommit record in each isolated marker window, along with a completed fence, expected marker and 1,023 intact guards. The userspace sequence and hardware fence number have different scopes. They are never compared for equality.
+
+The runner now checks for an outstanding reference or a kernel error between compute and graphics. Missing or ambiguous evidence stops the run without resubmitting. The checker passed 90 simulated cases. A saved clean hardware window passed the health filter and a saved fault window was rejected. These are offline checks only.
