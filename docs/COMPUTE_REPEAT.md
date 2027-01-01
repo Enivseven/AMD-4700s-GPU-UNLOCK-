@@ -1059,3 +1059,11 @@ The 4700S and BC-250 each completed one guarded Vulkan graphics-queue submission
 After fence completion, the CPU verified all 19,600 copied pixels, all 564 untouched border pixels and the original source bytes. The 4700S kernel recorded one graphics precommit in the submission window. The final health check found no flagged kernel errors or outstanding module references. An earlier preflight stopped before submission on a clock-frequency warning. GPU timestamps were not used.
 
 This confirms one linear image upload and readback. The check does not sample the image, draw the game, verify repeated bilinear filtering or establish the cause of the earlier fault.
+
+## Rounds 249–250 — WoodenEye with the SDL font texture on the 4700S
+
+The first isolated frame passed. In a separate process, six paced frames with scripted movement matched all 663,552 bytes of the native BC-250 reference capture. The 4700S recorded one graphics-queue submission for the DMA upload and two per frame for rendering and presentation. The supervisor checked the 140 × 140 BGRA8 atlas upload before granting a submission permit, then checked the game state, vertex counts and bound shader bytes for all 53 draws. The post-run health check found no flagged kernel errors or outstanding module references.
+
+The first frame differed from the earlier untextured capture at 149 pixels, all in the frame label. The game uses CPU projection and Vulkan line drawing for its arena. The texture here is the changing text overlay, sampled through the experimental buffer path. These 192 × 144 captures from a virtual display do not measure interactive frame rates, textured 3D geometry, native hardware image sampling or compatibility with commercial games. The earlier fault's cause remains unconfirmed.
+
+![Six consecutive 4700S frames with the SDL font atlas](woodeneye-250.png)
