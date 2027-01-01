@@ -1091,3 +1091,15 @@ The experimental Mesa build has a diagnostic option that disables late allocatio
 On the BC-250 the compiler reported six good CUs per shader array, a four-CU requested mask and two eligible CUs for the logged geometry stage. The diagnostic changed the calculated late allocation values from 60 and 24 to zero. These are compiler settings, not measured wave counts. All 32 frame hashes matched across native sampling, the DMA and buffer path, and the same path with late allocation disabled. The policy helper also passed 512 simulated input combinations.
 
 The 4700S remained on the stalled boot. Its next boot checks were prepared and correctly refused the current state. No new GPU work ran on that board. The reference result does not establish that late allocation explains the fault or that the change would improve 4700S stability.
+
+## Rounds 255–257 — inference, graphics and inference again on one boot
+
+The 4700S loaded the Round 253 kernel module and passed 43,520 vector sums and the native graphics and compute queue checks. These runs exercised normal operation. Fault handling remains unverified on hardware.
+
+One private Mesa Vulkan build handled the following sequence in separate processes without reloading the driver.
+
+1. The dedicated compute queue passed a 32-image check, then completed 57 batches covering 1,797 handwritten digits. The model classified 1,724 correctly (95.94%), matching the BC-250 score. All per-batch numerical and guard checks passed. The BC-250 used its graphics queue for compute because this build hides its dedicated compute queues.
+2. WoodenEye rendered six paced frames with scripted movement and the textured text overlay. All 663,552 captured bytes matched the earlier native BC-250 reference across 53 draws. The 4700S used the restricted four-CU mask and disabled graphics late allocation for the logged stages. The test used a virtual display.
+3. Back on the dedicated compute queue, the same 32-image check again scored 30 correct and passed the numerical and guard checks.
+
+The monitored runs ended with zero outstanding module references and no detected GPU page faults or fence timeouts. A separate CPU harness passed 384 submission permission cases. The Vulkan build still requires supervised submissions. These results cover sequential workloads only. They do not establish that the earlier fault is fixed, that long sessions are stable, or that unmodified games can run.
