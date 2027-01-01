@@ -1103,3 +1103,13 @@ One private Mesa Vulkan build handled the following sequence in separate process
 3. Back on the dedicated compute queue, the same 32-image check again scored 30 correct and passed the numerical and guard checks.
 
 The monitored runs ended with zero outstanding module references and no detected GPU page faults or fence timeouts. A separate CPU harness passed 384 submission permission cases. The Vulkan build still requires supervised submissions. These results cover sequential workloads only. They do not establish that the earlier fault is fixed, that long sessions are stable, or that unmodified games can run.
+
+## Rounds 258–260 — running WoodenEye from unchanged upstream source
+
+The game was built from the [SDL 3.4.0 WoodenEye 008 source](https://github.com/libsdl-org/SDL/blob/release-3.4.0/examples/demo/02-woodeneye-008/woodeneye-008.c) without editing it. The game binary was identical on both boards. A separate preloaded SDL test library set a 192 × 144 window, captured X11 pixels and paced presentation. The Vulkan driver still required permission for each submission.
+
+With real elapsed time, the 4700S produced different first-frame vertex counts from the BC-250. The supervisor stopped before submitting GPU work. A deterministic replay then supplied 50 ms game time steps and W key events through SDL. Six distinct 4700S frames matched the BC-250 byte for byte across 30 draws. No driver reload was needed.
+
+**The extended run stopped on frame 24.** The first 23 distinct captures matched the BC-250 byte for byte, including three frames with the game's FPS overlay. The final capture repeated frame 23 while the reference advanced. The driver logged 47 graphics precommit records and reported that it blocked further native work. The last precommit named VMID 1. The GFXHUB read fault named TCP and VMID 3. Graphics completion and writeback were one fence behind, cleanup was deferred and one module reference remained. Those observations do not identify the cause. The late allocation change did not prevent this failure.
+
+The test used a virtual display and an external supervisor. It provides no interactive frame rate measurement or evidence of sustained stability. No further GPU work was submitted after the fault.
