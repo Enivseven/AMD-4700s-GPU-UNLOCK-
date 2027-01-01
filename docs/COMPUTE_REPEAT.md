@@ -757,3 +757,15 @@ The draw that timed out in Round 192 passed with the same debug options. With RA
 From tools, run `bash build-lane-gfx.sh` with Vulkan headers, the loader, glslangValidator and spirv-val installed. In the configured test environment, run `SDL_VIDEODRIVER=dummy DRI_PRIME=1 python3 play_vk.py --auto -- ./vk-lane-gfx 4700s`. The worker requires the existing experimental driver and Mesa setup on the 4700S. For the triangle capture, generate the headers with `bash build-triangle.sh`, then build `vk_capture.c` in place of `vk_triangle.c`. The capture requires a fresh output filename.
 
 The board owner subsequently confirmed interactive desktop play. The game displays GPU-rendered images through SDL after CPU readback. The two automated runs used the SDL dummy backend. The CPU runs game logic, reads back images and adds the overlay. The test deliberately spaces frames by at least 450 ms. GPU timestamps remain unreliable. Direct presentation, sustained load and commercial games remain untested.
+
+## Round 194 rotating cube and hardware depth
+
+With the same Round 193 driver binding and experimental RADV setup, `DRI_PRIME=1` selected the 4700S (`1002:13fd`) on graphics family 0. A 36-vertex draw projects all six cube faces with perspective, interpolates UVs and reads a 16×16 tile from a storage buffer. The pipeline uses a D32 float depth attachment, depth writes, LESS comparison and no face culling. This exercises depth testing. Sampled-image filtering remains untested.
+
+![GPU readback of 30 cube poses](cube194.gif)
+
+Each 128×96 run drew 30 distinct poses, then repeated the first two with face order reversed. Both repeated images were identical to the originals. Disabling depth testing in a BC-250 control build changed 2,817 and 2,772 pixels respectively when reversing order. The control demonstrates that draw order matters without depth testing.
+
+All 32 images from the 4700S matched the BC-250 byte for byte at both 450 ms and 100 ms of added delay per frame. SHA-256 of each 1,572,864-byte stream was `2bb194c60bfc0882a280d588a7f45c888ea4e5fcbf8f09961e8b5f553759afb0`. The GIF contains the first 30 frames at 450 ms each. Decoding it reproduced the raw pixels exactly. Both tests used SDL dummy video with CPU readback. The delays are pacing controls, not GPU benchmarks. No reset or timeout appeared in the kernel log.
+
+In the existing test environment, run `bash build-cube-gfx.sh` from tools, then `DRI_PRIME=1 python3 show_cube.py 4700s`. Use `--save file.rgba` for a new raw output file, `--compare reference.rgba` for full-frame comparison and `--quick` for the shorter delay. The viewer exits after 32 frames or on Escape.
