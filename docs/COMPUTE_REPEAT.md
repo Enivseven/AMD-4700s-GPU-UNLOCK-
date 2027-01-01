@@ -1161,3 +1161,11 @@ After a reboot, the verified driver registered the 4700S render node again. Grap
 This verifies recovery after reboot and repeat inference on one model. In-place recovery and native vkQuake gameplay remain unverified. The stalled frame was not replayed.
 
 Reviewing the saved graphics logs clarified a diagnostic ambiguity. In both rounds 260 and 279, the fault snapshot for VMID 3 showed zero hardware and software roots. The driver reports equality as a match even when both roots are zero. The validity bit was clear. This post-fault sample cannot establish which mapping the GPU used earlier.
+
+## Rounds 282–285 — vkQuake draw accounting and mip uploads
+
+The original logger missed draws that vkQuake obtained through SDL and the Vulkan device dispatch table. The corrected BC-250 trace counted 524 calls through that table and three linked calls. RADV emitted one additional three-vertex draw while clearing a render target. Those 528 records account for the complete first-frame draw trace on the reference machine. Both reference captures matched their earlier images byte for byte. The earlier 4700S run used a different draw count and was not repeated.
+
+The software Vulkan run reached The Slipgate Complex. Its 191 multi-level RGBA8 textures with sampled and transfer-destination usage had 43 distinct combinations of width, height and level count. The experimental upload path now uses Mesa's per-level byte offsets and row pitches. Level zero can start above other levels in memory. The first readback succeeded through the fallback path, so the final check also required a DMA record for each level.
+
+**BC-250 only.** Synthetic textures covering all 43 combinations passed 294 level uploads, with 5,013,664 bytes checked on readback and guard padding intact. The test added transfer-source usage for readback. This verifies upload geometry on that reference GPU. Shader sampling across mip levels, 4700S operation and native gameplay remain unverified. No stalled 4700S workload was replayed.
