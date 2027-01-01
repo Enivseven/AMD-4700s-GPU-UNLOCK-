@@ -1131,3 +1131,13 @@ The earlier extended failure was not replayed. The new status checks improve err
 **Experimental 4700S GPU.** vkQuake selected the 4700S RADV device and reached pipeline creation. The supervisor deliberately supplied no submission permits. The first graphics submission was refused before reaching DRM, and the engine reported a failed queue submission. No graphics precommit was observed in the test window. The post-run health check found zero outstanding module references. No native Quake frame has been verified.
 
 The shareware files and engine binaries are not included in this repository.
+
+## Rounds 268–274 — vkQuake startup transfers on the 4700S
+
+The unmodified vkQuake 1.13.1 executable ran under a Vulkan trace and submission supervisor. A software reference identified two transfer submissions before the first draw. The private Mesa driver now has an opt-in preference for CP DMA on eligible aligned graphics-queue copies up to 1 MiB. Mandatory compute copies keep their existing handling.
+
+On the first GPU pass, both transfer fences completed but the supervisor failed to collect its final stop record. That run also showed no bounded raw texture views. vkQuake requested explicit red, green, blue and alpha components. The experimental texture path previously recognized only the default identity encoding. It now accepts either identity spelling independently per channel. A CPU check of all 2,401 combinations accepted exactly 16 identity mappings and rejected the remaining mappings. A null mapping was also rejected.
+
+With the updated driver and log reader, the 4700S completed the 252-byte buffer copy, then a 196,608-byte copy and 16 single-level texture uploads. All 16 RGBA views were recognized. Both application fences returned success and exactly two kernel precommits were recorded. The supervisor deliberately refused the third submission before its three draws. The engine reported a submit error as expected. The final health check found no monitored GPU fault or timeout and zero outstanding references.
+
+**No native Quake frame has been verified.** Fence completion alone does not validate texture pixels. The software gameplay trace also contained 191 mipmapped RGBA image creations with sampled and transfer-destination usage. These remain outside the single-level texture path.
