@@ -1017,3 +1017,13 @@ The new kernel module loaded and both native queue markers completed on VMID 1 w
 - Dungeon Crawl Stone Soup passed the keyboard and exit check with eight matching displayed frame inputs and 16 graphics frames through the custom Vulkan terminal renderer.
 
 The final health check found no flagged kernel errors or outstanding driver references. The cube used the experimental buffer path with CPU-filled image memory. The nearest-filtered workload also passed on the older build. The bilinear workload that timed out was excluded, so these results cannot establish that the context change fixed the earlier fault. General native 3D game compatibility remains unverified.
+
+## Round 241 — WoodenEye 008 through SDL3 Vulkan
+
+The 4700S matched the BC-250 on six distinct 192 × 144 split-screen frames, byte for byte across 165,888 captured RGBA pixels. Each board used the same SDL3 library, private RADV build and scripted player inputs. The game projects its 3D scene on the CPU and SDL's Vulkan backend draws it. The game ran in a private X11 virtual display with software presentation. The selected Vulkan devices were AMD 13fd and 13fe.
+
+The harness adapted the [public-domain SDL game](https://examples.libsdl.org/SDL3/demo/02-woodeneye-008/) from [SDL 3.4.0](https://github.com/libsdl-org/SDL/blob/release-3.4.0/examples/demo/02-woodeneye-008/woodeneye-008.c). It uses fixed steps and omits the textured FPS overlay. The supervisor verified player state, vertex counts and the bound vertex and fragment machine code before releasing each presentation. All 44 traced draws matched, with no image instructions detected in those shaders. The kernel logged two graphics precommit records per frame. The final check found zero outstanding module references and no monitored fault or timeout.
+
+The six frames below are in row order. The [adapted game source](woodeneye-241.c) depends on a separate supervisor and the experimental driver. This deliberately paced check does not establish interactive frame rates, direct display output, sampled texture stability or compatibility with arbitrary games.
+
+![Six consecutive 4700S captures of WoodenEye 008](woodeneye-241.png)
