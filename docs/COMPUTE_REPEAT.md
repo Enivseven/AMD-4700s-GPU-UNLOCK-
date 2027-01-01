@@ -1227,3 +1227,13 @@ The driver had zero outstanding module references after each run. These results 
 The desktop now accepts strokes and shows the normalized 8 × 8 input. The private Vulkan client sends one digit replicated across the same 32 lanes used by the earlier classifier. It checks all 1,344 hidden and output values against a CPU implementation, and checks 64 guard words. A prediction is displayed only after the client exits, the kernel log confirms one compute submission, and the health check succeeds.
 
 A synthetic loop passed through the drawing rasterizer and classification function while the desktop window stayed open. Both the 4700S and the private LLVM 19 software reference predicted zero. The system LLVM 22 software reference aborted during shader compilation on the initial sample. The UI now draws with Cairo so it holds no idle reference on the 4700S. This exercise verifies the drawing path for one input. The earlier 95.94% result applies to the dataset only.
+
+## Rounds 302–307 — WoodenEye on the desktop
+
+The 4700S presented six scripted 192 × 144 WoodenEye frames in a desktop X11 window. The standard buffer path recorded 12 graphics submissions. Forcing Mesa's linear presentation path reduced that to six. Both desktop runs matched all 663,552 captured bytes from the reference. The game used the Vulkan renderer on PCI ID 1002:13fd. The desktop compositor and scanout remain separate from the 4700S renderer. The replay uses fixed game time and pacing, so the counts do not measure FPS.
+
+The [private WSI patch](../tools/linear305/linear.patch) against Mesa 26.0.3 includes the earlier presentation wait fix. With RADV_CYAN_LINEAR_PRESENT305 enabled, it checks X11 surface type, format, sharing, usage, alignment and reported image capabilities before selecting a linear swapchain on the two Cyan devices. The normal buffer selection remains available for unsupported cases and an explicit buffer preference. This is an opt-in experimental path. The [selection test](../tools/linear305/test.c) passed 22 synthetic cases.
+
+The conditional path passed all six frames on the BC-250. On the 4700S desktop, three frames matched before the child output stream closed unexpectedly. The runner did not capture the child exit status. There was no GPU fault or timeout in the recorded window. A separate run on an isolated X server passed all six frames on the 4700S with six kernel graphics submissions, identical pixels and zero remaining module references.
+
+The prior longer-run fault remains unresolved. Neither replay establishes sustained play or a performance gain.
