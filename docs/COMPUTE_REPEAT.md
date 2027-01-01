@@ -940,3 +940,17 @@ The new driver build passed separate compute and graphics writes on the 4700S. B
 On the same boot, the storage-buffer Vulkan 3D window matched all 98,304 reference pixels across eight frames. The handwritten digit classifier scored 1,724/1,797 (95.94%). Dungeon Crawl Stone Soup passed the keyboard and exit check with eight matching frame inputs using the custom Vulkan terminal renderer. The first game launcher lacked local package links and stopped before game startup. Restoring those links allowed the check to run.
 
 The final health check found zero outstanding module references and no flagged kernel errors in the test window. The previously faulting sampled-image draw and stalled pooling workload were excluded. Native textured games and general model compatibility remain unverified.
+
+## Rounds 223 to 226, image descriptor audit
+
+On the 4700S, a setup-only Vulkan client created the 16×16 R32_UINT image and pipeline. It contained no upload, draw, queue submission or presentation calls. A private RADV build checked the descriptor against the current allocation. The base address matched the expected encoding, the 4,096-byte surface fit the 4,096-byte buffer object, and the tile swizzle and DCC flag were zero. The combined descriptor fit the set. Its image and sampler bytes matched the source objects.
+
+| Setup-only observation | Default | With RADV nobolist |
+| --- | --- | --- |
+| Global buffer list enabled | Yes | No |
+| Image marked local for kernel tracking | Yes | No |
+| Image referenced directly in the set's buffer list | No | Yes |
+
+The default path skips per-set tracking by design in Mesa 26.0.3 (radv_descriptors.h, radv_device_memory.c and radv_amdgpu_bo.c). The alternate path is conditional on enabled Vulkan features. No missing reference was established. These CPU-side checks cannot verify a GPU page-table entry or identify the allocation in an earlier run.
+
+With the alternate setting the separate storage-buffer 3D control matched all 98,304 pixels over eight frames. The final health check found zero outstanding module references. No sampled-image draw was retried. The earlier fault remains unresolved.
