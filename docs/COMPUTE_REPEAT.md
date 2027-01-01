@@ -954,3 +954,13 @@ On the 4700S, a setup-only Vulkan client created the 16×16 R32_UINT image and p
 The default path skips per-set tracking by design in Mesa 26.0.3 (radv_descriptors.h, radv_device_memory.c and radv_amdgpu_bo.c). The alternate path is conditional on enabled Vulkan features. No missing reference was established. These CPU-side checks cannot verify a GPU page-table entry or identify the allocation in an earlier run.
 
 With the alternate setting the separate storage-buffer 3D control matched all 98,304 pixels over eight frames. The final health check found zero outstanding module references. No sampled-image draw was retried. The earlier fault remains unresolved.
+
+## Rounds 227 and 228, experimental RADV texture path
+
+The [Mesa 26.0.3 research patch](../tools/radv-linear227.patch) changes how RADV lays out and reads a narrow class of 2D textures. It uses a bounded raw buffer descriptor and the actual row pitch. It leaves the native image descriptor in place. The normal branch remains available when the shader or sampler is outside the supported case.
+
+The BC-250 reference rendered all eight frames with the existing Vulkan client. Every one of the 98,304 pixels matched. A BC-250-only control build replaced the native fallback with a zero result and still matched every pixel. Both runs used identical client, angle and reference files. The control build is excluded from the patch.
+
+On the 4700S, setup without submission reported a 64-texel row pitch for a 16×16 R32_UINT image and compiled the guarded fragment shader. No texture upload or draw was submitted on the 4700S. The reference result does not establish a fix for its page faults.
+
+This patch is for review, disabled by default, and separate from the other local Mesa changes. The experimental RADV_CYAN_LINEAR227 option changes image layout and shader compilation together. The test used a private driver with shader caching disabled. Do not mix cached pipelines or shared images across configurations. Coverage is limited to a single mip and layer, direct combined sampler binding, explicit LOD, normalized nearest sampling and edge clamping. No general game compatibility is claimed.
