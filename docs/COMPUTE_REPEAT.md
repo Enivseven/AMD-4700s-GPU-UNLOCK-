@@ -879,3 +879,21 @@ On the 4700S, native graphics and compute markers passed. The steering model mat
 **The 4700S hung during SqueezeNet.** The durable trace records 72 completed layers (2 through 73) and submission of layer 74. No completion or probability output was recovered. This identifies the last recorded operation. The cause remains unknown. Avoid repeating that run.
 
 The [alternate ncnn client](../tools/round209-infer.cpp) replaces global average pooling for this particular SqueezeNet v1.1 model with a Vulkan shader. Each invocation averages 256 samples for four channels without a shared reduction. The BC-250 completed all 74 stages with the same top five as the CPU and maximum absolute error of 1.20e-7 or less across 1,000 probabilities. Local software Vulkan failed during LLVM compilation at layer 2. The replacement remains unverified on the 4700S.
+
+## Rounds 210 to 212, inference and stalled waits
+
+**Avoid the earlier 4700S pooling workloads.** A separate run used CPU-generated SqueezeNet features as input to the alternate pooling shader. The BC-250 matched all 1,000 pooled values exactly and all final probabilities within 1.87 × 10⁻⁹ of CPU. The 4700S logged the upload and layer 74 submission, then the boot changed without a saved result. That log has no checkpoint between the dispatch wait and readback. The last line cannot establish which operation stopped or why the board restarted.
+
+The [hybrid client](../tools/round211-infer.cpp) runs the model through layer 73 on Vulkan, downloads the features and finishes global average pooling and softmax on CPU. The BC-250 matched the top five CPU indices and all 1,000 probabilities within 2.58 × 10⁻⁷. The 4700S has no verified end-to-end result yet.
+
+The [experimental driver patch](../tools/round212-wait.patch) targets the Round 205 tree. On the special 13fd binding, a capped WAIT_CS timeout can now block later submissions when ring 0 has outstanding work and neither its completion sequence nor its hardware writeback advanced between samples. A software dependency by itself does not trigger this check. More queued work with no completion still counts as stalled. A legitimate long job could also trip this conservative guard. It does not force completion, reset the board or cover other wait APIs and system freezes.
+
+The [offline test](../tools/round212-check.py) takes the patched amdgpu source directory as its argument and checks 22 simulated waits. The previous VMID, exit and reference-handling checks also passed. Hardware validation of this guard is outstanding.
+
+## Round 213, scheduler timeout handling
+
+Vulkan applications can wait through DRM sync objects and bypass WAIT_CS. The [scheduler patch](../tools/round213-scheduler.patch) applies after Round 212. It blocks subsequent native submissions after scheduler timeout handling reaches a failed full recovery or suspends timeout handling without recovery. It preserves existing successful recovery paths and does not change the reset policy. This is limited to the experimental 13fd binding and the first graphics and compute rings. A frozen kernel may never reach the timeout handler.
+
+The [offline branch test](../tools/round213-check.py) checks 192 combinations of device, ring, previous fault state, binding, activation and recovery state. The earlier offline checks passed on the combined source too. No deliberate GPU hangs were used to validate either guard.
+
+Both modules built for Fedora kernel 6.19.10. The build used GCC 16.2.1 while the kernel used 16.0.1. BTF generation was skipped because vmlinux was unavailable. The new modules have not been loaded on the 4700S.

@@ -1,0 +1,87 @@
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
+@@ -3513,9 +3513,66 @@
+ 	return native199_result(adev, ret, capped, !ret && wait->out.status);
+ }
+ 
++/* A blocked software dependency alone is insufficient. Require a hardware
++ * fence already outstanding at entry and unchanged writeback throughout
++ * the capped wait. Never complete fences or reset the device here.
++ */
++struct native212_sample {
++	struct amdgpu_ring *ring;
++	u32 written;
++};
++
++static struct native212_sample native212_sample_ring(struct amdgpu_device *adev,
++						     u32 ip, u32 instance, u32 index)
++{
++	struct native212_sample sample = {};
++	struct amdgpu_fence_driver *drv;
++	struct amdgpu_ring *ring;
++	u32 written;
++
++	if (!native199_binding(adev) || adev->pdev->device != 0x13fd ||
++	    instance || index || !compute122_active(adev))
++		return sample;
++	if (ip == AMDGPU_HW_IP_GFX)
++		ring = &adev->gfx.gfx_ring[0];
++	else if (ip == AMDGPU_HW_IP_COMPUTE)
++		ring = &adev->gfx.compute_ring[0];
++	else
++		return sample;
++	drv = &ring->fence_drv;
++	if (!drv->initialized || !drv->cpu_addr)
++		return sample;
++	written = le32_to_cpu(READ_ONCE(*drv->cpu_addr));
++	if ((s32)(READ_ONCE(drv->sync_seq) - written) > 0 &&
++	    written == (u32)atomic_read(&drv->last_seq)) {
++		sample.ring = ring;
++		sample.written = written;
++	}
++	return sample;
++}
++
++static void native212_check(struct amdgpu_device *adev, struct native212_sample before)
++{
++	struct amdgpu_fence_driver *drv;
++
++	if (!before.ring)
++		return;
++	drv = &before.ring->fence_drv;
++	if (!drv->initialized || !drv->cpu_addr ||
++	    before.written != (u32)atomic_read(&drv->last_seq) ||
++	    (s32)(READ_ONCE(drv->sync_seq) - before.written) <= 0 ||
++	    before.written != le32_to_cpu(READ_ONCE(*drv->cpu_addr)))
++		return;
++	if (!atomic_xchg(&native198_fault, 1)) {
++		dev_err(adev->dev, "4700S prime: native212 capped wait without ring progress, blocking further native submissions\n");
++		native205_progress(before.ring);
++	}
++}
++
+ static int native180_wait_cs(struct drm_device *dev, void *data, struct drm_file *file)
+ {
+ 	union drm_amdgpu_wait_cs *wait = data;
++	struct native212_sample before = {};
+ 	bool capped;
+ 	int ret;
+ 	struct amdgpu_device *adev = drm_to_adev(dev);
+@@ -3527,8 +3584,16 @@
+ 	if (native198_faulted(adev))
+ 		return -EIO;
+ 	capped = native199_cap(&wait->in.timeout);
++	if (capped)
++		before = native212_sample_ring(adev, wait->in.ip_type,
++					       wait->in.ip_instance, wait->in.ring);
+ 	ret = amdgpu_cs_wait_ioctl(dev, data, file);
+-	return native199_result(adev, ret, capped, !ret && wait->out.status);
++	if (ret)
++		return ret;
++	ret = native199_result(adev, 0, capped, wait->out.status);
++	if (ret == -ETIMEDOUT && capped && wait->out.status)
++		native212_check(adev, before);
++	return ret;
+ }
+ 
+ static int native176_open(struct drm_device *dev, struct drm_file *file)

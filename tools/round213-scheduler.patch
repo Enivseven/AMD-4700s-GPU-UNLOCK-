@@ -1,0 +1,47 @@
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
+@@ -3219,6 +3219,20 @@
+ 			     ring->name, emitted, completed, written);
+ }
+ 
++/* Scheduler timeout handling also covers processes waiting via syncobj.
++ * No pending-sequence claim here: the reset path may have changed it.
++ */
++void native213_unrecovered(struct amdgpu_device *adev, struct amdgpu_ring *ring)
++{
++	if (!native199_binding(adev) || adev->pdev->device != 0x13fd ||
++	    !compute122_active(adev) ||
++	    (ring != &adev->gfx.gfx_ring[0] && ring != &adev->gfx.compute_ring[0]))
++		return;
++	if (!atomic_xchg(&native198_fault, 1))
++		dev_err(adev->dev, "4700S prime: native213 unrecovered scheduler timeout on %s, blocking further native submissions\n",
++			ring->name);
++}
++
+ static void native205_check_exit(struct amdgpu_device *adev,
+ 				 struct dma_resv *resv, long remaining)
+ {
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_job.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_job.c
+@@ -167,9 +167,12 @@
+ 		set_bit(AMDGPU_SKIP_COREDUMP, &reset_context.flags);
+ 
+ 		r = amdgpu_device_gpu_recover(ring->adev, job, &reset_context);
+-		if (r)
++		if (r) {
++			native213_unrecovered(adev, ring);
+ 			dev_err(adev->dev, "GPU Recovery Failed: %d\n", r);
++		}
+ 	} else {
++		native213_unrecovered(adev, ring);
+ 		drm_sched_suspend_timeout(&ring->sched);
+ 		if (amdgpu_sriov_vf(adev))
+ 			adev->virt.tdr_debug = true;
+--- a/drivers/gpu/drm/amd/amdgpu/compute122.h
++++ b/drivers/gpu/drm/amd/amdgpu/compute122.h
+@@ -8,4 +8,5 @@
+ bool native199_binding(struct amdgpu_device *adev);
+ void native198_record_fault(struct amdgpu_device *adev);
+ bool native198_faulted(struct amdgpu_device *adev);
++void native213_unrecovered(struct amdgpu_device *adev, struct amdgpu_ring *ring);
+ #endif

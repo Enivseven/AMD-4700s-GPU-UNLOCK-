@@ -4,7 +4,7 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
-**The 4700S passed an interactive Dungeon Crawl Stone Soup check with a custom Vulkan terminal renderer and a small inference check.** Full SqueezeNet hung after layer 74 was submitted. An alternate pooling shader passed on the BC-250 only. [Results and limitations](docs/COMPUTE_REPEAT.md#rounds-207-to-209-game-input-and-squeezenet)
+**The 4700S passed an interactive Dungeon Crawl Stone Soup check with a custom Vulkan terminal renderer and a small inference check.** Full SqueezeNet remains unresolved. Avoid the pooling runs. [Hybrid inference results and driver guard](docs/COMPUTE_REPEAT.md#rounds-210-to-212-inference-and-stalled-waits)
 
 **Round 201 reached three verified vitetris frames on the 4700S before a GPU fault.** Hardware gameplay remains unstable. [Game and containment results](docs/COMPUTE_REPEAT.md#round-201-vitetris)
 
