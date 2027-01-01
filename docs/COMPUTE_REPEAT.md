@@ -1083,3 +1083,11 @@ The experimental kernel module now checks the existing native fault flag before 
 The module built with matching kernel release, vermagic and parameter list. The build used a different GCC minor version from the kernel and skipped BTF generation because vmlinux was unavailable. A CPU harness using the patched checks and simulated ring state passed 64 cases. The new module has not been loaded.
 
 In three saved fault windows, the last logged graphics precommit used VMID 1. The fault reports named other IDs. No later precommit appeared after the fault block in those windows. The messages are rate-limited. They do not prove which command faulted, whether any work slipped through or what caused the stall.
+
+## Round 254 — graphics wave scheduling on the reference board
+
+The experimental Mesa build has a diagnostic option that disables late allocation for the four-CU test mask on the two Cyan devices. It leaves graphics CU masks unchanged. This option is off by default. It targets graphics shader scheduling, independently of the dedicated compute queue.
+
+On the BC-250 the compiler reported six good CUs per shader array, a four-CU requested mask and two eligible CUs for the logged geometry stage. The diagnostic changed the calculated late allocation values from 60 and 24 to zero. These are compiler settings, not measured wave counts. All 32 frame hashes matched across native sampling, the DMA and buffer path, and the same path with late allocation disabled. The policy helper also passed 512 simulated input combinations.
+
+The 4700S remained on the stalled boot. Its next boot checks were prepared and correctly refused the current state. No new GPU work ran on that board. The reference result does not establish that late allocation explains the fault or that the change would improve 4700S stability.
