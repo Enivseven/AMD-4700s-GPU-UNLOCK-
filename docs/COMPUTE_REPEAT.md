@@ -801,3 +801,15 @@ The module compiled for the local kernel. The patch applied cleanly to the basel
 The patched driver was subsequently loaded on a fresh boot and its build ID verified. Both native queue checks passed. With DRI_PRIME=1, the inference test passed 1,024 FP32 checks and 32/32 decisions. All 32 storage-buffer cube frames matched the BC-250 reference, including both reversed draw orders. Lane Shift cleared eight waves in 32 verified frames. Both graphics checks used SDL dummy video. SDL reported input-device permission errors, so this run did not verify interactive controls.
 
 The module reference count returned to zero after each workload and after three additional open, duplicate and close cycles. No GPU page fault, fence timeout or GPU reset appeared in the captured kernel log during these checks. This verifies normal operation and cleanup only. The sampled-image diagnostics stayed disabled, and the fault handling and recovery paths remain unverified on hardware.
+
+## Round 200 hardware texture sampling
+
+The 4700S rendered a filtered, textured cube with D32 depth using the Round 199 kernel and a separate Mesa 26.0.3 RADV build. All 32 offscreen frames matched the BC-250 byte for byte, including two reversed draw orders. The worker exited normally, the module reference count returned to zero, and no GPU page fault, fence timeout or reset appeared during the run.
+
+![Fourth frame from the 4700S GPU readback](texture200.png)
+
+**Evidence.** In both address layouts, the reported fault page coincided with the page containing shader code and constant tables. The image descriptor pointed to the allocated image. Moving allocations lower changed the reported address and left the timeout unresolved. The TCP read report alone cannot identify the responsible instruction.
+
+**Workaround.** The [Mesa patch](../tools/round200-radv.patch) raises the large-constant lowering threshold from 16 to 128 bytes for vertex and fragment shaders on GFX1013 device 13fd only. In this shader pair the PC-relative constant reads disappeared, the descriptor words stayed identical, and the hardware `image_sample` instruction remained. The result is consistent with an interaction involving shader constants. Other code generation changes and the kernel revision also differ from the earlier failed run. The precise cause and which shader stage matters remain open.
+
+**Scope.** One guarded run with a CPU-filled 16×16 linear RGBA8 image, 30 distinct poses and two depth checks. The 32 raw 128×96 RGBA frames matched both BC-250 reference captures using the same Mesa version. SHA-256 was `418758b08983f1a5f7ca275c4057d95022b25f817b504065a167e12f032dd198`. This leaves GPU texture uploads, optimal tiling, sustained workloads, presentation and recovery after faults unverified for this build.

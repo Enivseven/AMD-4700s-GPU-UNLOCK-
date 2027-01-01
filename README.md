@@ -4,7 +4,11 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
-**Round 199 is running on the 4700S.** Native compute and graphics, AI inference, the depth cube and Lane Shift passed. Normal cleanup returned the module reference count to zero. Recovery from a fault remains unverified. Sampled-image diagnostics are disabled locally. [Scope and limitations](docs/COMPUTE_REPEAT.md#round-199-fault-containment)
+**Round 200 verified hardware texture sampling on the 4700S.** A device-specific RADV workaround produced 32 textured frames matching the BC-250 byte for byte. [Results and driver patch](docs/COMPUTE_REPEAT.md#round-200-hardware-texture-sampling)
+
+![Textured cube rendered by the 4700S](docs/texture200.png)
+
+**Round 199 ran on the 4700S.** Native compute and graphics, AI inference, the depth cube and Lane Shift passed. Normal cleanup returned the module reference count to zero. Recovery from a fault remains unverified. The original sampled-image launchers remain disabled. [Scope and limitations](docs/COMPUTE_REPEAT.md#round-199-fault-containment)
 
 **Round 196 reproduced the sampled-image fault without a GPU texture upload.** The layout transition completed before the fault. [Results and address comparison](docs/COMPUTE_REPEAT.md#round-196-cpu-filled-sampled-image)
 
