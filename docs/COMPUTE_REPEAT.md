@@ -1169,3 +1169,11 @@ The original logger missed draws that vkQuake obtained through SDL and the Vulka
 The software Vulkan run reached The Slipgate Complex. Its 191 multi-level RGBA8 textures with sampled and transfer-destination usage had 43 distinct combinations of width, height and level count. The experimental upload path now uses Mesa's per-level byte offsets and row pitches. Level zero can start above other levels in memory. The first readback succeeded through the fallback path, so the final check also required a DMA record for each level.
 
 **BC-250 only.** Synthetic textures covering all 43 combinations passed 294 level uploads, with 5,013,664 bytes checked on readback and guard padding intact. The test added transfer-source usage for readback. This verifies upload geometry on that reference GPU. Shader sampling across mip levels, 4700S operation and native gameplay remain unverified. No stalled 4700S workload was replayed.
+
+## Rounds 286–288 — vkQuake level rendering on the BC-250 reference
+
+**The patched Vulkan driver rendered The Slipgate Complex and responded to movement on the BC-250.** The 4700S was excluded from these game runs. Its earlier graphics timeout remains unresolved.
+
+The opt-in shader path now supports bounded reads from eligible multi-level RGBA8 images. On the BC-250, synthetic sampling covered 43 texture shapes with explicit integer and fractional LOD, explicit gradients and implicit derivatives. Point filtering matched stock RADV exactly. Linear filtering differed by at most one unit per 8-bit channel. The test inspected the bound shader code and verified the expected view and upload counts.
+
+The first level run exposed a separate issue. The HUD and weapon appeared, but 68,321 of 76,800 starting pixels were black. One sampled RGBA8 image with storage and transfer-destination usage lacked a bounded view. Extending linear allocation to that single-level usage combination restored the scene. The starting frame then had 82 black pixels in both builds, mean absolute RGB error 0.044 on a 0–255 scale and maximum channel difference five. The patched run recorded 191 multi-level views, 1,253 mip uploads and 102 successful Vulkan submission returns. The movement captures show different camera positions, so they cannot establish pixel equivalence. The short reference run does not establish sustained stability or performance.
