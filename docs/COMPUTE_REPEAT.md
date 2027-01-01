@@ -813,3 +813,11 @@ The 4700S rendered a filtered, textured cube with D32 depth using the Round 199 
 **Workaround.** The [Mesa patch](../tools/round200-radv.patch) raises the large-constant lowering threshold from 16 to 128 bytes for vertex and fragment shaders on GFX1013 device 13fd only. In this shader pair the PC-relative constant reads disappeared, the descriptor words stayed identical, and the hardware `image_sample` instruction remained. The result is consistent with an interaction involving shader constants. Other code generation changes and the kernel revision also differ from the earlier failed run. The precise cause and which shader stage matters remain open.
 
 **Scope.** One guarded run with a CPU-filled 16×16 linear RGBA8 image, 30 distinct poses and two depth checks. The 32 raw 128×96 RGBA frames matched both BC-250 reference captures using the same Mesa version. SHA-256 was `418758b08983f1a5f7ca275c4057d95022b25f817b504065a167e12f032dd198`. This leaves GPU texture uploads, optimal tiling, sustained workloads, presentation and recovery after faults unverified for this build.
+
+## Round 201 vitetris
+
+The original [vitetris game](https://github.com/vicgeralds/vitetris/tree/744b5090a6d1315cd7b818e5276ed90ba0f3df23) ran with a custom offscreen Vulkan terminal renderer. Game logic and input processing stayed in vitetris. The renderer converted terminal cell data and the supplied bitmap font into 384×400 RGBA frames. This exercises game rendering through a custom frontend, without native game support for Vulkan.
+
+**Partial hardware result.** RADV selected the 4700S (1002:13fd). Three frames matched the independent glyph reference byte for byte. The fourth fence timed out and the kernel reported a GFXHUB read fault with TCP identified as the client. The cause remains unknown. Round 199 containment blocked further native submissions and deferred release. One module reference remained. The renderer was disabled and the driver was left loaded. No sustained hardware gameplay or live presentation was verified.
+
+**Separate software result.** An alternative renderer passes glyphs and colors as per-instance vertex attributes. It matched the saved 4700S frame and completed 11 checked game frames with three scoring drops using Mesa software Vulkan. It remains unverified on the 4700S. The standard terminal game also launched and exited cleanly.

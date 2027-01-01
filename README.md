@@ -4,6 +4,8 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
+**Round 201 reached three verified vitetris frames on the 4700S before a GPU fault.** Hardware gameplay remains unstable. [Game and containment results](docs/COMPUTE_REPEAT.md#round-201-vitetris)
+
 **Round 200 verified hardware texture sampling on the 4700S.** A device-specific RADV workaround produced 32 textured frames matching the BC-250 byte for byte. [Results and driver patch](docs/COMPUTE_REPEAT.md#round-200-hardware-texture-sampling)
 
 ![Textured cube rendered by the 4700S](docs/texture200.png)
