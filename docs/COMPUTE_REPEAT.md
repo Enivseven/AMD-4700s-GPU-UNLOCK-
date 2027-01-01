@@ -845,3 +845,15 @@ The previous build timed out on the larger SqueezeNet model. Its CPU and BC-250 
 The [Round 203 exit patch](../tools/round203-drain.patch) adds a bounded wait during process exit and holds references for pending VM fences. Its [offline checks](../tools/round203-check.py) use simulated fences. This protects cleanup while a fence is pending and does not guarantee recovery.
 
 The [Round 204 diagnostic patch](../tools/round204-vmid.patch) checks the job root before VMID allocation and requests pipeline synchronization and a VM flush on reuse. It records whether each sampled root was zero without publishing addresses. Hardware validation is pending. Apply the patches in order to the corresponding experimental tree.
+
+## Round 204 queue and inference results
+
+Native compute and graphics passed on the 4700S. Each fence completed with its expected marker and 1,023 intact guards. The small Vulkan model matched all 1,024 FP32 values and 32 steering decisions.
+
+SqueezeNet v1.1 used one queue family for transfer and compute. Three graphics jobs reached VMID allocation with ID 7 and a valid page directory. All three already requested a flush. The application returned no predictions within 25 seconds. The captured kernel window showed no page fault or GEM page-table cleanup error. Release was deferred for both VM and graphics fences and a module reference remained. A valid root at scheduling time cannot establish whether all later memory accesses succeeded.
+
+The [layer-by-layer ncnn runner](../tools/round205-infer.cpp) retains GPU tensors between submissions and checks each completion. On the BC-250 it completed the input upload and 74 subsequent layer checks. All 1,000 output probabilities agreed with the CPU control within 3.4 × 10⁻⁷ and the top five indices matched. This is a reference result only.
+
+The [Round 205 patch](../tools/round205-vmid.patch) blocks new diagnostic submissions when an exiting process has exhausted or interrupted its wait and its VM reservation still has pending fences. It logs the emitted, software-completed and writeback fence sequences. A false positive can leave this diagnostic binding unavailable until restart. No fence is forcibly signaled.
+
+An optional scheduler setting limits GFXHUB user VMIDs to 1–3 on the experimental 13fd binding. Previous faults reported different IDs on different runs. There is no evidence yet that limiting IDs fixes the stall. The [offline checks](../tools/round205-check.py) covered 1,024 scheduler configurations and 192 exit cases. Hardware validation is pending.

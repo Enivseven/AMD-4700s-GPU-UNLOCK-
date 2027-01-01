@@ -4,7 +4,7 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
-**Round 203 passed native graphics, compute and 32 steering decisions.** Luanti selected the GPU but crashed before joining the world. [Results and VM diagnostics](docs/COMPUTE_REPEAT.md#round-203-graphics-and-inference)
+**Round 204 passed native graphics, compute and the small inference check.** SqueezeNet timed out on the 4700S. Luanti remains unresolved. [Results and next driver changes](docs/COMPUTE_REPEAT.md#round-204-queue-and-inference-results)
 
 **Round 201 reached three verified vitetris frames on the 4700S before a GPU fault.** Hardware gameplay remains unstable. [Game and containment results](docs/COMPUTE_REPEAT.md#round-201-vitetris)
 
