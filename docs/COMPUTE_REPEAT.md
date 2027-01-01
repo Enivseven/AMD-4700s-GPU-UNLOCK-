@@ -1191,3 +1191,12 @@ Vulkan clients can bypass those two kernel wait ioctls through DRM synchronizati
 The [host-only client](../tools/round290-host-wait.c) ran on the 4700S using the new private RADV library and the unchanged Round 261 kernel module. Zero polls, wait-any, wait-all, host signaling and finite timeouts passed. The two 120 ms waits took about 178 and 167 ms with synchronous per-slice logging. The first runner missed its final health check because of its working directory. The separate check passed. With the runner corrected and detailed logging off, both waits took about 122 ms. No submission permits were issued. The kernel log showed no precommit or new fault, and the final module reference count was zero. This does not measure real fault-response latency.
 
 The [offline checker](../tools/round291-offline.sh) extracts the tested code directly from both patches and compiles the CPU simulations. It requires a C compiler and Vulkan headers.
+
+## Rounds 292–293 — graphics and inference on the 4700S with one RADV build
+
+The private Round 290 Vulkan library passed both bounded workloads on the same boot with the Round 261 kernel module. The Round 289 kernel changes remain untested on hardware.
+
+* The dedicated compute queue completed 57 batches of handwritten digit inference. All 64 guard values per batch passed. The classifier got 1,724 of 1,797 predictions right (95.94%).
+* WoodenEye rendered six offscreen frames through SDL Vulkan. All six full frame hashes matched the BC-250 reference. The kernel recorded 12 graphics submissions. Both runs ended with zero outstanding module references and passed the kernel log checks.
+
+These checks cover successful work. They do not establish fault recovery or sustained gameplay. The previous longer graphics timeout remains unresolved. No vkQuake frame was submitted on the 4700S in these runs.
