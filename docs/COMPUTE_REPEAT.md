@@ -1067,3 +1067,11 @@ The first isolated frame passed. In a separate process, six paced frames with sc
 The first frame differed from the earlier untextured capture at 149 pixels, all in the frame label. The game uses CPU projection and Vulkan line drawing for its arena. The texture here is the changing text overlay, sampled through the experimental buffer path. These 192 × 144 captures from a virtual display do not measure interactive frame rates, textured 3D geometry, native hardware image sampling or compatibility with commercial games. The earlier fault's cause remains unconfirmed.
 
 ![Six consecutive 4700S frames with the SDL font atlas](woodeneye-250.png)
+
+## Rounds 251–252 — instanced textured geometry, partial result
+
+The 4700S rendered four distinct 128 × 96 frames of five depth-tested, rotating cubes. Every captured pixel matched the corresponding BC-250 native reference. The scene uses a staging-buffer upload and nearest-filtered RGBA8 reads through the experimental buffer path. On the BC-250, the native and modified paths agreed over all 32 frames. The first 4700S preflight stopped before submission because the vertex shader bytes differed. Simplifying vertex selection preserved the reference pixels and produced matching shader bytes.
+
+**The fifth frame timed out.** The kernel recorded nine graphics precommits on VMID 1. The GFXHUB fault report named VMID 11 and TCP. Graphics completion and writeback stopped one fence behind the emitted sequence, cleanup was deferred and one module reference remained. Those observations do not identify the faulting operation or establish a cause. No further submissions were issued. This is a partial rendering result, with sustained stability still unresolved.
+
+![The four verified 4700S captures in order](geometry-252.png)
