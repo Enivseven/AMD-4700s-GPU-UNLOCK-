@@ -1,0 +1,332 @@
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_ctx.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_ctx.c
+@@ -878,7 +878,15 @@
+ 	if (!other)
+ 		return 0;
+ 
+-	r = dma_fence_wait(other, true);
++	if (native199_binding(ctx->mgr->adev)) {
++		r = dma_fence_wait_timeout(other, true, msecs_to_jiffies(5000));
++		if (r >= 0)
++			r = r ? 0 : -ETIMEDOUT;
++		if (!r && native198_faulted(ctx->mgr->adev))
++			r = -EIO;
++	} else {
++		r = dma_fence_wait(other, true);
++	}
+ 	if (r < 0 && r != -ERESTARTSYS)
+ 		DRM_ERROR("Error (%ld) waiting for fence!\n", r);
+ 
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
+@@ -43,6 +43,7 @@
+ 
+ #include "amdgpu.h"
+ #include "compute122.h"
++#include <linux/file.h>
+ #include "amdgpu_amdkfd.h"
+ #include "amdgpu_dma_buf.h"
+ #include "amdgpu_drv.h"
+@@ -3044,6 +3045,11 @@
+ 	long ret;
+ 
+ 	dev = file_priv->minor->dev;
++	/* Avoid entering GEM unmap/close or another wait after quarantine.
++	 * Final file release continues to use normal DRM teardown.
++	 */
++	if (native198_faulted(drm_to_adev(dev)) && cmd != DRM_IOCTL_AMDGPU_INFO)
++		return -EIO;
+ 	ret = pm_runtime_get_sync(dev->dev);
+ 	if (ret < 0)
+ 		goto out;
+@@ -3070,15 +3076,116 @@
+ 	.runtime_idle = amdgpu_pmops_runtime_idle,
+ };
+ 
++/* Native 13fd only. A failed submission may still be using the VM.
++ * At flush the VFS still owns a file reference. Keep an extra one for
++ * each outstanding queue until its last hardware fence actually signals.
++ * Never drop the final reference inline under a fence lock.
++ */
++static DEFINE_SPINLOCK(native199_lock);
++static LIST_HEAD(native199_holds);
++
++struct native199_hold {
++	struct list_head node;
++	struct dma_fence *fence;
++	struct dma_fence_cb cb;
++	struct file *file;
++};
++
++static void native199_drop(struct native199_hold *hold)
++{
++	unsigned long flags;
++
++	spin_lock_irqsave(&native199_lock, flags);
++	list_del(&hold->node);
++	spin_unlock_irqrestore(&native199_lock, flags);
++	fput(hold->file);
++	kfree(hold);
++}
++
++static void native199_done(struct dma_fence *fence, struct dma_fence_cb *cb)
++{
++	struct native199_hold *hold = container_of(cb, struct native199_hold, cb);
++
++	native199_drop(hold);
++}
++
++static void native199_defer(struct file *file, struct amdgpu_ring *ring)
++{
++	struct amdgpu_fence_driver *drv = &ring->fence_drv;
++	struct native199_hold *hold, *it;
++	unsigned long flags;
++	struct dma_fence *fence;
++	u32 seq;
++	int r;
++
++	if (!drv->initialized || !drv->fences)
++		return;
++	seq = READ_ONCE(drv->sync_seq);
++	rcu_read_lock();
++	fence = dma_fence_get_rcu_safe(&drv->fences[seq & drv->num_fences_mask]);
++	rcu_read_unlock();
++	if (!fence)
++		return;
++
++	hold = kmalloc(sizeof(*hold), GFP_KERNEL);
++	if (!hold) {
++		dev_err_ratelimited(ring->adev->dev,
++				    "4700S prime: using normal blocking release on allocation failure\n");
++		goto out;
++	}
++	/* .flush runs for each duplicate descriptor. Hold only once per
++	 * file/fence pair. Never nest the fence lock under native199_lock.
++	 */
++	spin_lock_irqsave(&native199_lock, flags);
++	list_for_each_entry(it, &native199_holds, node) {
++		if (it->file == file && it->fence == fence) {
++			spin_unlock_irqrestore(&native199_lock, flags);
++			kfree(hold);
++			goto out;
++		}
++	}
++	hold->file = get_file(file);
++	hold->fence = fence;
++	list_add(&hold->node, &native199_holds);
++	spin_unlock_irqrestore(&native199_lock, flags);
++	r = dma_fence_add_callback(fence, &hold->cb, native199_done);
++	if (r) {
++		/* Already signalled, or unable to register. Normal release
++		 * still performs the driver's original synchronization.
++		 */
++		native199_drop(hold);
++	} else {
++		dev_warn_ratelimited(ring->adev->dev,
++				     "4700S prime: deferred native release ring=%s seq=%u\n",
++				     ring->name, seq);
++	}
++out:
++	dma_fence_put(fence);
++}
++
+ static int amdgpu_flush(struct file *f, fl_owner_t id)
+ {
+ 	struct drm_file *file_priv = f->private_data;
+ 	struct amdgpu_fpriv *fpriv = file_priv->driver_priv;
++	struct amdgpu_device *adev = drm_to_adev(file_priv->minor->dev);
+ 	long timeout = MAX_WAIT_SCHED_ENTITY_Q_EMPTY;
++	bool native = native199_binding(adev);
+ 
+-	timeout = amdgpu_ctx_mgr_entity_flush(&fpriv->ctx_mgr, timeout);
+-	timeout = amdgpu_vm_wait_idle(&fpriv->vm, timeout);
++	if (native)
++		timeout = min_t(long, timeout, msecs_to_jiffies(2000));
++	if (!native198_faulted(adev)) {
++		timeout = amdgpu_ctx_mgr_entity_flush(&fpriv->ctx_mgr, timeout);
++		if (!native || timeout > 0)
++			timeout = amdgpu_vm_wait_idle(&fpriv->vm, timeout);
++	}
+ 
++	if (native && (native198_faulted(adev) || timeout <= 0)) {
++		native199_defer(f, &adev->gfx.gfx_ring[0]);
++		native199_defer(f, &adev->gfx.compute_ring[0]);
++		if (native198_faulted(adev))
++			return -EIO;
++		return timeout < 0 ? timeout : -ETIMEDOUT;
++	}
+ 	return timeout >= 0 ? 0 : timeout;
+ }
+ 
+@@ -3193,6 +3300,31 @@
+ module_param_named(prime_uid180, prime_uid180, int, 0400);
+ MODULE_PARM_DESC(prime_uid180, "13fd native diagnostic test UID (-1 administrator only)");
+ 
++/* The native diagnostic binding is single-board. Latch until module
++ * unload. Do not retire a submitted fence or free a live DMA mapping.
++ */
++static atomic_t native198_fault = ATOMIC_INIT(0);
++
++bool native199_binding(struct amdgpu_device *adev)
++{
++	return adev->ddev.driver == &amdgpu_native176_driver;
++}
++
++bool native198_faulted(struct amdgpu_device *adev)
++{
++	return adev->ddev.driver == &amdgpu_native176_driver &&
++	       atomic_read(&native198_fault);
++}
++
++void native198_record_fault(struct amdgpu_device *adev)
++{
++	if (adev->ddev.driver != &amdgpu_native176_driver ||
++	    !compute122_active(adev))
++		return;
++	if (!atomic_xchg(&native198_fault, 1))
++		dev_err(adev->dev, "4700S prime: GFXHUB fault, blocking further native submissions\n");
++}
++
+ static bool native180_authorized(void)
+ {
+ 	kuid_t owner;
+@@ -3256,18 +3388,68 @@
+ 		return -ENODEV;
+ 	if (!native180_authorized())
+ 		return -EPERM;
++	if (native198_faulted(adev))
++		return -EIO;
+ 	return amdgpu_cs_ioctl(dev, data, file);
+ }
+ 
++/* AMDGPU wait ioctls take absolute CLOCK_MONOTONIC deadlines.
++ * Preserve zero polls and shorter caller deadlines, including expired ones.
++ */
++static bool native199_cap(u64 *deadline)
++{
++	u64 limit = ktime_get_ns() + 5ULL * NSEC_PER_SEC;
++
++	if (*deadline <= limit)
++		return false;
++	*deadline = limit;
++	return true;
++}
++
++static int native199_result(struct amdgpu_device *adev, int ret, bool capped,
++			    bool busy)
++{
++	if (ret)
++		return ret;
++	if (native198_faulted(adev))
++		return -EIO;
++	if (capped && busy) {
++		dev_warn_ratelimited(adev->dev, "4700S prime: native wait reached 5s limit\n");
++		return -ETIMEDOUT;
++	}
++	return 0;
++}
++
++static int native199_idle(struct drm_device *dev, void *data, struct drm_file *file)
++{
++	union drm_amdgpu_gem_wait_idle *wait = data;
++	struct amdgpu_device *adev = drm_to_adev(dev);
++	bool capped;
++	int ret;
++
++	if (native198_faulted(adev))
++		return -EIO;
++	capped = native199_cap(&wait->in.timeout);
++	ret = amdgpu_gem_wait_idle_ioctl(dev, data, file);
++	return native199_result(adev, ret, capped, !ret && wait->out.status);
++}
++
+ static int native180_wait_cs(struct drm_device *dev, void *data, struct drm_file *file)
+ {
++	union drm_amdgpu_wait_cs *wait = data;
++	bool capped;
++	int ret;
+ 	struct amdgpu_device *adev = drm_to_adev(dev);
+ 
+ 	if (!adev->accel_working || !compute122_active(adev))
+ 		return -ENODEV;
+ 	if (!native180_authorized())
+ 		return -EPERM;
+-	return amdgpu_cs_wait_ioctl(dev, data, file);
++	if (native198_faulted(adev))
++		return -EIO;
++	capped = native199_cap(&wait->in.timeout);
++	ret = amdgpu_cs_wait_ioctl(dev, data, file);
++	return native199_result(adev, ret, capped, !ret && wait->out.status);
+ }
+ 
+ static int native176_open(struct drm_device *dev, struct drm_file *file)
+@@ -3279,6 +3461,8 @@
+ 		return -EPERM;
+ 	if (!drm_is_render_client(file) || !compute122_active(adev))
+ 		return -ENODEV;
++	if (native198_faulted(adev))
++		return -EIO;
+ 	r = amdgpu_driver_open_kms(dev, file);
+ 	dev_info_ratelimited(adev->dev, "4700S prime: native176 open=%d\n", r);
+ 	return r;
+@@ -3292,7 +3476,7 @@
+ 	DRM_IOCTL_DEF_DRV(AMDGPU_INFO, native176_info, DRM_AUTH | DRM_RENDER_ALLOW),
+ 	DRM_IOCTL_DEF_DRV(AMDGPU_GEM_CREATE, native180_create, DRM_AUTH | DRM_RENDER_ALLOW),
+ 	DRM_IOCTL_DEF_DRV(AMDGPU_GEM_MMAP, amdgpu_gem_mmap_ioctl, DRM_AUTH | DRM_RENDER_ALLOW),
+-	DRM_IOCTL_DEF_DRV(AMDGPU_GEM_WAIT_IDLE, amdgpu_gem_wait_idle_ioctl, DRM_AUTH | DRM_RENDER_ALLOW),
++	DRM_IOCTL_DEF_DRV(AMDGPU_GEM_WAIT_IDLE, native199_idle, DRM_AUTH | DRM_RENDER_ALLOW),
+ 	DRM_IOCTL_DEF_DRV(AMDGPU_GEM_VA, amdgpu_gem_va_ioctl, DRM_AUTH | DRM_RENDER_ALLOW),
+ 	DRM_IOCTL_DEF_DRV(AMDGPU_GEM_OP, native180_gem_op, DRM_AUTH | DRM_RENDER_ALLOW),
+ };
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_job.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_job.c
+@@ -28,6 +28,7 @@
+ #include <drm/drm_drv.h>
+ 
+ #include "amdgpu.h"
++#include "compute122.h"
+ #include "amdgpu_trace.h"
+ #include "amdgpu_reset.h"
+ #include "amdgpu_dev_coredump.h"
+@@ -435,6 +436,10 @@
+ 	    (job->job_run_counter && job->gang_submit))
+ 		dma_fence_set_error(finished, -ECANCELED);
+ 
++	/* Recheck jobs queued before the fault, before emitting any IB. */
++	if (!finished->error && job->vm && native198_faulted(adev))
++		dma_fence_set_error(finished, -EIO);
++
+ 	if (finished->error < 0) {
+ 		dev_dbg(adev->dev, "Skip scheduling IBs in ring(%s)",
+ 			ring->name);
+--- a/drivers/gpu/drm/amd/amdgpu/compute122.h
++++ b/drivers/gpu/drm/amd/amdgpu/compute122.h
+@@ -5,4 +5,7 @@
+ int compute122_register(struct amdgpu_device *adev);
+ int compute122_native_prepare(struct amdgpu_device *adev);
+ void compute122_stop(struct amdgpu_device *adev);
++bool native199_binding(struct amdgpu_device *adev);
++void native198_record_fault(struct amdgpu_device *adev);
++bool native198_faulted(struct amdgpu_device *adev);
+ #endif
+--- a/drivers/gpu/drm/amd/amdgpu/gmc_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gmc_v10_0.c
+@@ -27,6 +27,7 @@
+ #include <drm/drm_cache.h>
+ 
+ #include "amdgpu.h"
++#include "compute122.h"
+ #include "amdgpu_atomfirmware.h"
+ #include "gmc_v10_0.h"
+ #include "umc_v8_7.h"
+@@ -173,6 +174,10 @@
+ 					     entry->vmid_src ? AMDGPU_MMHUB0(0) : AMDGPU_GFXHUB(0));
+ 	}
+ 
++	/* Retryable faults handled above never reach this point. */
++	if (vmhub_index == AMDGPU_GFXHUB(0) && entry->vmid)
++		native198_record_fault(adev);
++
+ 	if (!printk_ratelimit())
+ 		return 0;
+ 

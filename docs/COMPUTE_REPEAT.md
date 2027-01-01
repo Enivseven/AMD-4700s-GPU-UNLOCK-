@@ -785,3 +785,15 @@ The native compute and graphics checks passed on a fresh boot. The linear-image 
 On the BC-250, a diagnostic build traced a 256 KiB allocation at `0xffff800000002000`. Its low 48 bits match the fault page. Its size and 32-bit allocation flag are consistent with the first RADV shader arena (Mesa 26.0.3, `radv_constants.h` and `radv_shader.c`). This does not identify the allocation on the 4700S.
 
 The next worker requests lower virtual addresses and uses a matching zero upper prefix for 32-bit addresses. The comparable BC-250 allocation moved to `0x12000`. Both address layouts reproduced all 32 reference frames exactly. The change is confined to the test process. A fault that moves with an allocation would help identify the affected resource. A pass would implicate address placement or its effect on shader generation. The 4700S result is pending.
+
+## Round 199 fault containment
+
+The lower-address run still timed out. The reported page moved with the address layout. This observation does not identify a cause. The sampled-image launchers have been disabled locally.
+
+The [containment patch](../tools/round199.patch) targets the Round 193 experimental native binding. After unresolved user GFXHUB faults, it refuses new native opens and submissions, checks queued VM jobs before issuing work, and rejects further native ioctls through the main dispatcher except device information. The fault state stays latched for the module lifetime. A job already issued can remain outstanding.
+
+Native WAIT_CS and GEM_WAIT_IDLE cap long deadlines at five seconds and preserve polling and shorter deadlines. Context fence reuse also has a five-second limit. The file flush path requests a two-second scheduler drain budget. On a fault or unsuccessful drain it attempts to retain a file reference for each pending graphics or compute ring fence, deduplicated per file and fence. The callback drops the reference upon signaling. No forced completion, early unmapping or automatic reset was added.
+
+These bounds do not cover every kernel wait or guarantee bounded exit. Normal blocking teardown remains the fallback if a hold cannot be registered. A permanently stalled fence can retain the file, mappings and module reference until reboot. Recovery on this binding remains unverified.
+
+The module compiled for the local kernel. The patch applied cleanly to the baseline and reproduced all five source files. The [offline check](../tools/round199-check.py) compiles the helper code with simulated files and fences. It covers deadlines, error precedence, empty slots, allocation failure, callback timing, duplicate closes and two pending fences. Run it with Python 3 and the patched amdgpu source directory as its argument. It does not exercise kernel locking or GPU hardware. The build remains staged and has not been loaded.

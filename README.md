@@ -4,6 +4,8 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
+**Round 199 fault containment compiled and passed offline helper checks.** Hardware recovery remains unverified. Sampled-image diagnostics are disabled locally. [Scope and limitations](docs/COMPUTE_REPEAT.md#round-199-fault-containment)
+
 **Round 196 reproduced the sampled-image fault without a GPU texture upload.** The layout transition completed before the fault. [Results and address comparison](docs/COMPUTE_REPEAT.md#round-196-cpu-filled-sampled-image)
 
 **Round 195 hit a GPU page fault in the sampled-texture test.** The previous cube used a storage buffer for its tile. [Fault details and follow-up tests](docs/COMPUTE_REPEAT.md#round-195-sampled-texture-fault)
