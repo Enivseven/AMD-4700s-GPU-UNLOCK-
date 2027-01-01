@@ -1208,3 +1208,16 @@ The old diagnostic reported a match when both roots were zero. The [diagnostic p
 The compiled predicates classified 11 saved zero pairs from rounds 260 and 279 as incomparable. They also passed 49 synthetic combinations. These are offline checks. The change does not modify address translation, resolve the graphics stall, or establish which context was executing at the time of a fault.
 
 The separate kernel module built for the running kernel with debug sections stripped during linking. The compiler minor version differed, and missing vmlinux prevented BTF generation. The patch also reapplied cleanly to the previous source and reproduced the compiled source byte for byte. The module has not been loaded or tested on hardware.
+
+## Rounds 295–299 — rebuilt kernel and Vulkan driver on the 4700S
+
+The Round 294 kernel module loaded on the 4700S and verified 43,520 vector sums. The thermal check paused the runner before userspace submissions. After cooldown the remaining checks ran on the same module. Both the graphics and compute queues completed a marker write with 1,023 guards intact.
+
+The [updated private RADV patch](../tools/round296-radv-wait.patch) supersedes the Round 290 wait patch against the same source. It checks device availability on fence polls and uses one temporary fence for immediate queue idle waits. Mesa's device idle path dispatches through queue idle. Threaded and deferred queues retain Mesa's wait path after an initial health check because pending submissions may still reference the synchronization object. This change cannot interrupt a blocked submission ioctl.
+
+The compiled wait logic passed 32 offline simulations. The 4700S passed host fence and timeline checks. Those host checks did not submit GPU work or exercise recovery from a fault.
+
+* The dedicated compute queue completed 57 inference batches with 64 guards per batch. The classifier got 1,724 of 1,797 handwritten digits right (95.94%).
+* WoodenEye rendered six offscreen frames. All six hashes matched the BC-250 reference across 12 graphics submissions.
+
+The driver had zero outstanding module references after each run. These results establish short runs on this driver combination. The previous sustained graphics stall remains unresolved. The failed workload was not repeated.
