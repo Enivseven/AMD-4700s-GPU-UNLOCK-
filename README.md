@@ -4,7 +4,7 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
-**Round 199 fault containment compiled and passed offline helper checks.** Hardware recovery remains unverified. Sampled-image diagnostics are disabled locally. [Scope and limitations](docs/COMPUTE_REPEAT.md#round-199-fault-containment)
+**Round 199 is running on the 4700S.** Native compute and graphics, AI inference, the depth cube and Lane Shift passed. Normal cleanup returned the module reference count to zero. Recovery from a fault remains unverified. Sampled-image diagnostics are disabled locally. [Scope and limitations](docs/COMPUTE_REPEAT.md#round-199-fault-containment)
 
 **Round 196 reproduced the sampled-image fault without a GPU texture upload.** The layout transition completed before the fault. [Results and address comparison](docs/COMPUTE_REPEAT.md#round-196-cpu-filled-sampled-image)
 
