@@ -1035,3 +1035,11 @@ The private RADV changes cover BGRA8 channel ordering, optional transfer-source 
 **4700S result:** No textured frame was verified. The one-frame client did not reach the supervisor's presentation checkpoint. The kernel recorded a graphics precommit on VMID 1, GFXHUB faults including a TCP report, an incomplete graphics fence and one outstanding driver reference. The kernel blocked further native work. These observations do not identify the responsible operation or establish a cause. The earlier untextured result stands separately.
 
 The presentation checkpoint missed work issued during setup. A new private diagnostic build checks for a one-use graphics permit inside the RADV submission path. Fourteen isolated checks passed. On the BC-250 it withheld a submission before the first ready marker with no permit supplied. This is a containment measure in that build only. It has not been run on the affected 4700S boot and does not resolve the fault.
+
+## Round 245 — DMA texture upload on the BC-250 reference
+
+SDL's Vulkan renderer can submit a texture upload before the first presentation checkpoint. The private RADV build now uses command processor DMA for eligible linear, single-level RGBA8 and BGRA8 uploads. It checks row pitches, dimensions, buffer and image bounds, alignment and layout before copying. The existing submission guard remains in place.
+
+On the BC-250, the driver copied the 140 × 140 text atlas from a 140-texel source pitch into a 192-texel destination pitch. One graphics submission occurred before the first ready marker. The previous extra three-vertex draw disappeared. The other 53 traced draws matched the saved vertex counts and shader bytes. All six captured frames matched the native reference across 663,552 bytes.
+
+The initial guard rejected the reference board's SDMA presentation submission. A separate SDMA permit now applies only to the BC-250. The revised guard passed 19 isolated checks. The 4700S retains the graphics-only guard. No new GPU workload ran on the 4700S in this round. Whether the upload change improves stability there remains unknown.
