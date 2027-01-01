@@ -1043,3 +1043,11 @@ SDL's Vulkan renderer can submit a texture upload before the first presentation 
 On the BC-250, the driver copied the 140 × 140 text atlas from a 140-texel source pitch into a 192-texel destination pitch. One graphics submission occurred before the first ready marker. The previous extra three-vertex draw disappeared. The other 53 traced draws matched the saved vertex counts and shader bytes. All six captured frames matched the native reference across 663,552 bytes.
 
 The initial guard rejected the reference board's SDMA presentation submission. A separate SDMA permit now applies only to the BC-250. The revised guard passed 19 isolated checks. The 4700S retains the graphics-only guard. No new GPU workload ran on the 4700S in this round. Whether the upload change improves stability there remains unknown.
+
+## Rounds 246–247 — recovery and repeat inference
+
+After a new boot, the experimental driver bound again. It verified 43,520 vector sums. The native compute and graphics checks each completed their fence, wrote the expected marker and preserved 1,023 guard words. The previous stalled boot was not recovered in place.
+
+The dedicated Vulkan compute queue completed a 32-example check and then all 57 batches of the digit classifier. The full run correctly classified 1,724 of 1,797 examples (95.94%). The post-run health check found no flagged kernel errors or outstanding driver references.
+
+Separately, a CPU harness exercised the Round 245 upload helper with simulated memory and DMA calls. All 6,912 checks passed, including 256 full memory comparisons covering row padding and partial copies. This checks address calculations and rejection conditions only. No textured game ran on the 4700S in these rounds. The cause of the earlier fault remains unresolved.
