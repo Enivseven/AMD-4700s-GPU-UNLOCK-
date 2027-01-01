@@ -4,7 +4,7 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
-**Round 205 passed native graphics, compute and the small inference check.** SqueezeNet completed its input upload and stalled at the first convolution. Luanti remains unresolved. [Fence results and Mesa changes](docs/COMPUTE_REPEAT.md#round-205-first-convolution-and-fence-accounting)
+**The 4700S passed an interactive Dungeon Crawl Stone Soup check with a custom Vulkan terminal renderer and a small inference check.** Full SqueezeNet hung after layer 74 was submitted. An alternate pooling shader passed on the BC-250 only. [Results and limitations](docs/COMPUTE_REPEAT.md#rounds-207-to-209-game-input-and-squeezenet)
 
 **Round 201 reached three verified vitetris frames on the 4700S before a GPU fault.** Hardware gameplay remains unstable. [Game and containment results](docs/COMPUTE_REPEAT.md#round-201-vitetris)
 
