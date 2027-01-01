@@ -1113,3 +1113,13 @@ With real elapsed time, the 4700S produced different first-frame vertex counts f
 **The extended run stopped on frame 24.** The first 23 distinct captures matched the BC-250 byte for byte, including three frames with the game's FPS overlay. The final capture repeated frame 23 while the reference advanced. The driver logged 47 graphics precommit records and reported that it blocked further native work. The last precommit named VMID 1. The GFXHUB read fault named TCP and VMID 3. Graphics completion and writeback were one fence behind, cleanup was deferred and one module reference remained. Those observations do not identify the cause. The late allocation change did not prevent this failure.
 
 The test used a virtual display and an external supervisor. It provides no interactive frame rate measurement or evidence of sustained stability. No further GPU work was submitted after the fault.
+
+## Rounds 261–265 — reporting device availability during presentation
+
+The private 4700S binding now reports acceleration unavailable through the standard AMDGPU status query when its native fault flag is set. The previous query could still report acceleration available after submissions had been blocked. The private Vulkan driver checks that status before a software presentation fence wait and again after a successful wait. An unavailable device or failed query returns device loss. This is a point-in-time check and cannot prevent a later fault.
+
+The kernel module and Mesa library built successfully. The kernel build used a different GCC minor version and skipped BTF generation because vmlinux was unavailable. A CPU harness passed 168 cases using the extracted checks, including a simulated status change during a wait. No fence completion or resource release logic changed.
+
+On a new boot the module passed 43,520 vector sums and independent native graphics and compute marker checks. With the new Vulkan library the dedicated compute queue completed 57 batches and classified 1,724 of 1,797 digits correctly (95.94%). The six-frame upstream WoodenEye replay matched the saved BC-250 reference across 30 draws and 663,552 captured bytes. All six frames differed from each other. The monitored runs ended with zero outstanding references and no detected GPU page fault or fence timeout.
+
+The earlier extended failure was not replayed. The new status checks improve error reporting. The underlying fault remains unresolved and the hardware fault path is unverified.
