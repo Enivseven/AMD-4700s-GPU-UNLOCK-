@@ -993,3 +993,11 @@ The initial frame matched 12,288 pixels. A separate eight-frame run matched all 
 The [lab sources](../tools/window233/) use a special diagnostic build. For the selected shader operations the native fallback returns zero. This would give incorrect output on unsupported inputs. LLVM decoded the actual graphics shader binaries before the client was allowed to submit. The fragment program contained one buffer_load_dword and neither graphics stage contained an image instruction. A separate compute shader with an image load also appeared during setup, byte-identical to the one in the storage-buffer control setup.
 
 This establishes one working route for textured graphics. Native sampled-image reads on the 4700S, GPU texture uploads, full games and resolution of the earlier fault remain unverified.
+
+## Rounds 234 and 235, bilinear filtering and a stalled graphics fence
+
+The experimental RGBA8 path blends four buffer reads. The BC-250 matched its native output exactly on 98,304 pixels per configuration for three bilinear addressing cases and a nearest-filter control. The 4700S presented **one** bilinear frame. Its 12,288 pixels matched the native BC-250 capture. The second draw timed out and testing stopped. This does not establish repeatable bilinear rendering.
+
+The last recorded graphics precommit used VMID 1 for fence 140. The subsequent TCP read fault reported VMID 3. The sampled valid-ID mask was 0x2. Graphics completion and writeback both stopped at 139, while compute had completed its recorded work. Cleanup deferred release and one module reference remained. These observations do not establish which job generated the fault or why.
+
+The [Mesa experiment](../tools/preamble235.patch) labels a single initial graphics preamble on the target device. The [kernel experiment](../tools/context235.patch) requests graphics context reload for a matching pair of preamble and ordinary IBs on same-context reuse. Both options default off. The changes preserve VMID allocation and fence completion rules. The context hypothesis is unverified. The isolated predicates passed 8,192 kernel and 128 Mesa cases. Those tests do not establish hardware recovery.

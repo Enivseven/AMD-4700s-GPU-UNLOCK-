@@ -1,0 +1,16 @@
+--- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c
++++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_cs.c
+@@ -1147,6 +1147,13 @@
+
+          assert(cs->num_ib_buffers == 1);
+          ib = radv_amdgpu_cs_ib_to_info(cs, cs->ib_buffers[0]);
++
++         /* Mark only a real, single initial graphics preamble. */
++         if (!cs_idx && preamble_count == 1 && cs->hw_ip == AMD_IP_GFX &&
++             request.ip_type == AMD_IP_GFX && ws->info.pci_id == 0x13fd &&
++             ws->info.family == CHIP_GFX1013 &&
++             debug_get_bool_option("RADV_CYAN_PREAMBLE235", false))
++            ib.flags |= AMDGPU_IB_FLAG_PREAMBLE;
+
+          ibs[num_submitted_ibs++] = ib;
+          ibs_per_ip[cs->hw_ip]++;
