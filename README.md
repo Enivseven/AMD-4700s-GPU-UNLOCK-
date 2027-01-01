@@ -4,7 +4,7 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
-**Round 193 passed Vulkan graphics and AI inference with `DRI_PRIME=1`.** The 4700S rendered all 32 Lane Shift frames pixel-for-pixel like the BC-250. Both headless runs cleared eight waves. [Readbacks, test details and limits](docs/COMPUTE_REPEAT.md#round-193-vulkan-graphics-and-inference)
+**Round 193 passed Vulkan graphics and AI inference with `DRI_PRIME=1`.** The 4700S rendered all 32 Lane Shift frames pixel-for-pixel like the BC-250. Both headless runs cleared eight waves. The board owner also confirmed that Lane Shift works in a desktop window. [Readbacks, test details and limits](docs/COMPUTE_REPEAT.md#round-193-vulkan-graphics-and-inference)
 
 ![Lane Shift on the 4700S](docs/lane193.png)
 
