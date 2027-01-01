@@ -1075,3 +1075,11 @@ The 4700S rendered four distinct 128 × 96 frames of five depth-tested, rotating
 **The fifth frame timed out.** The kernel recorded nine graphics precommits on VMID 1. The GFXHUB fault report named VMID 11 and TCP. Graphics completion and writeback stopped one fence behind the emitted sequence, cleanup was deferred and one module reference remained. Those observations do not identify the faulting operation or establish a cause. No further submissions were issued. This is a partial rendering result, with sustained stability still unresolved.
 
 ![The four verified 4700S captures in order](geometry-252.png)
+
+## Round 253 — stopping queued work after a fault
+
+The experimental kernel module now checks the existing native fault flag before preparing a queued VM job and again after reserving ring space. If the second check fails, the driver undoes the reservation before emitting commands. This narrows the window in which a job could progress after a fault. It cannot cancel previously committed work or guarantee exclusion of faults arriving after the final check. Outstanding hardware fences and their resource holds remain intact.
+
+The module built with matching kernel release, vermagic and parameter list. The build used a different GCC minor version from the kernel and skipped BTF generation because vmlinux was unavailable. A CPU harness using the patched checks and simulated ring state passed 64 cases. The new module has not been loaded.
+
+In three saved fault windows, the last logged graphics precommit used VMID 1. The fault reports named other IDs. No later precommit appeared after the fault block in those windows. The messages are rate-limited. They do not prove which command faulted, whether any work slipped through or what caused the stall.
