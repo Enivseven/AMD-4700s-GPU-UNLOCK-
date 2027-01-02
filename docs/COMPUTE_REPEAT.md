@@ -2290,3 +2290,13 @@ The board returned to 500 MHz and nominal 0.900 V. No new GPU fault or storage e
 The 4700S requested compute mask 0x003 per array with WGP 11 excluded. Q3 readback confirmed locked PLL7 DID 0x0c and VID 0x68 before and after the single dispatch. All 262,144 output words, input data, controls and 190 guards passed. The compute fence progressed from 29 to 31. Sampled CPU Tctl peaked at 56.875 °C during the instrumented client run.
 
 The board returned to 500 MHz and nominal 0.900 V. No new GPU fault or storage error was detected. Module references stayed at zero during 60 seconds of monitored idle. Remote checkpoints delay the client between Vulkan calls. This short compute check establishes neither sustained stability nor graphics correctness or VRM temperature.
+
+## Round 464 — Hard hang on the timed eight-CU attempt at 1 GHz
+
+The 20-second Vulkan compute run did not complete. The test requested eight CUs using mask 0x003 per array, excluded WGP 11 and reached the checkpoint requiring locked 1,000 MHz and nominal 0.900 V readback. The previous single dispatch used 128 loop iterations per output. This attempt used 512 and planned repeated dispatches. Both arithmetic depth and repetition changed.
+
+The remote recorder retained 108 samples. At the first vk-submit checkpoint the compute count was 7 and the target was 31. At vk-submit-returned the count was 8 and the target, processed and written values were all 33. At the final vk-fence-returned checkpoint they still matched. CPU Tctl was 55.5 °C and the fan reported 2,960 RPM. The driver had one reference while the client was open. No monitored fault or storage error had been flagged.
+
+The final checkpoint precedes the host copy and comparison. Later dispatches did not have blocking checkpoints, so the 200 ms sampling gap could also contain more work. Neither output verification nor a second dispatch was captured. The evidence cannot distinguish readback, later submissions or a power transient. The earlier single dispatch is insufficient evidence of gaming stability.
+
+Testing stopped before the above-1-GHz point or vkQuake. The hard hang prevented a confirmed stock restore. After reboot both mounts were writable, Btrfs device counters were zero, SMART counts were unchanged and persistent crash storage was empty. No post-reboot clock reading was taken.
