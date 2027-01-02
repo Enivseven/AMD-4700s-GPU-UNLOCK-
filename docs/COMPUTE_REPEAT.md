@@ -2372,3 +2372,11 @@ The four-CU mask was requested on the WGP 11 exclusion profile. Actual occupancy
 - The 30 s idle check passed. References returned to zero, memory use returned to baseline, both filesystems remained writable, and checks showed zero Btrfs device errors and no logged GPU or storage faults.
 
 No hang reproduced here. A clean serialized compute run cannot clear the graphics path, prove fault delivery, or distinguish power loss from a higher-clock driver stall. Scheduler timeout and VM fault reporting remain open diagnostic issues.
+
+## Round 474 — Native fence recheck and VM fault mask verification
+
+The fallback callback runs after half a second. When it fires before writeback, timer_delete in amdgpu_fence_process can return false because the timer is already executing. The original callback then exits without ensuring another check. A later lost end-of-pipe interrupt could leave a pending fence unobserved on this binding. No captured hang proves that sequence occurred.
+
+The candidate patch against round 471 rechecks outstanding native fences using the existing timer. Five seconds with no observed progress after the first pending sample, plus matching unchanged writeback, latches the existing submission block. It does not fake completion, reset hardware or turn on the normal DRM reset worker. It also acquires the standard GMC fault interrupt reference before queue publication and checks GFXHUB context masks for VMIDs 1 through 3. This does not test actual fault delivery.
+
+Built module ID 5958b03ae3acd4d7642c2be9d6ab5df037e9a08e. The extracted C routines passed simulated early timer, late writeback, progress, stall, inactive binding, mask failure and IRQ reference tests. The test expects build-dir.txt pointing at a patched build root containing amd/amdgpu. Fresh-boot hardware validation is pending. No new stability claim.

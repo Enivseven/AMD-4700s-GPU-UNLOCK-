@@ -1,0 +1,137 @@
+--- a/drivers/gpu/drm/amd/amdgpu/native317.h
++++ b/drivers/gpu/drm/amd/amdgpu/native317.h
+@@ -8,4 +8,5 @@
+ };
+ void native471_event(struct amdgpu_ring *ring, enum native471_event event);
+ void native471_ready(struct amdgpu_ring *ring);
++void native474_recheck(struct amdgpu_ring *ring);
+ #endif
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
+@@ -3451,6 +3451,9 @@
+ /* Cumulative, independently sampled diagnostic counters. Never drive recovery. */
+ struct native471_counts {
+ 	atomic64_t events[N471_MAX];
++	bool watching;
++	u32 last_done;
++	unsigned long since;
+ 	unsigned int ready;
+ };
+ static struct native471_counts native471[2];
+@@ -3474,6 +3477,42 @@
+ 
+ 	if (c && (unsigned int)event < N471_MAX)
+ 		atomic64_inc(&c->events[event]);
++}
++
++/* One timer per ring. Only its callback accesses the stall history.
++ * A timer that fires before writeback must not leave the fence unobserved.
++ * Never synthesize completion or invoke the normal device reset path.
++ */
++void native474_recheck(struct amdgpu_ring *ring)
++{
++	struct native471_counts *c = native471_ring(ring);
++	struct amdgpu_fence_driver *d = &ring->fence_drv;
++	unsigned long now = jiffies;
++	u32 done;
++
++	if (!c || !compute122_active(ring->adev) || !READ_ONCE(ring->sched.ready) ||
++	    native198_faulted(ring->adev))
++		return;
++
++	done = atomic_read(&d->last_seq);
++	if (done == READ_ONCE(d->sync_seq)) {
++		c->watching = false;
++		return;
++	}
++	if (!c->watching || c->last_done != done) {
++		c->watching = true;
++		c->last_done = done;
++		c->since = now;
++	} else if (time_after_eq(now, c->since + 5 * HZ) &&
++		   done == (u32)atomic_read(&d->last_seq) &&
++		   d->cpu_addr && done == le32_to_cpu(READ_ONCE(*d->cpu_addr)) &&
++		   done != READ_ONCE(d->sync_seq)) {
++		dev_err(ring->adev->dev, "4700S prime: ring %s timeout done=%u emitted=%u\n",
++			ring->name, done, READ_ONCE(d->sync_seq));
++		native213_unrecovered(ring->adev, ring);
++		return;
++	}
++	timer_reduce(&d->fallback_timer, now + AMDGPU_FENCE_JIFFIES_TIMEOUT);
+ }
+ 
+ void native471_ready(struct amdgpu_ring *ring)
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_fence.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_fence.c
+@@ -293,6 +293,7 @@
+ 		dev_warn(ring->adev->dev,
+ 			 "Fence fallback timer expired on ring %s\n",
+ 			 ring->name);
++	native474_recheck(ring);
+ }
+ 
+ /**
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -12445,10 +12445,41 @@
+  */
+ static int gfx10_release189(struct gfx10_deferred96 *d);
+ 
++/* The native binding exits before GMC late_init. Acquire the standard
++ * fault source once and verify the actual graphics VM context masks.
++ * gmc_v10_0_hw_fini drops the reference on normal device teardown.
++ */
++static int gfx10_native474_faults(struct amdgpu_device *adev)
++{
++	struct amdgpu_vmhub *hub = &adev->vmhub[AMDGPU_GFXHUB(0)];
++	u32 mask = hub->vm_cntx_cntl_vm_fault;
++	int i, r;
++
++	if (!mask || !hub->ctx_distance || !hub->vm_context0_cntl ||
++	    amdgpu_irq_enabled(adev, &adev->gmc.vm_fault, 0))
++		return -EINVAL;
++	r = amdgpu_irq_get(adev, &adev->gmc.vm_fault, 0);
++	if (r)
++		return r;
++	for (i = 1; i <= 3; i++) {
++		u32 reg = hub->vm_context0_cntl + hub->ctx_distance * i;
++		u32 val = RREG32_SOC15_IP(GC, reg);
++
++		if (val == U32_MAX || (val & mask) != mask) {
++			dev_err(adev->dev, "4700S prime: VM fault mask missing VMID %d\n", i);
++			amdgpu_irq_put(adev, &adev->gmc.vm_fault, 0);
++			return -EIO;
++		}
++	}
++	dev_info(adev->dev, "4700S prime: native474 VMID 1-3 fault masks verified\n");
++	return 0;
++}
++
+ int compute122_native_prepare(struct amdgpu_device *adev)
+ {
+ 	struct amdgpu_vm_manager *m = &adev->vm_manager;
+ 	struct gfx10_deferred96 *d;
++	bool fault_ref = false;
+ 	int r = -EINVAL;
+ 
+ 	mutex_lock(&compute122_lock);
+@@ -12498,6 +12529,10 @@
+ 			dev_info(adev->dev,
+ 				 "4700S prime: vm202 gfx_eng=%u compute_eng=%u hub=%u\n",
+ 				 g->vm_inv_eng, q->vm_inv_eng, q->vm_hub);
++			r = gfx10_native474_faults(adev);
++			if (r)
++				goto out;
++			fault_ref = true;
+ 		}
+ 		r = amdgpu_irq_get(adev, q->fence_drv.irq_src, q->fence_drv.irq_type);
+ 		if (r)
+@@ -12569,6 +12604,8 @@
+ 	m->vm_pte_num_scheds = 1;
+ 	r = 0;
+ out:
++	if (r && fault_ref)
++		amdgpu_irq_put(adev, &adev->gmc.vm_fault, 0);
+ 	mutex_unlock(&compute122_lock);
+ 	return r;
+ }
