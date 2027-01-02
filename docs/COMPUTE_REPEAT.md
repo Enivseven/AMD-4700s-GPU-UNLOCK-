@@ -2022,3 +2022,9 @@ Three read-only Q3 snapshots after the stop returned identical values.
 | 0x0005A058 | 0x68000000 | VID 0x68, nominal 0.900 V |
 
 The indicated PLL7 divided frequency is 500 MHz. The snapshots alone cannot establish clock routing or sustained in-game frequency. No clock or voltage writes were made. The exact stock graphics baseline remains unresolved and the frequency sweep is on hold.
+
+## Round 426 — PLL7 profile at 500.00 MHz and nominal 0.900 V
+
+Profile 4 excluded WGP 11 throughout. Q3 readback after the run was `pll=0x1e ctrl=0x18 ds=0x5 bypass=0x0 live=0x01890053 tel=0x68000000 busy=0xf`. The 38-CU compute test passed 1,344 values and 64 guards. All 23 vkQuake submissions completed and all 12 indexed captures passed the per-channel tolerance of one code value. 12 frames matched exactly and 0 channel values differed by one. No larger differences were accepted. No new GPU faults or Btrfs/SATA errors were found and outstanding module references returned to zero.
+
+AMD hardware-ring fence initialization to signal took 103 µs for one compute batch and a median of 275.5 µs across 12 frame submissions. These intervals include queue and interrupt overhead and exclude network acknowledgments. Single short runs are insufficient to establish sustained performance. Maximum sampled CPU Tctl was 63.125 °C across the checks and 62.0 °C during workloads. VRM temperature remains unmeasured.
