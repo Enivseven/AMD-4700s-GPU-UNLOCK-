@@ -1928,3 +1928,16 @@ Test C used static profile 0xB to exclude WGPs 1, 6 and 16. Stock Q3 readings be
 Mesa confirmed 34 CUs. PS and HS fields matched the requested 0x00F graphics mask and all 24 NGG calculations matched with zero late allocation. With slot 0 available everywhere and only WGP 11 eligible in slot 1, vkQuake submissions 1–5 completed. Submission 6 returned -4 (device lost). GFXHUB recorded VMID 3 TCP faults with status 0x0030113D. Graphics fence 14 remained outstanding at 13, compute was at 19, the driver blocked further work and one module reference remained. Testing stopped without a live retry or forced unload. Peak sampled CPU Tctl was 69.75 °C and minimum fan speed was 3,000 RPM.
 
 The same mixed-slot workload passed profiles A and B. WGP 11 is the first isolated candidate associated with this failure. This does not distinguish a silicon fault from a graphics configuration or routing issue. Test D and combined verification are pending.
+
+## Round 416 — Test D passes and completes slot 1 isolation
+
+Profile 0x7 excluded WGPs 1, 6 and 11. Q3 confirmed locked 500 MHz and nominal 0.900 V before and after initialization. Indexed readback, 1,920 sums and guards passed. Physical compute IDs matched all 17 expected locations (SE0 0x03050305, SE1 0x03070305). Mesa confirmed 34 CUs. PS, HS and all 24 NGG checks matched 0x00F with zero NGG late allocation. All 23 submissions completed without a logged GPU page fault. Fences finished at graphics 48 and compute 19 with zero outstanding references. Peak sampled CPU Tctl was 64.125 °C and minimum fan speed was 2,986 RPM.
+
+| Test | Sole slot 1 candidate | SE/SA | Hardware ID and math | vkQuake with slot 0 available |
+|---|---:|---|---|---|
+| A | 1 | 0/0 | Pass | 12/12 indexed frames |
+| B | 6 | 0/1 | Pass | 12/12 indexed frames |
+| C | 11 | 1/0 | Pass | Submission 6 device loss, VMID 3 TCP fault |
+| D | 16 | 1/1 | Pass | 12/12 indexed frames |
+
+Only the WGP 11 profile reproduced the failure. Physical ID coverage was measured in compute. The graphics tests checked eligibility and output, so the exact hardware cause remains open. Next candidate is 38 CUs with only WGP 11 disabled (profile 0x4). The largest combined graphics pass so far remains 32 CUs.
