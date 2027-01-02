@@ -1813,3 +1813,7 @@ The rows below pair the individual compute tests with the outcome of the four-WG
 | 19 | 1 | 1 | 9 | Pass | 0x300 | 12/12 pass |
 
 The planned cumulative masks are 0x003, 0x033, 0x0F3 and 0x3F3. This excludes the failed slot and caps the sweep at 32 eligible CUs. Slot 1 is unresolved, so no individual CU is classified as defective.
+
+## Round 401 — Stock scaling with 8 eligible CUs
+
+The balanced mask 0x003 excludes slot 1. Both compute destination words were 0x00C03. A single dispatch of 32 workgroups with one invocation each matched 1,344 CPU values and preserved all 64 guard words. vkQuake completed 23 graphics submissions and matched all 12 indexed BC-250 frame references. PS, HS and 24 NGG mask calculations agreed. Both workload windows passed fault, fence and module reference checks. Peak sampled CPU Tctl was 61.375 °C during compute and 67.375 °C during graphics. Minimum sampled fan speed was 2986 RPM. The settings measure eligibility. Concurrent physical occupancy was not measured.
