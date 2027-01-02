@@ -1664,3 +1664,7 @@ Yamagi Quake II loaded the original demo map demo1 (Outer Base) on 1002:13fd wit
 ![Outer Base, first capture](quake2-386.png)
 
 This establishes a short run with input and visible 3D geometry. The 30 FPS setting is a cap. No sustained frame rate or long-session stability claim follows from this test.
+
+## Round 387 — Separate game output from submission requests
+
+With SDL sound enabled, buffered game output ended partway through the loading message immediately before Q2READY 28. The combined line failed the supervisor's prefix check and the game waited for permission. All 27 preceding jobs had completed and the counters agreed at 488. The test process was stopped without rebooting. The [supervisor](../tools/quake2-385/client.py) now directs standard output to a separate file and reads the submission protocol from standard error. This finding concerns the Quake II launcher only. It does not explain the earlier board hang.

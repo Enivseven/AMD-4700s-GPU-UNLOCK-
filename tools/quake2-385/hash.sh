@@ -1,0 +1,1 @@
+sha256sum round384/{run.sh,env.sh,client.py,engine/release/quake2,engine/release/ref_vk.so,engine/release/baseq2/{play384.cfg,game.so,pak0.pak}} round382/engine/usr/lib/libSDL2-2.0.so.0 round366/startup/{grab,Xvfb,xvfb-run} round385/{4700s.json,libvulkan_radeon.so} >round384/inputs.sha256
