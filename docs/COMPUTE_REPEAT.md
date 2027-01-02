@@ -2503,3 +2503,9 @@ The opt-in prime_batch489 patch against round 481 keeps the VM writeback and all
 The offline test in tools/round489 requires build-dir.txt pointing at a patched build root containing amd/amdgpu. It compiles the selector, emission wrappers and fence processing routine with mocked hardware, pointer operations and PM. It passed 100,000 simulated job interrupts, 200,000 ordered signals and 200,000 matching PM releases, including 32-bit wrap, split writebacks and duplicate observations. It does not simulate concurrent IRQs or prove hardware reliability.
 
 Built module ID 2c3ba168b997d2290c464273f539638ad1a059a1. Hardware validation pending.
+
+## Round 490 — Hardware confirms one EOP handler entry per graphics job in the paced control
+
+Stock 500 MHz, commanded 0.900 V, WGP 11 excluded. Both marker jobs and the 19-WGP placement and guard check passed. The same 0x0c0 graphics mask produced 12 exact frames. With prime_batch489 enabled, 23 graphics commits produced 23 EOP handler entries, down from 46 in round 487. All 46 signals completed, with zero timer fallbacks or signal errors. Graphics target, processed and written reached 48. References returned to zero through 30 seconds idle. No new GPU or storage errors were logged.
+
+The paced phase peaked at Tctl 65 °C and GPU hotspot 52.25 °C. GPU IDD median/peak 72/73 and CPU IDD 4/43. Peak GPU feedback voltage × IDD was 1.043 times the reference idle level. See tools/round490-paced.csv. Interrupt reduction is verified for this control. Sustained stability remains open.
