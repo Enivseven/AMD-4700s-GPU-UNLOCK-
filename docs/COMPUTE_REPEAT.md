@@ -1843,3 +1843,18 @@ At stock 500 MHz and nominal 0.900 V, the control with both masks set to 0x003 h
 The first five submissions completed. All six precommits were for VMID 1. Two GFXHUB fault messages identified VMID 3 and the detailed status was again 0x0030113D (TCP read). The graphics fence stalled at 381 of 382 with one outstanding module reference. Compute stayed settled at 19. Peak sampled CPU Tctl was 67.125 °C. Submissions stopped for reboot.
 
 Slot 1 pixel eligibility is unnecessary to reproduce the observed failure. This does not identify a defective CU, prove the fault originated in geometry, or establish that slot 1 pixels work. The reciprocal test remains pending.
+
+## Round 407 — Slot 1 pixel-only retest and stage comparison
+
+The fresh boot passed both marker checks. Q3 readback showed a locked 500 MHz and nominal 0.900 V. The reciprocal test set PS to 0x00C, HS to 0x003 and all 24 final NGG fields to 0x003 with late allocation zero. The first five submissions completed. Submission 6 returned VK_ERROR_DEVICE_LOST before the first capture. Peak sampled CPU Tctl was 67 °C and the minimum fan reading was 2,986 RPM.
+
+All six recorded precommits used VMID 1. Of ten GFXHUB page-fault messages, nine named VMID 3 and one named VMID 11. All three detailed status samples were 0x0030113D (TCP read). The graphics fence remained at 13 of 14 and compute stayed settled at 11. The driver blocked further submissions and retained one module reference. No clock or voltage writes were issued.
+
+| NGG and HS | PS | vkQuake result |
+|---|---|---|
+| 0x003 | 0x003 | 12/12 indexed reference frames passed |
+| 0x00C | 0x00C | Device lost on submission 6 |
+| 0x00C | 0x003 | Device lost on submission 6 |
+| 0x003 | 0x00C | Device lost on submission 6 |
+
+The slot 1 association reproduced with either stage assignment across three boots. The tests do not isolate an individual defective WGP or establish the underlying fault mechanism. Individual Vulkan compute requests for WGPs 1, 6, 11 and 16 passed. Keep 0x00C excluded from graphics. The largest clean short stock run to date used 0x3F3 (32 eligible CUs), with no claim of sustained stability.
