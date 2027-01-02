@@ -2232,3 +2232,9 @@ The remote recorder retained 60 samples at 5 Hz. The last sample was the first t
 There is no confirmation that the first dispatch reached the GPU. Activity after the last sample remains unknown. Classify this attempt as inconclusive. Neither a defective WGP nor a power trip is established. The prior eight-CU bursts passed their short checks. Long-term stability remains unresolved.
 
 After reboot both mounts were writable, Btrfs device counters were zero and SMART counts were unchanged. No persistent crash record was available. Several newly created local harness files had zero length. Keep GPU testing suspended and preserve launch, device-open, submission and fence milestones remotely before any future reproduction.
+
+## Round 455 — Driver and native marker checks after the hang
+
+The initial unbound probe returned -110 on both the hang boot and the subsequent boot. On the subsequent boot the diagnostic driver initialized successfully and its placement audit passed 1,920 sums, guards and readback across 19 WGPs, with WGP 11 excluded. The initial timeout alone does not distinguish the hang from a successful start.
+
+The BC-250 acknowledged checkpoints on either side of driver initialization, GTT allocation and the two native marker submissions. Compute and graphics each completed one marker with 1,023 guards correct. Both used VMID 1. The observed fence targets were 19 for compute and 2 for graphics. Stock readback showed a locked 500 MHz and nominal 0.900 V. The following 120 seconds of monitored idle showed stable counters and zero module references. This isolates basic driver initialization from the later Vulkan device and submission path. No sustained workload ran.
