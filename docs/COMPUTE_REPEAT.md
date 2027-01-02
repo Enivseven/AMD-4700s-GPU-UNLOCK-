@@ -2380,3 +2380,9 @@ The fallback callback runs after half a second. When it fires before writeback, 
 The candidate patch against round 471 rechecks outstanding native fences using the existing timer. Five seconds with no observed progress after the first pending sample, plus matching unchanged writeback, latches the existing submission block. It does not fake completion, reset hardware or turn on the normal DRM reset worker. It also acquires the standard GMC fault interrupt reference before queue publication and checks GFXHUB context masks for VMIDs 1 through 3. This does not test actual fault delivery.
 
 Built module ID 5958b03ae3acd4d7642c2be9d6ab5df037e9a08e. The extracted C routines passed simulated early timer, late writeback, progress, stall, inactive binding, mask failure and IRQ reference tests. The test expects build-dir.txt pointing at a patched build root containing amd/amdgpu. Fresh-boot hardware validation is pending. No new stability claim.
+
+## Round 475 — Patched driver boot and physical context readback
+
+Loaded round 474 build 5958b03ae3acd4d7642c2be9d6ab5df037e9a08e at stock. GFXHUB VMID 1–3 fault interrupt mask readback passed. Both queue flags changed from 7 to 15, confirming the additional fault source reference. The normal DRM reset timeout remains disabled. No deliberate VM fault was injected. Placement verification passed on 19 WGPs with WGP 11 excluded. The isolated compute and graphics markers each passed with 1,023 guards, two EOP entries, two successful signals, zero fallback and no signal errors. References stayed at zero over 30 s idle.
+
+The temporary read-only diode475 module uses the kernel amd_smn_read API for four blocks of eight sensor words. With the proposed bits 23:12 divided by eight minus 49 C, an idle sample ranged from 48.75 to 52.25 C. The sensor identities and absolute offset are provisional. These readings cannot establish VRM temperature.
