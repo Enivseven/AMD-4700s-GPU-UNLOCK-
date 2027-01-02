@@ -1,0 +1,178 @@
+--- a/drivers/gpu/drm/amd/amdgpu/native317.h
++++ b/drivers/gpu/drm/amd/amdgpu/native317.h
+@@ -3,4 +3,9 @@
+ #define AMDGPU_NATIVE317_H
+ void native317_precommit(struct amdgpu_ring *ring, u32 vmid, u32 seq);
+ void native317_progress(struct amdgpu_ring *ring);
++enum native471_event {
++	N471_COMMIT, N471_EOP, N471_TIMER, N471_SIGNAL, N471_SIGNAL_ERR, N471_MAX
++};
++void native471_event(struct amdgpu_ring *ring, enum native471_event event);
++void native471_ready(struct amdgpu_ring *ring);
+ #endif
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
+@@ -3448,6 +3448,72 @@
+  * A precommit is software intent. Neither it nor a sampled sequence signals
+  * a fence, resolves a dependency, or authorizes another submission.
+  */
++/* Cumulative, independently sampled diagnostic counters. Never drive recovery. */
++struct native471_counts {
++	atomic64_t events[N471_MAX];
++	unsigned int ready;
++};
++static struct native471_counts native471[2];
++
++static struct native471_counts *native471_ring(struct amdgpu_ring *ring)
++{
++	struct amdgpu_device *adev = ring->adev;
++
++	if (!native199_binding(adev) || adev->pdev->device != 0x13fd)
++		return NULL;
++	if (ring == &adev->gfx.gfx_ring[0])
++		return &native471[0];
++	if (ring == &adev->gfx.compute_ring[0])
++		return &native471[1];
++	return NULL;
++}
++
++void native471_event(struct amdgpu_ring *ring, enum native471_event event)
++{
++	struct native471_counts *c = native471_ring(ring);
++
++	if (c && (unsigned int)event < N471_MAX)
++		atomic64_inc(&c->events[event]);
++}
++
++void native471_ready(struct amdgpu_ring *ring)
++{
++	struct native471_counts *c = native471_ring(ring);
++	struct amdgpu_device *adev = ring->adev;
++	struct amdgpu_fence_driver *d = &ring->fence_drv;
++	unsigned int bits = BIT(0);
++
++	if (!c)
++		return;
++	if (READ_ONCE(ring->sched.timeout) == MAX_SCHEDULE_TIMEOUT)
++		bits |= BIT(1);
++	if (d->irq_src && amdgpu_irq_enabled(adev, d->irq_src, d->irq_type))
++		bits |= BIT(2);
++	if (amdgpu_irq_enabled(adev, &adev->gmc.vm_fault, 0))
++		bits |= BIT(3);
++	WRITE_ONCE(c->ready, bits);
++}
++
++static int native471_get(char *buf, const struct kernel_param *kp)
++{
++	int i, j, n = 0;
++
++	if (!native180_authorized())
++		return -EACCES;
++	for (i = 0; i < 2; i++) {
++		n += scnprintf(buf + n, PAGE_SIZE - n, "%s=%u",
++			       i ? " compute" : "v=1 gfx", READ_ONCE(native471[i].ready));
++		for (j = 0; j < N471_MAX; j++)
++			n += scnprintf(buf + n, PAGE_SIZE - n, ",%lld",
++				       (long long)atomic64_read(&native471[i].events[j]));
++	}
++	return n + scnprintf(buf + n, PAGE_SIZE - n, "\n");
++}
++
++static const struct kernel_param_ops native471_ops = { .get = native471_get };
++module_param_cb(prime_events471, &native471_ops, NULL, 0444);
++MODULE_PARM_DESC(prime_events471, "13fd queue readiness bits, commits, EOP, fallback, signals, signal errors");
++
+ struct native317_counts {
+ 	u64 pre, other_vmid;
+ 	u32 target, processed, written;
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_ib.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_ib.c
+@@ -158,6 +158,7 @@
+ 	bool secure, init_shadow;
+ 	u64 shadow_va, csa_va, gds_va;
+ 	int vmid = AMDGPU_JOB_GET_VMID(job);
++	bool track471 = false;
+ 	bool need_pipe_sync = false;
+ 	unsigned int cond_exec;
+ 	unsigned int i;
+@@ -373,6 +374,7 @@
+ 	 */
+ 	if (vm && native199_binding(adev) && adev->pdev->device == 0x13fd &&
+ 	    compute122_active(adev) && ring->vm_hub == AMDGPU_GFXHUB(0)) {
++		track471 = true;
+ 		native317_precommit(ring, vmid, (u32)af->base.seqno);
+ 		dev_info_ratelimited(adev->dev,
+ 				     "4700S prime: vm218 precommit ring=%s vmid=%u fence=%u ibs=%u\n",
+@@ -382,6 +384,8 @@
+ 
+ 	amdgpu_ring_ib_end(ring);
+ 	amdgpu_ring_commit(ring);
++	if (track471)
++		native471_event(ring, N471_COMMIT);
+ 
+ 	return 0;
+ 
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_fence.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_fence.c
+@@ -265,7 +265,10 @@
+ 		 */
+ 		am_fence = container_of(fence, struct amdgpu_fence, base);
+ 		drv->signalled_wptr = am_fence->wptr;
+-		dma_fence_signal(fence);
++		if (dma_fence_signal(fence))
++			native471_event(ring, N471_SIGNAL_ERR);
++		else
++			native471_event(ring, N471_SIGNAL);
+ 		dma_fence_put(fence);
+ 		pm_runtime_put_autosuspend(adev_to_drm(adev)->dev);
+ 	} while (last_seq != seq);
+@@ -285,6 +288,7 @@
+ 	struct amdgpu_ring *ring = timer_container_of(ring, t,
+ 						      fence_drv.fallback_timer);
+ 
++	native471_event(ring, N471_TIMER);
+ 	if (amdgpu_fence_process(ring))
+ 		dev_warn(ring->adev->dev,
+ 			 "Fence fallback timer expired on ring %s\n",
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -29,6 +29,7 @@
+ #include <drm/ttm/ttm_tt.h>
+ #include "amdgpu.h"
+ #include "compute122.h"
++#include "native317.h"
+ #include "amdgpu_gfx.h"
+ #include "discovery.h"
+ #include "amdgpu_psp.h"
+@@ -12551,6 +12552,7 @@
+ 			s->sched[0] = &g->sched;
+ 			s->num_scheds = 1;
+ 			g->sched.ready = true;
++			native471_ready(g);
+ 			dev_info(adev->dev, "4700S prime: gfx189 ready %s seq=%u\n",
+ 				 g->name, g->fence_drv.sync_seq);
+ 		}
+@@ -12558,6 +12560,7 @@
+ 		s->sched[0] = &q->sched;
+ 		s->num_scheds = 1;
+ 		q->sched.ready = true;
++		native471_ready(q);
+ 		adev->accel_working = true;
+ 		dev_info(adev->dev, "4700S prime: native177 ready %s seq=%u\n",
+ 			 q->name, q->fence_drv.sync_seq);
+@@ -15567,6 +15570,7 @@
+ 	switch (me_id) {
+ 	case 0:
+ 		if (pipe_id == 0) {
++			native471_event(&adev->gfx.gfx_ring[0], N471_EOP);
+ 			amdgpu_fence_process(&adev->gfx.gfx_ring[0]);
+ 			if (unlikely(!queue_id && READ_ONCE(gfx184_owner) == &adev->gfx.gfx_ring[0]))
+ 				complete(&gfx184_done);
+@@ -15584,6 +15588,7 @@
+ 			if ((ring->me == me_id) &&
+ 			    (ring->pipe == pipe_id) &&
+ 			    (ring->queue == queue_id)) {
++				native471_event(ring, N471_EOP);
+ 				amdgpu_fence_process(ring);
+ 				if (unlikely(READ_ONCE(gfx114_owner) == ring))
+ 					complete(&gfx114_done);
