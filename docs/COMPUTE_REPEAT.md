@@ -1310,3 +1310,13 @@ Two isolated W then A runs on the same boot used the same GPU driver. The interv
 Separately, an offline audit compared four archived fault windows. In each, the last logged graphics precommit used VMID 1. The interrupt and fault-status records agreed as sets within each window. Rounds 234, 260 and 279 reported VMID 3 and round 252 reported VMID 11. Round 279 contained ten interrupt records and two status records, so these cannot be paired one to one. In all four logs the sampled graphics completion and writeback lagged the emitted fence by one, and the sampled compute values agreed. The checker rejected 36 modified records with missing, ambiguous or inconsistent evidence.
 
 The job ID comes from the software job structure. The interrupt ID comes from bits 27–24 of interrupt word zero and the status ID from bits 23–20 of the GCVM fault register. These are separate observations. None proves which mapping was active for the earlier request. No faulting workload was repeated.
+
+## Round 327 — Interactive Dungeon Crawl Stone Soup on the 4700S
+
+The private launcher runs the console game with a persistent local character. Its custom Vulkan renderer uses the 4700S graphics queue to draw two 384 × 400 glyph panels per changed screen. The host checks pixels, joins the panels and presents the image through SDL. The game logic and terminal parser run on the CPU. This is a custom graphics path for the console edition.
+
+Each panel requires a separate submission permit, a matching kernel counter increment, completed fence progress and exact output pixels. The launcher checks temperature, fan speed and the kernel log. Input drives updates with no fixed move count. The launcher now answers the specific save confirmation prompt before waiting for a clean exit.
+
+- Seven keyboard moves produced eight matching screen inputs and 16 graphics submissions.
+- A separate temporary profile moved once, saved with F10, reopened in a second process at turn one and saved again. This took six more graphics submissions.
+- The two checks used an isolated X11 display. All 22 graphics jobs completed with no compute jobs or outstanding module references afterward. The tests do not establish long-session stability or native vkQuake compatibility.
