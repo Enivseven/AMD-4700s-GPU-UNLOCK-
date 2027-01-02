@@ -2403,3 +2403,16 @@ This validates the stock compute configuration and earlier native graphics smoke
 The patched module ran vkQuake E1M1 in Xvfb on the 0x003 graphics mask (eight eligible CUs across four arrays, WGP 11 excluded). Stock clock and VID before and after. Removed host_maxfps and the supervisor pacing delay, with VSync off and render scale 1 verified at presentation. The scene includes a brief forward movement and camera rotation. The supervisor still checks every submission synchronously.
 
 3,536 presentations over 5.050 s gave 699.95 FPS across 3,535 intervals. The median was 1.382 ms and p99 was 2.166 ms. All 3,554 submissions completed with 7,108 successful signals and zero fallbacks or signal errors. Peak Tctl 66.75 C, peak GPU diode 53.25 C. The 30 s idle check passed. This measures application presentations without pixel capture, not monitor refresh or a full playthrough. See tools/round477-320.csv.
+
+## Round 478 — Uncapped 720p failed on the patched driver at stock
+
+**Hard hang reported. The five-minute graphics test failed.** Testing stopped and the machine subsequently booted again. The earlier five-minute compute pass does not establish 3D stability.
+
+vkQuake E1M1 was rotating the camera under Xvfb at 1280×720, VSync off, no FPS pacing, one checked submission in flight. PS, HS and NGG requested mask 0x003 across four arrays (eight eligible CUs), with WGP 11 statically excluded. Pre-run readbacks showed 500 MHz locked and nominal 0.900 V. No post-hang readback was possible.
+
+- The remote recorder preserved 4,205 samples during the graphics phase. The last was 102.291 s after first presentation. Local presentation records covered only 65.545 s (8,785 presentations, 134.01 FPS over that partial interval).
+- The graphics commit count advanced by 14,112. The final target was 35,334, processed and written both 35,333, up from 35,326 just 25 ms earlier. A one-fence gap occurred in 2,728 samples, so this endpoint alone is not evidence of a stuck fence. No fallback, signal error, submission block, or GPU or storage fault was recorded before telemetry stopped. The previous kernel journal ended 37.286 s before the remote trace. Persistent crash storage was empty.
+- Tctl peaked at 67.5 C and was 54.375 C in the last remote sample. Preserved local die readings peaked at 54.25 C and ended 11.20 s before the remote log. VRM temperature and rail current were unavailable. Sampled VRAM peaked at 2.18 MiB, GTT at 148.33 MiB.
+- After reboot both mounts were writable, five Btrfs error counters were zero and tracked SMART counts were unchanged. No workload was retried. See tools/round478-720p-interrupted.csv for cumulative counters.
+
+A higher clock is not required for this failure. The evidence cannot distinguish driver, hardware, or power causes. The patch addresses two specific fault-handling gaps and has not resolved sustained graphics hangs.
