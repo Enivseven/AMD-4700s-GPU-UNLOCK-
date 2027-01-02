@@ -1778,3 +1778,7 @@ The six logged precommits were all for VMID 1. All five captured GFXHUB fault me
 ## Round 398 — Slot 2 passed after reboot
 
 Fresh marker and guard tests completed on both rings. Q3 readback confirmed 500 MHz locked and nominal 0.900 V. The balanced 0x030 selection for WGP indices 2, 7, 12 and 17 matched the requested PS and HS fields and all 24 final NGG fields with zero late allocation. All 23 vkQuake submissions completed and all 12 captures matched their BC-250 reference sets. The graphics fence reached 48, compute stayed settled at 11 and the final module reference count was zero. Peak sampled CPU Tctl was 68 °C with minimum fan speed 2,986 RPM. Slot 1 remains excluded.
+
+## Round 399 — Slot 3 passed at stock
+
+With mask 0x0C0 on all four arrays, WGP indices 3, 8, 13 and 18 were eligible. The preamble PS and HS fields and 24 final NGG mask calculations agreed. All 23 graphics submissions completed, and 12 of 12 captures matched the BC-250 reference set. The module reference count returned to zero with clean fault checks. Peak sampled CPU Tctl reached 67.625 °C and the minimum fan reading was 2,986 RPM.
