@@ -2459,3 +2459,21 @@ Current comparisons and diode peaks use 201 samples between first and last prese
 ## Round 484 — 30 seconds of uncapped 720p on the reuse candidate
 
 Same stock eight-CU graphics mask and camera rotation. The 30.052 s run presented 4,041 frames at 134.43 FPS, with a 100.40 FPS 1% low and 12.247 ms worst frame interval. Of 4,164 submissions, 4,163 used the new branch. All 8,328 fence signals succeeded. No fallback, GPU or storage issue surfaced and the idle check passed. The monitor recorded 1,194 samples between presentations with GFX IDD median 78, peak 89 and a relative voltage × IDD proxy of 1.114 median and 1.271 peak. The hottest GPU sample reached 53.5 C. This duration is shorter than the previous hang window.
+
+## Round 485 — Same-context reuse did not prevent the uncapped 720p hang
+
+**Failed.** The board hung again during the five-minute attempt. GPU work stopped. The same vkQuake executable as round 478 used the rotating E1M1 scene, immediate presentation, no FPS pacing, eight eligible graphics CUs and WGP 11 excluded. The candidate kept the preamble, VM flush and pipeline sync. Of 12,883 new graphics commits, 12,882 took the alternate context-control path. This change alone is insufficient.
+
+| Observation | Round 478 | Round 485 |
+| --- | ---: | ---: |
+| Last remote sample after first presentation | 102.291 s | 92.973 s |
+| Graphics commits in the run | 14,112 | 12,883 |
+| Last target / processed | 35,334 / 35,333 | 42,668 / 42,667 |
+| Last remote sample since boot | 1,398.219 s | 1,409.912 s |
+| Seconds since native queue initialization | 934.106 | 446.438 |
+
+The last remote sample is a lower bound on observed runtime. Local presentation records covered only 61.424 s, averaging 134.18 FPS. The kernel journal ended 48.379 s before the remote trace. No GPU fault, timer fallback, signal error or storage warning was captured. The sole interval without new commits or signals at 61.44 s had no pending fence and progress resumed. Successful signals advanced by seven in the final 25 ms. A one-fence gap appeared in 2,464 of the 3,694 post-presentation samples.
+
+GPU IDD median 79, peak 89, final 79 against an idle median of 70. Reported GPU voltage ranged from 0.91875 to 0.93125 V. Median and peak feedback voltage × IDD were 1.129 and 1.280 times the idle reference. All 40 final-second samples reported 0.925 V, with current codes 70–87 and maximum GPU diode 54 C. Full observed GPU peak 54.75 C, Tctl 64.5 C. Locked DID 24 and commanded VID 104 were unchanged. Sampled peaks were 2.18 MiB VRAM and 148.28 MiB GTT.
+
+No sustained rail collapse was observed. Sampling cannot exclude fast transients, and IDD does not establish amps or VRM temperature. The two endpoints occurred close in boot time but at different fence counts and driver ages. Two runs do not establish a periodic cause. Post-reboot Btrfs counters were zero, mounts writable, SMART counts unchanged and pstore empty. No retry. See tools/round485-interrupted.csv for the remote trace.
