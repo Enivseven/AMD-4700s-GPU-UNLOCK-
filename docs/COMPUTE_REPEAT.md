@@ -1782,3 +1782,34 @@ Fresh marker and guard tests completed on both rings. Q3 readback confirmed 500 
 ## Round 399 — Slot 3 passed at stock
 
 With mask 0x0C0 on all four arrays, WGP indices 3, 8, 13 and 18 were eligible. The preamble PS and HS fields and 24 final NGG mask calculations agreed. All 23 graphics submissions completed, and 12 of 12 captures matched the BC-250 reference set. The module reference count returned to zero with clean fault checks. Peak sampled CPU Tctl reached 67.625 °C and the minimum fan reading was 2,986 RPM.
+
+## Round 400 — Stock WGP map and slot 4 pass
+
+Slot 4 (0x300) completed all 23 submissions, matched all 12 reference captures and passed the kernel, fence and module checks. Its sampled Tctl peak was 68.25 °C with minimum fan 2,986 RPM. All four passing groups had the requested PS and HS fields and 24 matching final NGG fields with late allocation zero.
+
+The rows below pair the individual compute tests with the outcome of the four-WGP graphics group containing that index. The raw ID comes from the earlier kernel audit. Individual graphics placement and simultaneous use of every eligible CU are unmeasured.
+
+| WGP | SE | SA | Raw ID | Vulkan compute | Slot mask | vkQuake group |
+|---:|---:|---:|---:|---|---:|---|
+| 00 | 0 | 0 | 0 | Pass | 0x003 | 12/12 pass |
+| 01 | 0 | 0 | 1 | Pass | 0x00C | Failed, VM fault |
+| 02 | 0 | 0 | 2 | Pass | 0x030 | 12/12 pass |
+| 03 | 0 | 0 | 8 | Pass | 0x0C0 | 12/12 pass |
+| 04 | 0 | 0 | 9 | Pass | 0x300 | 12/12 pass |
+| 05 | 0 | 1 | 0 | Pass | 0x003 | 12/12 pass |
+| 06 | 0 | 1 | 1 | Pass | 0x00C | Failed, VM fault |
+| 07 | 0 | 1 | 2 | Pass | 0x030 | 12/12 pass |
+| 08 | 0 | 1 | 8 | Pass | 0x0C0 | 12/12 pass |
+| 09 | 0 | 1 | 9 | Pass | 0x300 | 12/12 pass |
+| 10 | 1 | 0 | 0 | Pass | 0x003 | 12/12 pass |
+| 11 | 1 | 0 | 1 | Pass | 0x00C | Failed, VM fault |
+| 12 | 1 | 0 | 2 | Pass | 0x030 | 12/12 pass |
+| 13 | 1 | 0 | 8 | Pass | 0x0C0 | 12/12 pass |
+| 14 | 1 | 0 | 9 | Pass | 0x300 | 12/12 pass |
+| 15 | 1 | 1 | 0 | Pass | 0x003 | 12/12 pass |
+| 16 | 1 | 1 | 1 | Pass | 0x00C | Failed, VM fault |
+| 17 | 1 | 1 | 2 | Pass | 0x030 | 12/12 pass |
+| 18 | 1 | 1 | 8 | Pass | 0x0C0 | 12/12 pass |
+| 19 | 1 | 1 | 9 | Pass | 0x300 | 12/12 pass |
+
+The planned cumulative masks are 0x003, 0x033, 0x0F3 and 0x3F3. This excludes the failed slot and caps the sweep at 32 eligible CUs. Slot 1 is unresolved, so no individual CU is classified as defective.
