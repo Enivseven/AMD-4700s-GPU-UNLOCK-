@@ -1280,3 +1280,11 @@ Host checks covered 40,000 concurrent counter updates, sequence wraparound, miss
 The staged validation path checks a graphics marker and a compute marker against independent before and after counter samples. The WoodenEye and digit recognition launchers retain their existing shader, output and kernel error checks. They also compare each expected job with the corresponding ring count, VMID and observed fence sequences. Any available precommit messages must agree with the recorded sequence order.
 
 Offline replay used synthetic counter snapshots and saved kernel logs and frames. All 64 subsets of the six graphics messages passed with matching counter samples, including the empty subset. The pixel audit checked all 663,552 captured bytes with both the complete log and no precommit messages. The negative checks rejected mismatched sequences, missing samples, extra traffic, quarantine and fault records. These results validate the checker only. A new boot is required to evaluate the new driver on hardware.
+
+## Round 323 — Cold boot validation on the 4700S
+
+The new kernel counters passed separate graphics and compute marker checks. Each marker matched and all 1,023 surrounding guard values stayed intact. The driver reported no blocked submissions or outstanding module references at the end of the checks.
+
+WoodenEye rendered six 192 × 144 frames for the W then A input sequence. All 663,552 captured bytes matched the BC-250 reference. The kernel recorded six graphics submissions and no compute submissions in that window. The first and last captured files were 3.36 seconds apart. Each submission through first sample took 22–23 ms. The launcher includes deliberate pacing, input waits and synchronous checks, so these timings do not measure sustained frame rate.
+
+In a separate Vulkan compute submission the digit model recognized the zero sample. All 1,344 checked values and 64 guards passed. These checks cover short workloads. The earlier vkQuake graphics timeout remains unresolved on the 4700S.
