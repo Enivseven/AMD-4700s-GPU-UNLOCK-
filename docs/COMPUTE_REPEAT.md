@@ -1750,3 +1750,9 @@ Each raw ID and individual CU result comes from the earlier hardware-ID kernel a
 | 19 | 1 | 1 | 9 | Pass | Pass | Unverified | 62.875 | 53 |
 
 A replay of the BC-250 reference walk matched the earlier BC-250 run at ten of twelve frame indices. Frames 2 and 9 each have two observed hashes. The [reference set](../tools/wgp391/bc250.sha256) was fixed before grading the graphics sweep. Each hash applies only to its listed frame number.
+
+## Round 395 — Balanced slot 0 renders vkQuake
+
+The first slot test used the low pair (0x003) across all four shader arrays. The graphics preamble reported pixel CU_EN 0x003 and hull CU_EN 0x003. All 24 logged NGG register calculations had the same final mask and zero late allocation. The driver preserved the upper register fields and left the separate compute destination words alone. This makes eight CUs eligible. The pre-existing LATE254 line describes a calculation before the final field override.
+
+All 12 frames matched the frozen BC-250 reference set at their respective indices. All 23 graphics submissions completed. Sampled CPU Tctl peaked at 67.25 °C and the lowest sampled fan speed was 2,960 RPM. The post-run health check passed with zero outstanding references. This is a short group test and cannot attribute a pixel to a single CU. [Graphics changes and checks](../tools/wgp394/).

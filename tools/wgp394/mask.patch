@@ -1,0 +1,34 @@
+--- a/src/amd/common/ac_shader_util.c
++++ b/src/amd/common/ac_shader_util.c
+@@ -1,3 +1,5 @@
++#include <stdlib.h>
++#include <string.h>
+ /*
+  * Copyright 2012 Advanced Micro Devices, Inc.
+  *
+@@ -1018,6 +1020,25 @@
+    /* Register field position and mask. */
+    uint32_t cu_en_mask = ~clear_mask;
+    unsigned cu_en_shift = ffs(cu_en_mask) - 1;
++   /* Only the private Vulkan graphics test. Keep unrelated field bits
++    * and upper CU fields intact. Compute uses separate destination words. */
++   const char *request = getenv("LAB_GFX394");
++   if (request && value_shift == 0) {
++      if (info->pci_id != 0x13fd || info->family != CHIP_GFX1013 ||
++          info->gfx_level != GFX10 || info->min_good_cu_per_sa != 10 ||
++          info->max_se != 2 || info->max_sa_per_se != 2 ||
++          !info->spi_cu_en_has_effect || info->spi_cu_en != 0xf ||
++          !getenv("RADV_CYAN_NO_LATE254") || strcmp(getenv("RADV_CYAN_NO_LATE254"), "true") ||
++          cu_en_mask != (0xffffu << cu_en_shift))
++         abort();
++      char *end;
++      unsigned long wanted = strtoul(request, &end, 16);
++      if (*end || strlen(request) != 3 || !wanted || wanted > 1023 ||
++          ((wanted ^ (wanted >> 1)) & 0x155))
++         abort();
++      return (value & clear_mask) | ((uint32_t)wanted << cu_en_shift);
++   }
++
+    /* The value being set. */
+    uint32_t cu_en = (value & cu_en_mask) >> cu_en_shift;
+ 
