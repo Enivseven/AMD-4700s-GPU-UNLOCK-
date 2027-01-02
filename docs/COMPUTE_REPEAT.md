@@ -1359,3 +1359,15 @@ Only two vertex binaries changed in each set. In each disassembly set 13 typed l
 These results establish a reference comparison only. The 4700S has not demonstrated vkQuake GPU rendering. No causal link to the earlier stalled fence has been established. No live 4700S configuration changed.
 
 See [the packet checks and incremental Mesa patches](../tools/masks334/).
+
+## Round 336 — Linear texture bounds in private RADV
+
+The R335 byte-fetch change did not alter any of the six R329 candidate startup shader binaries. The archived 4700S startup had used a full RGBA vertex load, already changed by R324.
+
+R336 added a whole-level bounds check for the private linear sampler and input attachment. A host arithmetic test passed 1,563,852 cases. In BC-250 startup disassembly the two fragment shaders that read texture data gained comparisons and conditional branches before the buffer loads. The checks increased their disassembled instruction counts from 200 to 213 and 50 to 68. All other startup stages matched.
+
+On the BC-250, all four 320 × 240 startup captures matched with the guard and console batching independently enabled or disabled. Each reached three successful fences before the supervisor withheld further submissions. Separate level runs returned success for 102 submissions with compute water and 124 with raster water. Both starting frames matched their respective R335 captures exactly. Seven fragment binaries changed in each level run. No moving-frame equality or performance claim is made.
+
+The 4700S stayed on its existing build and passed its health check. These results do not establish that the earlier fault involved an invalid texture extent or that the guard resolves it.
+
+[Incremental patch and arithmetic check](../tools/bounds336/)

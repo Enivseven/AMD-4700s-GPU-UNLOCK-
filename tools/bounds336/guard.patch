@@ -1,0 +1,65 @@
+--- a/src/amd/vulkan/nir/radv_nir_apply_pipeline_layout.c
++++ b/src/amd/vulkan/nir/radv_nir_apply_pipeline_layout.c
+@@ -85,6 +85,24 @@
+                     nir_channel(b,a,3), w, h, pitch, nir_ishl_imm(b, base, 6)};
+    return nir_vec(b, v, 8);
+ }
++/* GFX10 raw descriptors carry byte length in dword 2. Bound row arithmetic
++ * before relying on its 32-bit result. Mip bases use 12 bits in 64-texel units. */
++static nir_def *
++cyan_level_fits336(nir_builder *b, nir_def *a, bool mip)
++{
++   nir_def *w = nir_channel(b, a, 4), *h = nir_channel(b, a, 5);
++   nir_def *pitch = nir_channel(b, a, 6);
++   nir_def *base = mip ? nir_channel(b, a, 7) : nir_imm_int(b, 0);
++   nir_def *rows = nir_iadd_imm(b, h, -1);
++   nir_def *ok = nir_ult_imm(b, rows, 16384);
++   ok = nir_iand(b, ok, nir_ult_imm(b, nir_iadd_imm(b, w, -1), 16384));
++   ok = nir_iand(b, ok, nir_uge(b, pitch, w));
++   ok = nir_iand(b, ok, nir_ult_imm(b, pitch, 65536));
++   ok = nir_iand(b, ok, nir_ult_imm(b, base, 1 << 18));
++   nir_def *end = nir_iadd(b, base, nir_iadd(b, w, nir_imul(b, rows, pitch)));
++   return nir_iand(b, ok, nir_uge(b, nir_ushr_imm(b, nir_channel(b, a, 2), 2), end));
++}
++
+ static nir_def *
+ cyan_sample286(nir_builder *b, nir_def *a, nir_def *uv, nir_def **repeat,
+                nir_def *point, nir_def *bgra, bool unorm, bool mip)
+@@ -153,7 +171,7 @@
+       valid = nir_iand(b, valid, nir_ieq_imm(b, nir_channel(b, uv, 2), 0));
+       valid = nir_iand(b, valid, nir_ult(b, x, nir_channel(b, a, 4)));
+       valid = nir_iand(b, valid, nir_ult(b, y, nir_channel(b, a, 5)));
+-      nir_push_if(b, valid);
++      nir_push_if(b, nir_iand(b, valid, cyan_level_fits336(b, a, false)));
+       nir_def *packed = nir_channel(b, cyan_texel_base286(b, a, false, x, y, false), 0);
+       nir_def *cols[4];
+       for (unsigned i = 0; i < 4; ++i) {
+@@ -221,7 +239,6 @@
+    nir_def *bilinear = nir_ieq_imm(b, filter, S_008F38_XY_MAG_FILTER(1) | S_008F38_XY_MIN_FILTER(1));
+    ok = nir_iand(b, ok, unorm ? nir_ior(b, point, bilinear) : point);
+    ok = nir_iand(b, ok, nir_ieq_imm(b, nir_iand_imm(b, wrap, S_008F30_FILTER_MODE(3)), 0));
+-   nir_push_if(b, ok);
+    nir_def *first = a;
+    if (mips) {
+       nir_def *simple[8];
+@@ -230,10 +247,18 @@
+       simple[7] = nir_imm_int(b, 0);
+       first = nir_bcsel(b, mips, cyan_level286(b, a, level), nir_vec(b, simple, 8));
+    }
++   ok = nir_iand(b, ok, cyan_level_fits336(b, first, mips != NULL));
++   nir_def *second = NULL, *use_second = NULL;
++   if (mips) {
++      second = cyan_level286(b, a, upper);
++      use_second = nir_iand(b, mips, nir_flt(b, nir_imm_float(b, 0), mix));
++      ok = nir_iand(b, ok, nir_ior(b, nir_inot(b, use_second), cyan_level_fits336(b, second, true)));
++   }
++   nir_push_if(b, ok);
+    nir_def *rgba = cyan_sample286(b, first, uv, repeat, point, bgra, unorm, mips != NULL);
+    if (mips) {
+-      nir_push_if(b, nir_iand(b, mips, nir_flt(b, nir_imm_float(b, 0), mix)));
+-      nir_def *next = cyan_sample286(b, cyan_level286(b, a, upper), uv, repeat, point, bgra, true, true);
++      nir_push_if(b, use_second);
++      nir_def *next = cyan_sample286(b, second, uv, repeat, point, bgra, true, true);
+       nir_def *blend = cyan_blend234(b, rgba, next, mix);
+       nir_pop_if(b, NULL);
+       rgba = nir_if_phi(b, blend, rgba);
