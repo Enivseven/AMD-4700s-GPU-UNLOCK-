@@ -2138,3 +2138,9 @@ The previous conclusion that benchmark startup had not begun was too strong. A l
 | Second | 320×240, 38 CUs, 500 MHz, nominal 0.900 V, 200 ms pacing | Fence 48 and 12 exact captures, successful exit | Benchmark cursor saved 16:07:03 after the final capture at 16:06:51 |
 
 The second cursor references a kernel record at 16:06:50.842 that was absent from the persisted kernel journal. Several recent intermediate files were empty after the abrupt shutdowns. The surviving logs cannot distinguish a power event from a driver, allocation or other host failure. They do not prove a 1 GHz run. The cold-start diagnostic will use capped rendering only. Current checks found both mounts read-write, five zero Btrfs counters, unchanged SMART counts and no current kernel storage errors. The last completed scrub predates both hangs.
+
+## Round 441 — Capped benchmark stopped at preflight
+
+The current boot showed a stock driver discovery failure (-22), an unbound GPU and no verified GFXHUB framebuffer or expected preflight module. The first read-only Q3 readiness check returned status 0xFD. Neither the live clock nor the rail VID could be verified. No test module was loaded, no graphics work was submitted and no clock or voltage writes were attempted.
+
+Both Btrfs mounts were read-write. All five device counters remained zero, SMART counts were unchanged, and the current kernel log showed no new storage errors. The 60 FPS harness passed offline file and synthetic timing checks only. There are no measured low-CU performance or power results for this boot.
