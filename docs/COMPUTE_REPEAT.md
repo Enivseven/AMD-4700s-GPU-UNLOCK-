@@ -1599,3 +1599,18 @@ These are reference-board results. The patch has yet to demonstrate stable gamep
 The patched RADV driver logged a direct 1024×1024 integer texture upload before submission four. No direct draw was logged during those first four uploads. All 23 graphics submissions completed. Independent event logging on the BC-250 confirmed the sequence through the last fence. Graphics progress rose from 1 to 24 jobs, the compute counter stayed at 1, and the final check found no outstanding references or reported GPU faults.
 
 The test used vkQuake 1.13.1 with the shareware data, a virtual X display, scripted forward movement, a 200 ms minimum delay before each permit, first-pair shader masks, the [integer upload change](../tools/upload377/) and a direct level start that skipped loading-console frames. GPU lightmap updates and compute water warp were disabled. This run establishes a short native gameplay sequence. It does not isolate the cause of the two earlier hangs or establish sustained performance.
+
+## Round 379 — Keyboard movement repeated on the 4700S
+
+Two separate vkQuake processes loaded The Slipgate Complex on the same boot. Both completed 36 gameplay frames and 58 graphics submissions, then exited cleanly. The first run sent progress events to the BC-250. The second ran independently. The 4700S rendered both runs using the Round 377 private driver.
+
+On an isolated X display, the test pressed and released W, A and S through XTest. Player coordinates and captured pixels changed. The table shows the second run, in game units.
+
+| Frame | Input just tested | X | Y |
+| --- | --- | ---: | ---: |
+| 2 | Initial position | 480.0 | −352.0 |
+| 13 | W | 480.0 | −234.6 |
+| 22 | A | 424.0 | −205.0 |
+| 32 | S | 424.0 | −296.8 |
+
+Graphics progress advanced from 24 to 140 jobs. The compute counter stayed at 1. Both runs passed closing fence, kernel log and module reference checks. These tests used a 35 ms delay before each permit after the first five submissions. They do not measure unrestricted game speed or long-session stability.
