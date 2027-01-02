@@ -4,6 +4,8 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
+**vkQuake rendered its first startup frame on the 4700S. Two subsequent level tests hung the board.** Native gameplay remains unverified. [Startup capture and test results](docs/COMPUTE_REPEAT.md#rounds-369373--first-native-vkquake-startup-capture) · [Hang reports](docs/COMPUTE_REPEAT.md#rounds-374375--two-board-hangs-during-vkquake-level-loading)
+
 **The 4700S rendered eight textured Vulkan frames through an experimental buffer-based texture path.** All 98,304 pixels matched native rendering on the BC-250. The CPU filled the source image. Native texture sampling on the 4700S remains unresolved. [Captured frames and limitations](docs/COMPUTE_REPEAT.md#rounds-232-and-233-textured-frames-on-the-4700s)
 
 ![4700S textured cube frames](docs/frames233.png)

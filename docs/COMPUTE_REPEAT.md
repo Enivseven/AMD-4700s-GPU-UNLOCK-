@@ -1573,3 +1573,9 @@ The Round 279 archive contains one additional six-vertex binding with the same s
 ![vkQuake startup console showing the AMD 4700S RADV device](vkquake372.png)
 
 With the smaller 128×128 console image, batched text, linear presentation and separate pixel and geometry masks, Round 370 still lost the device at fence three. The job named VMID 1 and TCP read faults named VMID 3. After a reboot, the [first-pair experiment](../tools/first372/) selected mask 0x3 for both stages. Six WoodenEye frames matched the BC-250 across 663,552 bytes. The new vkQuake startup run then passed. A single success across different boots cannot establish causation or stability. Earlier software Vulkan movement checks are excluded from these GPU results.
+
+## Rounds 374–375 — Two board hangs during vkQuake level loading
+
+**Both attempts required a restart. No gameplay frame was verified on the 4700S.** The first log preserved 15 successful fence waits, 11 for submissions with presentation waits. Its last saved event was the request for submission 16. The second test skipped the console, spaced submissions by at least 200 ms and synced evidence more often. Three upload fences completed with matching driver counters. The last saved event was the request for submission four, before a recorded permit or completion.
+
+Neither log establishes the last command executed by the GPU. The second recording includes a 1024×1024 integer image view and a three-vertex draw during upload preparation. The descriptor logger could not classify that draw. No surviving kernel fault record identifies a cause.
