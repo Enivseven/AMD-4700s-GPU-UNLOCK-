@@ -1565,3 +1565,11 @@ Two 4700S recordings matched individual engine draw calls to RADV records, with 
 The original symbol logger counted the two pictures and the final pass. The engine used a cached function pointer for glyphs. Expanding the batches into six-vertex records reproduced the individual recording’s call categories, vertex counts and shader pairs in order. This comparison does not check vertex contents or pixels.
 
 The Round 279 archive contains one additional six-vertex binding with the same shader pair used for pictures and text. Its precise source remains unknown. The archived first shader pair matches the recorded driver clear and has no explicit shader loads in the disassembly. The picture and text pair has buffer loads in both stages, and the final pass has fragment loads. These are static instructions. The trace cannot tell which ran at the fault or establish a cause.
+
+## Rounds 369–373 — First native vkQuake startup capture
+
+**The 4700S rendered the vkQuake 1.13.1 console at 320×240.** The graphics queue completed two uploads and the first render. The supervisor stopped before submission four. The raw RGBA capture has SHA-256 `10fe92d2099f384ecdd10ed35df559df42399aed41a2e099dbdf3ab25a32361c`.
+
+![vkQuake startup console showing the AMD 4700S RADV device](vkquake372.png)
+
+With the smaller 128×128 console image, batched text, linear presentation and separate pixel and geometry masks, Round 370 still lost the device at fence three. The job named VMID 1 and TCP read faults named VMID 3. After a reboot, the [first-pair experiment](../tools/first372/) selected mask 0x3 for both stages. Six WoodenEye frames matched the BC-250 across 663,552 bytes. The new vkQuake startup run then passed. A single success across different boots cannot establish causation or stability. Earlier software Vulkan movement checks are excluded from these GPU results.
