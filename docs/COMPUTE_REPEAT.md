@@ -1638,3 +1638,11 @@ Without reloading the kernel driver, the same private Vulkan library rendered si
 The isolated X11 test repeated keyboard movement, turning, jumping and firing. A separate 90-frame desktop window check with mouse capture disabled completed 115 submissions at 29.34 FPS. Both runs passed the closing driver checks. The desktop check counted frame reports and fences without capturing the display.
 
 The driver binary was unchanged from Round 377. Relative to Round 380, the game cap rose from 15 to 30 FPS, the wait before each permit after the first five submissions fell from 35 to 10 ms, and the isolated exit threshold rose from 360 to 1,800 frames. Measurements use the elapsed monotonic time between the first and last game frame reports. Rendering used the private buffer-based texture path and a supervised graphics queue. The earlier board hangs remain relevant. This covers about 66 seconds of one level, with sound, GPU lightmap updates and compute water warp disabled.
+
+## Round 383 — Normal launcher, movement and console exit
+
+The standard 30 FPS launcher ran without an automatic exit threshold in an isolated X11 window. The test left the client at spawn for most of the run, then held W for 1.3 seconds and entered `quit` through the game console. The player moved from (480, −352, 88.03) to (480, −50.08, 36.55). The before and after captures differed. The application exited normally after 1,620 gameplay frames and 1,981 successful fence waits, averaging 28.21 FPS.
+
+Across eight separate vkQuake processes on this boot, the 4700S completed **4,044 gameplay frames and 5,241 graphics submissions**. This aggregate includes the two short desktop checks. It is not a continuous endurance test. One graphics marker and six WoodenEye submissions account for the remaining seven graphics jobs. At the final check the driver reported 5,248 graphics jobs, matching target, processed and written fence values of 10,496, no blocked submissions and zero outstanding module references. The compute counter stayed at its initial marker value.
+
+The tested scope remains the shareware E1M1 map, a 320×240 window, the experimental per-submission supervisor, and the private RADV library. Other maps and resolutions, long play sessions, sound and networking remain unverified.
