@@ -2455,3 +2455,7 @@ Stock round 481, eight eligible graphics CUs, 60 FPS pacing removed, immediate p
 | 1280×720 | 133.07 | 99.42 | 78 / 88 | 1.114 / 1.257 | 52.75 C |
 
 Current comparisons and diode peaks use 201 samples between first and last presentation per run. The reference is GPU IDD 70 at 0.925 V feedback. Ratios assume proportional current. No amps or MOSFET temperature calibration is available. The 1% low is 1000 divided by the mean of the slowest 1% of intervals in milliseconds. The tools/round483-rails files also include setup and cleanup.
+
+## Round 484 — 30 seconds of uncapped 720p on the reuse candidate
+
+Same stock eight-CU graphics mask and camera rotation. The 30.052 s run presented 4,041 frames at 134.43 FPS, with a 100.40 FPS 1% low and 12.247 ms worst frame interval. Of 4,164 submissions, 4,163 used the new branch. All 8,328 fence signals succeeded. No fallback, GPU or storage issue surfaced and the idle check passed. The monitor recorded 1,194 samples between presentations with GFX IDD median 78, peak 89 and a relative voltage × IDD proxy of 1.114 median and 1.271 peak. The hottest GPU sample reached 53.5 C. This duration is shorter than the previous hang window.
