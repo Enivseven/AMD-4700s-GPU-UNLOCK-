@@ -1756,3 +1756,17 @@ A replay of the BC-250 reference walk matched the earlier BC-250 run at ten of t
 The first slot test used the low pair (0x003) across all four shader arrays. The graphics preamble reported pixel CU_EN 0x003 and hull CU_EN 0x003. All 24 logged NGG register calculations had the same final mask and zero late allocation. The driver preserved the upper register fields and left the separate compute destination words alone. This makes eight CUs eligible. The pre-existing LATE254 line describes a calculation before the final field override.
 
 All 12 frames matched the frozen BC-250 reference set at their respective indices. All 23 graphics submissions completed. Sampled CPU Tctl peaked at 67.25 °C and the lowest sampled fan speed was 2,960 RPM. The post-run health check passed with zero outstanding references. This is a short group test and cannot attribute a pixel to a single CU. [Graphics changes and checks](../tools/wgp394/).
+
+## Round 396 — Slot 1 graphics fault at stock
+
+With 0x00C across the four arrays, five vkQuake submissions completed. Submission 6 returned VK_ERROR_DEVICE_LOST before the first frame capture. The kernel reported GFXHUB page faults including VMID 3. The last graphics fence was 31710 with completion and writeback at 31709. The compute fence stayed settled at 53. Native work was blocked with a deferred release and one outstanding module reference. Peak sampled CPU Tctl was 67.625 °C. Work stopped for reboot.
+
+| Slot | Mask | WGP indices | Individual Vulkan compute | Balanced vkQuake |
+|---:|---:|---|---|---|
+| 0 | 0x003 | 0, 5, 10, 15 | 4/4 pass | 12/12 frames pass |
+| 1 | 0x00C | 1, 6, 11, 16 | 4/4 pass | Failed before frame 1 |
+| 2 | 0x030 | 2, 7, 12, 17 | 4/4 pass | Pending |
+| 3 | 0x0C0 | 3, 8, 13, 18 | 4/4 pass | Pending |
+| 4 | 0x300 | 4, 9, 14, 19 | 4/4 pass | Pending |
+
+Exclude slot 1 from cumulative testing. The failure does not isolate a defective WGP or establish a cause. No clock or voltage changes were made.
