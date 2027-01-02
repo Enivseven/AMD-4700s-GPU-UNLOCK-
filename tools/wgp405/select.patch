@@ -1,0 +1,28 @@
+--- a/src/amd/common/ac_cmdbuf.c
++++ b/src/amd/common/ac_cmdbuf.c
+@@ -68,9 +68,22 @@
+ 
+    ac_pm4_set_reg(pm4, R_00B834_COMPUTE_PGM_HI, S_00B834_DATA(info->address32_hi >> 8));
+ 
+-   for (unsigned i = 0; i < 2; ++i)
+-      ac_pm4_set_reg(pm4, R_00B858_COMPUTE_STATIC_THREAD_MGMT_SE0 + i * 4,
+-                     i < info->max_se ? compute_cu_en : 0x0);
++   const char *target = getenv("LAB_GROUP399");
++   if (target) {
++      char *end;
++      unsigned long mask = strtoul(target, &end, 16);
++      if (!cyan || info->max_se != 2 || info->max_sa_per_se != 2 ||
++          info->gfx_level != GFX10 || compute_cu_en != 3 ||
++          *end || strlen(target) != 3 || !mask || mask > 1023 ||
++          ((mask ^ (mask >> 1)) & 0x155) || (mask & 0x00c))
++         abort();
++      const uint32_t both = mask | (mask << 10);
++      fprintf(stderr, "GROUP399 %s %08x %08x\n", target, both, both);
++      for (unsigned i = 0; i < 2; ++i)
++         ac_pm4_set_reg(pm4, R_00B858_COMPUTE_STATIC_THREAD_MGMT_SE0 + i * 4, both);
++   } else {
++      abort();
++   }
+ 
+    for (unsigned i = 2; i < 4; ++i)
+       ac_pm4_set_reg(pm4, R_00B864_COMPUTE_STATIC_THREAD_MGMT_SE2 + (i - 2) * 4,

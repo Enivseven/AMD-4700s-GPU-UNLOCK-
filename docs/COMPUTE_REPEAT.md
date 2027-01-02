@@ -1829,3 +1829,9 @@ The balanced mask 0x0F3 excludes slot 1. Both compute destination words were 0x3
 ## Round 404 — Stock scaling with 32 eligible CUs
 
 The balanced mask 0x3F3 excludes slot 1. Both compute destination words were 0xFCFF3. A single dispatch of 32 workgroups with one invocation each matched 1,344 CPU values and preserved all 64 guard words. vkQuake completed 23 graphics submissions and matched all 12 indexed BC-250 frame references. PS, HS and 24 NGG mask calculations agreed. Both workload windows passed fault, fence and module reference checks. Peak sampled CPU Tctl was 62.0 °C during compute and 69.125 °C during graphics. Minimum sampled fan speed was 2986 RPM. The settings measure eligibility. Concurrent physical occupancy was not measured.
+
+## Round 405 — Geometry 0x003 and pixels 0x003 at stock
+
+With geometry and hull mask 0x003 and pixel mask 0x003, the 12 vkQuake captures matched the indexed BC-250 references. All 23 graphics submissions completed with zero outstanding references and clean fault checks. Peak sampled CPU Tctl was 69.25 °C and the lowest sampled fan speed was 2986 RPM. The graphics fields are shared across the four arrays. This test cannot determine which physical WGP processed any given fragment.
+
+This was the control for a separate pixel-mask build. Q3 readback after the cumulative sweep still showed locked 500 MHz and nominal 0.900 V. The [stage split and cumulative compute changes](../tools/wgp405/) use separate private builds. The PS change is relative to Round 372 and the combined compute change is relative to Round 256. The cumulative shader dispatch uses 32 groups of one invocation, one per output row.
