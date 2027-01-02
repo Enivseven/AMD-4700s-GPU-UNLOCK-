@@ -2300,3 +2300,13 @@ The remote recorder retained 108 samples. At the first vk-submit checkpoint the 
 The final checkpoint precedes the host copy and comparison. Later dispatches did not have blocking checkpoints, so the 200 ms sampling gap could also contain more work. Neither output verification nor a second dispatch was captured. The evidence cannot distinguish readback, later submissions or a power transient. The earlier single dispatch is insufficient evidence of gaming stability.
 
 Testing stopped before the above-1-GHz point or vkQuake. The hard hang prevented a confirmed stock restore. After reboot both mounts were writable, Btrfs device counters were zero, SMART counts were unchanged and persistent crash storage was empty. No post-reboot clock reading was taken.
+
+## Round 465 — Hard hang late in the 750 MHz eight-CU run
+
+The 20-second check failed at 750 MHz and nominal 0.900 V, before the 857 MHz or game checks. The launcher required locked DID 0x10 and VID 0x68 before proceeding. The shader requested 0x003 per array with WGP 11 excluded and ran 512 iterations per output. See the [remote sample timeline](../tools/round465-750mhz.csv). The checkpoint column retains the last acknowledged stage while the timed loop runs.
+
+Both initial copies and comparisons passed. The remote recorder kept another 18.616 seconds of telemetry from the second comparison checkpoint. The compute precommit count advanced from 3 to 1,107 over that interval, including 12 new submissions in the final 200 ms. Subtracting the earlier driver marker gives 1,106 test submissions overall. Since one dispatch must verify before the next, at least 1,105 passed host verification. The final observed target, processed and written fence values all matched at 2,231. No final comparison or clean exit was captured.
+
+During that interval Tctl peaked at 56 °C and both VRAM and GTT usage remained constant at 2,269,184 and 11,845,632 bytes. The monitored fault and storage checks had no recorded errors. The crash occurred before the observed run could reach its normal timeout. At 1 GHz the last remote observation was the first fence return. Neither run establishes a single cause. The evidence leaves both power or clock instability and driver behavior under repeated submission open. CPU Tctl does not measure the graphics rail or VRM.
+
+Testing stopped. The rebooted system had writable Btrfs mounts, zero device error counters, unchanged SMART counts and no persistent crash record. A matched 20-second run at 500 MHz has not been established. The prior 500 MHz checks were shorter.
