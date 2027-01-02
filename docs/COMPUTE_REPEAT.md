@@ -1622,3 +1622,9 @@ The isolated X11 run completed **360 vkQuake gameplay frames and 570 fenced grap
 ![The Slipgate Complex on the 4700S at frame 60](quake380.png)
 
 The measured rate was 13.45 gameplay frames per second between the first and last frame reports at 320×240. This includes capture overhead, a 15 FPS game cap and a 35 ms wait before each permit after the first five submissions. It does not establish uncapped throughput, long-session stability or reliable operation on other levels.
+
+## Round 381 — Desktop vkQuake and a second game on the same driver
+
+The 4700S ran vkQuake on the desktop X display for 90 gameplay frames. The 320×240 window test disabled mouse capture and exited automatically after 135 successful graphics submissions. It averaged 13.94 FPS under the 15 FPS cap. The earlier isolated test covered keyboard movement. [Engine changes and conditions](../tools/vkquake381/)
+
+Without reloading the kernel driver, the same private Vulkan library rendered six WoodenEye frames using SDL Vulkan. All 663,552 captured bytes matched the BC-250 reference. No X11 read retry was needed. Both closing checks passed. The two programs use different rendering options and supervised submissions. These results do not imply general Vulkan compatibility.

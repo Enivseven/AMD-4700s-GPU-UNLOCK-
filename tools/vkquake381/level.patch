@@ -1,0 +1,122 @@
+--- a/Quake/gl_screen.c
++++ b/Quake/gl_screen.c
+@@ -1020,6 +1020,16 @@
+ 	if (!scr_initialized || !con_initialized || in_update_screen)
+ 		return; // not initialized yet
+ 
++	// Direct map test: skip console-only frames until the first signon.
++	static qboolean entered_level;
++	if (!entered_level && COM_CheckParm ("-directlevel"))
++	{
++		if (cls.signon != SIGNONS || !cl.worldmodel)
++			return;
++		entered_level = true;
++		fprintf (stderr, "LEVEL375 signed on\n");
++	}
++
+ 	in_update_screen = true;
+ 
+ 	vid.numpages = (gl_triplebuffer.value) ? 3 : 2;
+--- a/Quake/gl_draw.c
++++ b/Quake/gl_draw.c
+@@ -321,9 +321,26 @@
+ 	pic->pic.width = dat->width;
+ 	pic->pic.height = dat->height;
+ 
+-	gl.gltexture = TexMgr_LoadImage (
+-		NULL, path, dat->width, dat->height, SRC_INDEXED, dat->data, path, sizeof (int) * 2,
+-		texflags | TEXPREF_NOPICMIP); // johnfitz -- TexMgr
++	// Keep the full console layout, but bound the sampled image to 64 KiB.
++	if (!strcmp (path, "gfx/conback.lmp") && COM_CheckParm ("-smallconsole") &&
++		dat->width == 640 && dat->height == 512)
++	{
++		// Texture reloads retain this pointer after COM_LoadTempFile expires.
++		static byte pixels[128 * 128];
++		for (int y = 0; y < 128; ++y)
++			for (int x = 0; x < 128; ++x)
++				pixels[y * 128 + x] = dat->data[(4 * y + 2) * 640 + 5 * x + 2];
++		gl.gltexture = TexMgr_LoadImage (
++			NULL, path, 128, 128, SRC_INDEXED, pixels, "", (src_offset_t)pixels,
++			TEXPREF_NEAREST | TEXPREF_NOPICMIP);
++		fprintf (stderr, "Console background 640x512 -> 128x128 nearest\n");
++	}
++	else
++	{
++		gl.gltexture = TexMgr_LoadImage (
++			NULL, path, dat->width, dat->height, SRC_INDEXED, dat->data, path, sizeof (int) * 2,
++			texflags | TEXPREF_NOPICMIP); // johnfitz -- TexMgr
++	}
+ 	gl.sl = 0;
+ 	gl.sh = 1;
+ 	gl.tl = 0;
+--- a/Quake/host.c
++++ b/Quake/host.c
+@@ -932,6 +932,37 @@
+ 	}
+ 
+ 	host_framecount++;
++	if (cls.signon == SIGNONS && COM_CheckParm ("-tracklevel"))
++	{
++		static unsigned frame;
++		const float *pos = cl.entities[cl.viewentity].origin;
++		fprintf (stderr, "PLAY379 %u %g %g %g\n", ++frame, pos[0], pos[1], pos[2]);
++		if ((COM_CheckParm ("-keytest379") && frame == 360) || (COM_CheckParm ("-windowtest380") && frame == 90))
++			Cbuf_AddText ("quit\n");
++	}
++	if (cls.signon == SIGNONS && COM_CheckParm ("-shortwalk"))
++	{
++		static int walkframe;
++		const float *pos = cl.entities[cl.viewentity].origin;
++		fprintf (stderr, "WALK375 %d %g %g %g\n", ++walkframe, pos[0], pos[1], pos[2]);
++		if (walkframe == 3) Cbuf_AddText ("+forward\n");
++		if (walkframe == 9) Cbuf_AddText ("-forward\n");
++		if (walkframe == 12) Cbuf_AddText ("quit\n");
++	}
++	if (cls.signon == SIGNONS && COM_CheckParm ("-testmovement"))
++	{
++		static int frames;
++		++frames;
++		if (frames == 20 || frames == 50)
++		{
++			const float *pos = cl.entities[cl.viewentity].origin;
++			Con_Printf ("Movement test %d: %g %g %g\n", frames, pos[0], pos[1], pos[2]);
++			Cbuf_AddText ("screenshot\n");
++		}
++		if (frames == 23) Cbuf_AddText ("+forward\n");
++		if (frames == 45) Cbuf_AddText ("-forward\n");
++		if (frames == 54) Cbuf_AddText ("quit\n");
++	}
+ }
+ 
+ void Host_Frame (double time)
+--- a/Quake/gl_vidsdl.c
++++ b/Quake/gl_vidsdl.c
+@@ -422,7 +422,7 @@
+ 			Sys_Error ("Couldn't create window: %s", SDL_GetError ());
+ 
+ 		SDL_VERSION (&sys_wm_info.version);
+-		if (!SDL_GetWindowWMInfo (draw_context, &sys_wm_info))
++		if (strcmp (SDL_GetCurrentVideoDriver (), "offscreen") && !SDL_GetWindowWMInfo (draw_context, &sys_wm_info))
+ 			Sys_Error ("Couldn't get window wm info: %s", SDL_GetError ());
+ 
+ 		previous_display = -1;
+@@ -1801,7 +1801,7 @@
+ #endif
+ 		if (err != VK_SUCCESS)
+ 		{
+-			Sys_Error ("Couldn't create swap chain");
++			Sys_Error ("Could not create swap chain (%d, %ux%u, format %u)", err, vid.width, vid.height, swap_chain_format);
+ 		}
+ 	}
+ 	num_images_acquired = 0;
+--- a/Quake/main_sdl.c
++++ b/Quake/main_sdl.c
+@@ -52,7 +52,7 @@
+ 	{ /*reject running under older SDL versions */
+ 		Sys_Error ("You need at least v%d.%d.%d of SDL to run this game.", SDL_MIN_X, SDL_MIN_Y, SDL_MIN_Z);
+ 	}
+-	if (SDL_VERSIONNUM (sdl_version->major, sdl_version->minor, sdl_version->patch) >= SDL_NEW_VERSION_REJECT)
++	if (sdl_version->major >= 3)
+ 	{ /*reject running under newer (3.x) SDL */
+ 		Sys_Error (
+ 			"Your version of SDL library is incompatible with me.\n"
