@@ -1912,3 +1912,11 @@ Stock Q3 readings before and after initialization confirmed locked 500 MHz and V
 Mesa confirmed the 34-CU topology. Graphics requested only slots 0 and 1 (0x00F), with slot 0 available in every array. PS and HS fields matched and all 24 NGG calculations reported 0x00F with zero late allocation. All 23 vkQuake submissions completed, including submission 6. All 12 indexed frames matched the BC-250 reference set. No GPU page faults appeared in the test window. Graphics and compute fences finished at 48 and 19 with zero outstanding module references. Peak sampled CPU Tctl was 65.875 °C and the minimum fan speed was 3,000 RPM.
 
 This passes the mixed-slot test with WGP 1 as the sole eligible slot-1 candidate. Compute directly measured placement. The graphics test established eligibility and output correctness without logging physical graphics wave IDs. It does not qualify all 34 enabled CUs together. Tests B, C and D remain pending.
+
+## Round 414 — Test B passes with WGP 6 eligible
+
+Static profile 0xD excluded WGPs 1, 11 and 16. Q3 confirmed locked 500 MHz and nominal 0.900 V before and after initialization. Indexed readback and all 1,920 sums and guards passed. Hardware IDs covered exactly the expected 17 WGPs (SE0 0x03070305, SE1 0x03050305), with WGP 6 in SE0/SA1 the only slot-1 location observed.
+
+Mesa checked the 34-CU topology. PS and HS fields matched the requested 0x00F graphics mask and all 24 NGG calculations matched with zero late allocation. All 23 vkQuake submissions completed, including submission 6. All 12 indexed captures matched the BC-250 references. No GPU page faults appeared in the test window. Graphics and compute fences finished at 48 and 19, with zero outstanding references. Peak sampled CPU Tctl was 67.75 °C and minimum fan speed was 3,000 RPM.
+
+Tests A and B both passed with slot 0 available across all four shader arrays. Graphics eligibility is verified, while physical wave IDs were measured only for compute. Neither result establishes the maximum combined graphics count. Tests C and D remain pending.
