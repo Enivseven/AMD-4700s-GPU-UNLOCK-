@@ -4,7 +4,7 @@ from pathlib import Path as P
 assert __debug__
 def audit(s,mask):
  assert 1<=mask<=15
- assert not re.search(r'page fault|WARNING:|BUG:|Oops:|partial124|hardware fence pending|queue not drained|MODE1 reset|stop unconfirmed',s,re.I)
+ assert not re.search(r'page fault|WARNING:|\bBUG:|Oops:|partial124|hardware fence pending|queue not drained|MODE1 reset|stop unconfirmed',s,re.I)
  wanted=[0x03070307]*2
  for bank in range(4):
   se,sa=divmod(bank,2)

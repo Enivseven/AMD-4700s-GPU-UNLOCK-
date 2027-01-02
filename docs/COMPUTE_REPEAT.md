@@ -1864,3 +1864,7 @@ The slot 1 association reproduced with either stage assignment across three boot
 The 13fd initialization path cleared GC_USER_SHADER_ARRAY_CONFIG immediately after the normal per-array mask setter. The later WGP wake check also expected zero in every bank. A stock disable_cu parameter alone would not preserve a per-array selection in this test build.
 
 The [separate diagnostic patch and checker](../tools/slot408/) apply only local WGP 1, selected by one bit per SE × 2 + SA bank, using the existing indexed initialization path. Readback is checked again after wake. The existing hardware-ID vector-add survey requests every physical position with 4, 8, 16 and 32 workgroups. Its destination mask stays wide. The offline check requires exact raw ID coverage of the remaining locations and intact guards. A mask readback alone cannot pass the test. The pilot requests bank 0 only. Q3 readback before loading the test build confirmed 500 MHz locked and nominal 0.900 V. Hardware results pending.
+
+## Round 409 — Offline placement-check validation
+
+An offline fixture assembled from archived control logs caught a false positive where a case-insensitive kernel bug check matched the end of the word debug. The corrected audit requires a word boundary. It accepted a synthetic 19-location fixture and rejected three alterations covering a forbidden raw ID, a bad register readback and a guard change. These are parser tests only.
