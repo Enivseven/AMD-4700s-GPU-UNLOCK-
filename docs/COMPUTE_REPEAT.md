@@ -2198,3 +2198,11 @@ Across 300 presentation intervals the measured rate was 59.76 FPS. Frame times w
 The 38-CU static profile excluded WGP 11. PS, HS and NGG requested mask 0x3ff. This tests eligible graphics CUs, without measuring per-wave occupancy or rail power. Q3 readbacks before and after the test confirmed locked PLL7 DID 0x12 and VID 0x70 (0.850 V nominal). The E1M1 run used a 60 FPS cap with synchronous fence checks, Xvfb and no per-frame capture.
 
 Across 300 presentation intervals the measured rate was 59.75 FPS. Frame times were 15.178 / 16.736 / 18.498 ms (minimum / median / maximum). The run completed 341 graphics submissions, with fence counter 5464 → 6146. CPU Tctl peaked at 64.0 °C and the final one-second median was 56.8125 °C. These readings cannot establish steady-state VRM temperature. Sampled peaks were 2.18 MiB VRAM and 172.22 MiB GTT. No new GPU fault or storage error was detected. Post-run idle checks held for 120 seconds with zero module references.
+
+## Round 451 — Vulkan compute stress at 128 iterations per output
+
+A preliminary 128-iteration run ended at the host time limit after 171 verified dispatches, before the next submission. All observed fences settled. The revised check copies mapped memory into CPU memory before comparing every word and ends at five seconds or 300 dispatches, whichever comes first.
+
+At 500 MHz and nominal 0.900 V, mask 0x003 per array requested eight CUs with WGP 11 excluded. The shader ran 4,096 groups of 64 lanes per dispatch, rotating input indices between submissions. The CPU checked all 78,381,056 output words, source data, two controls and 190 guard words across 299 dispatches. All passed, covering 10,032,775,168 integer loop iterations. The shader also passed a software Vulkan check against the CPU reference.
+
+One dispatch was outstanding at a time, capped at 60 per second. Elapsed time was 5.019 s. Median and maximum host submit-to-fence times were 1.425 and 1.557 ms. Compute fence targets advanced from 365 to 963. Sampled CPU Tctl peaked at 61.750 °C. VRAM and GTT peaked at 2.16 and 11.30 MiB. No new GPU faults or storage errors were detected. Module references held at zero during 120 seconds of monitored idle. These short bursts cannot establish full-load stability, GPU occupancy or VRM temperature.
