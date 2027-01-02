@@ -1,0 +1,131 @@
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
+@@ -3084,6 +3084,7 @@
+  */
+ static DEFINE_SPINLOCK(native199_lock);
+ static LIST_HEAD(native199_holds);
++static unsigned int native341_holds;
+ 
+ struct native199_hold {
+ 	struct list_head node;
+@@ -3098,6 +3099,7 @@
+ 
+ 	spin_lock_irqsave(&native199_lock, flags);
+ 	list_del(&hold->node);
++	native341_holds--;
+ 	spin_unlock_irqrestore(&native199_lock, flags);
+ 	fput(hold->file);
+ 	kfree(hold);
+@@ -3140,6 +3142,7 @@
+ 	hold->file = get_file(file);
+ 	hold->fence = fence;
+ 	list_add(&hold->node, &native199_holds);
++	native341_holds++;
+ 	spin_unlock_irqrestore(&native199_lock, flags);
+ 	r = dma_fence_add_callback(fence, &hold->cb, native199_done);
+ 	if (r) {
+@@ -3451,6 +3454,8 @@
+ struct native317_counts {
+ 	u64 pre, other_vmid;
+ 	u32 target, processed, written;
++	u32 id341, vm341;
++	bool has_vm341;
+ 	bool sampled;
+ };
+ 
+@@ -3474,7 +3479,8 @@
+ }
+ 
+ /* Called under the same native user-VM condition as the vm218 message. */
+-void native317_precommit(struct amdgpu_ring *ring, u32 vmid, u32 seq)
++void native317_precommit(struct amdgpu_ring *ring, u32 vmid, u32 seq,
++			 bool has_vm, u32 vm_seq)
+ {
+ 	struct native317_counts *c = native317_select(ring);
+ 	unsigned long flags;
+@@ -3483,6 +3489,9 @@
+ 	if (c) {
+ 		c->pre++;
+ 		c->other_vmid += vmid != 1;
++		c->id341 = vmid;
++		c->has_vm341 = has_vm;
++		c->vm341 = has_vm ? vm_seq : 0;
+ 		c->target = seq;
+ 		c->sampled = false;
+ 	} else {
+@@ -3510,6 +3519,46 @@
+ 	spin_unlock_irqrestore(&native317_lock, flags);
+ }
+ 
++/* Separate snapshot so existing progress readers keep their exact ABI.
++ * Holds are counted under a different lock and may change between samples.
++ * No object references, register reads or changes to fence state.
++ */
++static int native341_get(char *buf, const struct kernel_param *kp)
++{
++	struct native317_stats s;
++	unsigned long flags;
++	unsigned int holds;
++	int blocked;
++
++	if (!native180_authorized())
++		return -EACCES;
++	spin_lock_irqsave(&native199_lock, flags);
++	holds = native341_holds;
++	spin_unlock_irqrestore(&native199_lock, flags);
++	spin_lock_irqsave(&native317_lock, flags);
++	s = native317_stats;
++	blocked = atomic_read(&native198_fault);
++	spin_unlock_irqrestore(&native317_lock, flags);
++
++	return scnprintf(buf, PAGE_SIZE,
++			 "v=1 blocked=%d holds=%u "
++			 "gfx=%llu,%u,%u,%u,%u,%u,%u,%u "
++			 "compute=%llu,%u,%u,%u,%u,%u,%u,%u\n",
++			 blocked, holds,
++			 s.gfx.pre, s.gfx.id341, s.gfx.has_vm341,
++			 s.gfx.vm341, s.gfx.target, s.gfx.processed,
++			 s.gfx.written, s.gfx.sampled,
++			 s.compute.pre, s.compute.id341, s.compute.has_vm341,
++			 s.compute.vm341, s.compute.target, s.compute.processed,
++			 s.compute.written, s.compute.sampled);
++}
++
++static const struct kernel_param_ops native341_ops = {
++	.get = native341_get,
++};
++module_param_cb(prime_stages341, &native341_ops, NULL, 0444);
++MODULE_PARM_DESC(prime_stages341, "13fd native VM and final fence targets, last progress and deferred file holds");
++
+ static int native317_get(char *buf, const struct kernel_param *kp)
+ {
+ 	struct native317_stats s;
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_ib.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_ib.c
+@@ -373,7 +373,14 @@
+ 	 */
+ 	if (vm && native199_binding(adev) && adev->pdev->device == 0x13fd &&
+ 	    compute122_active(adev) && ring->vm_hub == AMDGPU_GFXHUB(0)) {
+-		native317_precommit(ring, vmid, (u32)af->base.seqno);
++		/* The job retains its initialized VM fence until cleanup. A
++		 * zero sequence is valid after wrap, so carry presence separately.
++		 */
++		const struct dma_fence *vf = &job->hw_vm_fence->base;
++		bool has_vm = vf->ops && vf->context == af->base.context;
++
++		native317_precommit(ring, vmid, (u32)af->base.seqno, has_vm,
++				     has_vm ? (u32)vf->seqno : 0);
+ 		dev_info_ratelimited(adev->dev,
+ 				     "4700S prime: vm218 precommit ring=%s vmid=%u fence=%u ibs=%u\n",
+ 				     ring->name, (unsigned int)vmid,
+--- a/drivers/gpu/drm/amd/amdgpu/native317.h
++++ b/drivers/gpu/drm/amd/amdgpu/native317.h
+@@ -1,6 +1,7 @@
+ /* SPDX-License-Identifier: MIT */
+ #ifndef AMDGPU_NATIVE317_H
+ #define AMDGPU_NATIVE317_H
+-void native317_precommit(struct amdgpu_ring *ring, u32 vmid, u32 seq);
++void native317_precommit(struct amdgpu_ring *ring, u32 vmid, u32 seq,
++			 bool has_vm, u32 vm_seq);
+ void native317_progress(struct amdgpu_ring *ring);
+ #endif

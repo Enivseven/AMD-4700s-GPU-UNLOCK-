@@ -1394,3 +1394,20 @@ Three isolated runs of the existing six-frame W then A sequence matched all 663,
 R340 checked each of 19 journal snapshots against the closing capture. The last check before each graphics permit took 2.6–4.1 ms. The minimum pacing delay remained 200 ms after capturing the previous frame. The observed gaps between permits were 461, 255, 500, 266 and 233 ms. This comparison uses one run per version, includes input and storage delays and does not measure sustainable frame rate. The GPU driver and game binary stayed unchanged. The longer session limit remains unresolved.
 
 [Journal reader and supervision notes](../tools/journal340/)
+
+## Round 341 — Distinguishing VM setup from graphics completion
+
+I checked the saved kernel module build IDs against the recorded IDs for the R234, R252, R260 and R279 sessions. In each associated tree, amdgpu_ids.c requests a flush on the native path. amdgpu_vm.c emits a setup fence when flushing. amdgpu_ib.c emits the final fence after the indirect buffers. amdgpu_fence.c increments the same ring sequence for each emitted fence.
+
+| Saved run | Last two logged graphics targets | Last sampled processed and written sequence |
+|---|---|---|
+| R234 | 138, 140 | 139 |
+| R252 | 52, 54 | 53 |
+| R260 | 144, 146 | 145 |
+| R279 | 46, 48 | 47 |
+
+The pattern is consistent with the ring reaching a VM-stage fence while the final job remained outstanding. The old logs omitted the VM fence ID. This is an inference. It neither confirms a correct translation nor identifies the failing operation. The differing VMIDs in the precommit and fault records remain unexplained.
+
+The [incremental R341 diagnostic patch](../tools/stages341/) records actual same-context setup and final fence targets and counts deferred file holds. It leaves GPU commands and completion semantics unchanged. The module compiled and linked with the expected kernel release. Kbuild warned about a compiler version difference and skipped BTF because vmlinux was unavailable. The module has not been loaded. The working R317 binding passed its closing health check.
+
+Host tests preserved the prior output byte for byte, including 40,000 concurrent counter updates. The new reader accepted eleven paired fixtures and rejected forty malformed or changing pairs. Separate file and fence stubs covered duplicate closes, callback races, failed allocations and balanced releases. No historical fault workload was replayed.
