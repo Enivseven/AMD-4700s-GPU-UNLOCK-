@@ -1,0 +1,75 @@
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_ib.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_ib.c
+@@ -54,6 +54,32 @@
+ 	       ring->vm_hub == AMDGPU_GFXHUB(0) && count == 2 &&
+ 	       (job->preamble_status & AMDGPU_PREAMBLE_IB_PRESENT) &&
+ 	       ibs[0].flags == AMDGPU_IB_FLAG_PREAMBLE && !ibs[1].flags;
++}
++
++/* Optional native 13fd comparison. Preserve the preamble IB, VM flush,
++ * pipeline sync and true switches. Change only the context-control load.
++ */
++static bool prime_reuse481;
++module_param_named(prime_reuse481, prime_reuse481, bool, 0444);
++MODULE_PARM_DESC(prime_reuse481, "13fd tagged same-context reuse after VM sync");
++static atomic64_t reused481 = ATOMIC64_INIT(0);
++
++static int show_reused481(char *buf, const struct kernel_param *kp)
++{
++	return scnprintf(buf, PAGE_SIZE, "%lld\n",
++			 (long long)atomic64_read(&reused481));
++}
++
++static const struct kernel_param_ops reused481_ops = { .get = show_reused481 };
++module_param_cb(prime_reused481, &reused481_ops, NULL, 0444);
++
++static bool native481_reuse(bool tagged_same, bool synced, u64 context,
++			    const struct amdgpu_job *job)
++{
++	return prime_reuse481 && tagged_same && synced && context && job &&
++		job->vm_needs_flush && job->vmid == 1 &&
++		job->preamble_status == AMDGPU_PREAMBLE_IB_PRESENT &&
++		!job->preemption_status;
+ }
+ 
+ #define AMDGPU_IB_TEST_TIMEOUT	msecs_to_jiffies(1000)
+@@ -159,6 +185,7 @@
+ 	u64 shadow_va, csa_va, gds_va;
+ 	int vmid = AMDGPU_JOB_GET_VMID(job);
+ 	bool track471 = false;
++	bool tagged_same481 = false, reuse481 = false;
+ 	bool need_pipe_sync = false;
+ 	unsigned int cond_exec;
+ 	unsigned int i;
+@@ -236,9 +263,10 @@
+ 
+ 	need_ctx_switch = ring->current_ctx != fence_ctx;
+ 	if (!need_ctx_switch && native235_reload(adev, ring, job, ibs, num_ibs)) {
++		tagged_same481 = true;
+ 		need_ctx_switch = true;
+ 		dev_info_ratelimited(adev->dev,
+-				     "4700S prime: ctx235 tagged graphics reload vmid=%u\n",
++				     "4700S prime: ctx235 tagged graphics reload request vmid=%u\n",
+ 				     (unsigned int)vmid);
+ 	}
+ 	if (ring->funcs->emit_pipeline_sync && job &&
+@@ -289,7 +317,9 @@
+ 	if (job && ring->funcs->emit_cntxcntl) {
+ 		status |= job->preamble_status;
+ 		status |= job->preemption_status;
+-		amdgpu_ring_emit_cntxcntl(ring, status);
++		reuse481 = native481_reuse(tagged_same481, need_pipe_sync, fence_ctx, job);
++		amdgpu_ring_emit_cntxcntl(ring, reuse481 ?
++					 status & ~AMDGPU_HAVE_CTX_SWITCH : status);
+ 	}
+ 
+ 	/* Setup initial TMZiness and send it off.
+@@ -386,6 +416,8 @@
+ 	amdgpu_ring_commit(ring);
+ 	if (track471)
+ 		native471_event(ring, N471_COMMIT);
++	if (reuse481)
++		atomic64_inc(&reused481);
+ 
+ 	return 0;
+ 

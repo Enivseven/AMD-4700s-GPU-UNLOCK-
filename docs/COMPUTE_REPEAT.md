@@ -2432,3 +2432,9 @@ No evidence establishes which component stopped first. The stock graphics hang r
 [Telemetry source, usage and calibration notes](../tools/4700s-telemetry/README.md) include all 32 GPU diodes, both SVI2 feedback words, raw current codes, separate commanded GPU VID, clock status and a same-rail comparison tool. The fixed-address module uses the kernel SMN read API. The remote monitor now includes these samples.
 
 The 95 idle records matched the remote copy. Over 18.89 seconds GFX IDD ranged from 70 to 71 with median 70. Reported GFX voltage was 0.925 V with nominal 0.900 V commanded. CPU IDD ranged from 3 to 36 with median 4. The maximum die sensor reading was 52.25 C. The GPU was not stressed. No independent current calibration is available, so measured amps, watts and VRM headroom remain unknown. The earlier failed graphics test predates current sampling.
+
+## Round 481 — Isolate a forced same-context load
+
+Built candidate 23813cb842d277e1763b59d17dd8f790ee101743 against round 474. The opt-in prime_reuse481 flag preserves the explicit preamble, VM flush, pipeline sync and normal first-use and context-switch handling. For an eligible repeated native graphics job on VMID 1 with no preemption, it removes the forced switch flag only from the CONTEXT_CONTROL emission. A read-only count tracks commits taking this path.
+
+An offline C test of the extracted predicate, call and GFX10 packet emitter passed 1,024 flag combinations and a null-job case. The selected case emitted control word 0x80000000 instead of 0x91018003. The test expects build-dir.txt pointing at a patched build root containing amd/amdgpu. Packet selection is verified offline. This is an experiment, with no stability result yet.
