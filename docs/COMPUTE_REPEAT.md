@@ -2483,3 +2483,13 @@ No sustained rail collapse was observed. Sampling cannot exclude fast transients
 The retained vkQuake command logs from rounds 478 and 485 agree. Each has PS 0x003f0003, HS 0x0003003f and 24 NGG entries with CU mask 0x003 and zero late allocation. Compute static thread management words at 0xb858 and 0xb85c were each 3. These are command-stream fields. They do not measure wave occupancy.
 
 The graphics group included WGPs 0, 5, 10 and 15. WGP 10 shares SE1/SA0 with disabled WGP 11. Logical numbering does not establish physical adjacency or a second defect. The next controlled comparison selects graphics slot 3 (0x0c0, WGPs 3, 8, 13 and 18) on the same round 481 driver. Compute fields stay fixed. A group comparison cannot isolate an individual WGP.
+
+## Round 488 — Slot 3 also hung during uncapped 320×240
+
+Stock 500 MHz, nominal 0.900 V, static WGP 11 exclusion, round 481 driver. Placement, 1,920 sums and guards passed across 19 WGPs. The paced control matched all twelve frames exactly, with PS 0x003f00c0, HS 0x00c0003f and 24 NGG entries at 0x0c0. The uncapped supervisor required the same PS and HS fields before submission and checked NGG entries as emitted. The local uncapped command log did not survive. This verifies requested placement only.
+
+The remote recorder retained 1,941 consecutive samples through the interruption. The last sample was 4.124 seconds after the first observed context reuse in the 320×240 phase. During that phase graphics advanced by 2,732 commits and 5,464 successful signals. The last target, processed and writeback values were all 5,512. There were 19 more commits in the final 25 ms. No fallback or signal error was observed. No reliable FPS survived. The 720p stage was never reached.
+
+After reuse began, GPU IDD median/peak was 73/83 against the reference idle median of 70. Peak voltage × IDD was 1.178 times the idle reference. CPU IDD median/peak was 28/37. Tctl peaked at 57.625 °C and GPU diodes at 52.75 °C in this interval. See tools/round488-interrupted.csv including launch. These readings cannot establish absolute current, transient behavior or VRM temperature.
+
+Changing graphics eligibility from WGPs 0/5/10/15 to 3/8/13/18 did not prevent a hang. This weakens a graphics-only WGP 10 explanation. The compute fields and shared hardware and software paths remain relevant. No definitive cause. After reboot both mounts were writable, Btrfs counters zero, tracked SMART counts unchanged and pstore empty. No further GPU runs.
