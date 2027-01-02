@@ -1688,3 +1688,9 @@ The supervisor now keeps the total completed count separate from the renderer se
 A desktop Quake II session completed 8,192 frame submissions and 13,086 graphics jobs. Sampled peak CPU Tctl reached 70 °C and the lowest sampled fan reading was 2,960 RPM. The player reported occasional stutter. The launcher deliberately waits 12 ms per submission after startup and periodically syncs the log. The trace lacks the timing needed to assign a cause. The module reference count returned to zero, and the health and fence checks passed.
 
 With the GPU idle, a Q3-only telemetry snapshot returned PLL multiplier 40, requested and locked DID 0x20, and graphics VID 0x68 (500 MHz, nominal 0.900 V). No settings changed. The previous Round 134 raw-placement and guard audit passed again for all 40 individual selections. Those 1,740,800 checked sums belong to the earlier kernel tests. They do not establish per-WGP Vulkan compute or graphics health.
+
+## Round 391 — First single-pair Vulkan compute check
+
+All 20 requested pairs passed a pre-submit dry run with unchanged GPU counters. A thermal stop at 77.375 °C CPU Tctl prevented the first live attempt from starting. A later submission completed but was excluded because repeated preamble diagnostics interrupted the observer. The revised observer allows only identical mask reports in that position.
+
+With SE0 mask 0x3 and SE1 mask zero, the next run matched 1,344 CPU reference values, preserved the input and 64 guard words, and reproduced the saved output. The compute fence reached 15 and the graphics counter stayed unchanged. Peak sampled CPU Tctl was 74.125 °C. The post-run reference count was zero. This GPU has no VRM temperature reading. [Test sources and limits](../tools/wgp391/).

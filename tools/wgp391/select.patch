@@ -1,0 +1,27 @@
+--- a/src/amd/common/ac_cmdbuf.c
++++ b/src/amd/common/ac_cmdbuf.c
+@@ -68,9 +68,23 @@
+ 
+    ac_pm4_set_reg(pm4, R_00B834_COMPUTE_PGM_HI, S_00B834_DATA(info->address32_hi >> 8));
+ 
++   const char *target = getenv("LAB_WGP391");
++   uint32_t masks[2] = {compute_cu_en, compute_cu_en};
++   if (target) {
++      if (!cyan || info->max_se != 2 || info->max_sa_per_se != 2 ||
++          info->gfx_level != GFX10 || compute_cu_en != 3 ||
++          strlen(target) != 2 || target[0] < '0' || target[0] > '1' ||
++          target[1] < '0' || target[1] > '9')
++         abort();
++      const unsigned se = target[0] - '0';
++      const unsigned pos = target[1] - '0';
++      masks[1-se] = 0;
++      masks[se] = 3u << (2 * pos);
++      fprintf(stderr, "WGP391 %s %08x %08x\n", target, masks[0], masks[1]);
++   }
+    for (unsigned i = 0; i < 2; ++i)
+       ac_pm4_set_reg(pm4, R_00B858_COMPUTE_STATIC_THREAD_MGMT_SE0 + i * 4,
+-                     i < info->max_se ? compute_cu_en : 0x0);
++                     i < info->max_se ? masks[i] : 0x0);
+ 
+    for (unsigned i = 2; i < 4; ++i)
+       ac_pm4_set_reg(pm4, R_00B864_COMPUTE_STATIC_THREAD_MGMT_SE2 + (i - 2) * 4,
