@@ -1379,3 +1379,18 @@ A 64 → 32 → 24 → 16 → 10 digit classifier trained on 1,500 examples ran 
 Each pass checked 1,344 intermediate and output values, unchanged input bytes and 64 guard words. Journal and fence counters agreed for all ten batches. The two older two-layer examples produced the same output as R328. No new fault or pending reference appeared in the closing health check.
 
 The [updated SafeTensors worker](../tools/mlp337/) accepts two through seven dense layers. Software Vulkan checks covered every supported depth. Hardware verification covers two and four layers. The CPU stages intermediate GPU results and checks arithmetic. This experiment provides no throughput measurement or support for arbitrary model graphs.
+
+## Rounds 338–340 — WoodenEye presentation pacing on the 4700S
+
+Three isolated runs of the existing six-frame W then A sequence matched all 663,552 captured bytes from the earlier R326 run. Each completed six graphics jobs. All six frames in the final run also matched the BC-250 references. One earlier launch stopped at the temperature check before the game started. The updated launcher waits for the existing start threshold and retains the independent supervisor check.
+
+| Run | Change | First to sixth saved frame |
+|---|---|---:|
+| R326 | Earlier supervisor | 2.167 s |
+| R338 | In-process kernel journal reader | 2.000 s |
+| R339 | Synchronous preparation log before waiting, final check before permit | 1.989 s |
+| R340 | Scan session during play with full history checks at both ends | 1.722 s |
+
+R340 checked each of 19 journal snapshots against the closing capture. The last check before each graphics permit took 2.6–4.1 ms. The minimum pacing delay remained 200 ms after capturing the previous frame. The observed gaps between permits were 461, 255, 500, 266 and 233 ms. This comparison uses one run per version, includes input and storage delays and does not measure sustainable frame rate. The GPU driver and game binary stayed unchanged. The longer session limit remains unresolved.
+
+[Journal reader and supervision notes](../tools/journal340/)
