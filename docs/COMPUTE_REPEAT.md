@@ -2168,3 +2168,9 @@ Across 300 presentation intervals the measured rate was 59.73 FPS. Frame times w
 The 38-CU static profile excluded WGP 11. PS, HS and NGG requested mask 0x003. This tests eligible graphics CUs, without measuring per-wave occupancy or rail power. Q3 readbacks before and after the test confirmed stock PLL7 DID 0x18 and nominal VID 0x68. The E1M1 run used a 60 FPS cap with synchronous fence checks, Xvfb and no per-frame capture.
 
 Across 300 presentation intervals the measured rate was 54.52 FPS. Frame times were 16.175 / 18.076 / 25.625 ms (minimum / median / maximum). The run completed 344 graphics submissions, with fence counter 2048 → 2736. CPU Tctl peaked at 62.375 °C and the final one-second median was 54.4375 °C. These readings cannot establish steady-state VRM temperature. Sampled peaks were 2.18 MiB VRAM and 172.22 MiB GTT. No new GPU fault or storage error was detected. Post-run idle checks held for 120 seconds with zero module references.
+
+## Round 446 — Capped vkQuake at 1920x1080, 16 graphics CUs requested
+
+The 38-CU static profile excluded WGP 11. PS, HS and NGG requested mask 0x033. This tests eligible graphics CUs, without measuring per-wave occupancy or rail power. Q3 readbacks before and after the test confirmed stock PLL7 DID 0x18 and nominal VID 0x68. The E1M1 run used a 60 FPS cap with synchronous fence checks, Xvfb and no per-frame capture.
+
+Across 300 presentation intervals the measured rate was 59.75 FPS. Frame times were 15.32 / 16.691 / 18.0 ms (minimum / median / maximum). The run completed 341 graphics submissions, with fence counter 2736 → 3418. CPU Tctl peaked at 62.125 °C and the final one-second median was 55.0 °C. These readings cannot establish steady-state VRM temperature. Sampled peaks were 2.18 MiB VRAM and 172.22 MiB GTT. No new GPU fault or storage error was detected. Post-run idle checks held for 120 seconds with zero module references.
