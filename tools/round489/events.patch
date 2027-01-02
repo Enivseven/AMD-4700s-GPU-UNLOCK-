@@ -1,0 +1,101 @@
+--- a/drivers/gpu/drm/amd/amdgpu/native317.h
++++ b/drivers/gpu/drm/amd/amdgpu/native317.h
+@@ -9,4 +9,5 @@
+ void native471_event(struct amdgpu_ring *ring, enum native471_event event);
+ void native471_ready(struct amdgpu_ring *ring);
+ void native474_recheck(struct amdgpu_ring *ring);
++int native489_emit_vm(struct amdgpu_ring *ring, struct amdgpu_fence *af);
+ #endif
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_fence.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_fence.c
+@@ -102,7 +102,7 @@
+ }
+ 
+ /**
+- * amdgpu_fence_emit - emit a fence on the requested ring
++ * emit489 - emit a fence on the requested ring
+  *
+  * @ring: ring the fence is associated with
+  * @af: amdgpu fence input
+@@ -111,7 +111,7 @@
+  * Emits a fence command on the requested ring (all asics).
+  * Returns 0 on success, -ENOMEM on failure.
+  */
+-int amdgpu_fence_emit(struct amdgpu_ring *ring, struct amdgpu_fence *af,
++static int emit489(struct amdgpu_ring *ring, struct amdgpu_fence *af,
+ 		      unsigned int flags)
+ {
+ 	struct amdgpu_device *adev = ring->adev;
+@@ -130,7 +130,7 @@
+ 
+ 	amdgpu_fence_save_fence_wptr_start(af);
+ 	amdgpu_ring_emit_fence(ring, ring->fence_drv.gpu_addr,
+-			       seq, flags | AMDGPU_FENCE_FLAG_INT);
++			       seq, flags);
+ 	amdgpu_fence_save_fence_wptr_end(af);
+ 	amdgpu_fence_save_wptr(af);
+ 	pm_runtime_get_noresume(adev_to_drm(adev)->dev);
+@@ -158,6 +158,20 @@
+ 	rcu_assign_pointer(*ptr, dma_fence_get(fence));
+ 
+ 	return 0;
++}
++
++int amdgpu_fence_emit(struct amdgpu_ring *ring, struct amdgpu_fence *af,
++		      unsigned int flags)
++{
++	return emit489(ring, af, flags | AMDGPU_FENCE_FLAG_INT);
++}
++
++/* The final job interrupt retires both sequences. Keep VM writeback,
++ * reference accounting, cache operations and the fallback timer intact.
++ */
++int native489_emit_vm(struct amdgpu_ring *ring, struct amdgpu_fence *af)
++{
++	return emit489(ring, af, 0);
+ }
+ 
+ /**
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c
+@@ -44,6 +44,27 @@
+ #include "amdgpu_dma_buf.h"
+ #include "amdgpu_res_cursor.h"
+ #include "kfd_svm.h"
++#include "compute122.h"
++#include "native317.h"
++
++static bool prime_batch489;
++module_param_named(prime_batch489, prime_batch489, bool, 0444);
++MODULE_PARM_DESC(prime_batch489, "13fd native graphics VM writeback with final job IRQ");
++
++static bool batch489(struct amdgpu_ring *ring, struct amdgpu_job *job,
++		     bool sync, bool flush, bool mapping, bool cleaner)
++{
++	struct amdgpu_device *adev = ring->adev;
++
++	return prime_batch489 && sync && flush && !mapping && !cleaner &&
++	       adev->pdev->device == 0x13fd && native199_binding(adev) &&
++	       compute122_active(adev) && ring == &adev->gfx.gfx_ring[0] &&
++	       ring->vm_hub == AMDGPU_GFXHUB(0) && job->vm && job->vmid == 1 &&
++	       job->num_ibs == 2 && (job->preamble_status & AMDGPU_PREAMBLE_IB_PRESENT) &&
++	       job->ibs[0].flags == AMDGPU_IB_FLAG_PREAMBLE && !job->ibs[1].flags &&
++	       !job->gang_submit &&
++	       (u32)atomic_read(&ring->fence_drv.last_seq) == ring->fence_drv.sync_seq;
++}
+ 
+ /**
+  * DOC: GPUVM
+@@ -845,7 +866,11 @@
+ 	}
+ 
+ 	if (vm_flush_needed || pasid_mapping_needed || cleaner_shader_needed) {
+-		r = amdgpu_fence_emit(ring, job->hw_vm_fence, 0);
++		if (batch489(ring, job, need_pipe_sync, vm_flush_needed,
++			     pasid_mapping_needed, cleaner_shader_needed))
++			r = native489_emit_vm(ring, job->hw_vm_fence);
++		else
++			r = amdgpu_fence_emit(ring, job->hw_vm_fence, 0);
+ 		if (r)
+ 			return r;
+ 		fence = &job->hw_vm_fence->base;

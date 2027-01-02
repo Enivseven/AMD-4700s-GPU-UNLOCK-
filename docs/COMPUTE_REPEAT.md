@@ -2493,3 +2493,13 @@ The remote recorder retained 1,941 consecutive samples through the interruption.
 After reuse began, GPU IDD median/peak was 73/83 against the reference idle median of 70. Peak voltage × IDD was 1.178 times the idle reference. CPU IDD median/peak was 28/37. Tctl peaked at 57.625 °C and GPU diodes at 52.75 °C in this interval. See tools/round488-interrupted.csv including launch. These readings cannot establish absolute current, transient behavior or VRM temperature.
 
 Changing graphics eligibility from WGPs 0/5/10/15 to 3/8/13/18 did not prevent a hang. This weakens a graphics-only WGP 10 explanation. The compute fields and shared hardware and software paths remain relevant. No definitive cause. After reboot both mounts were writable, Btrfs counters zero, tracked SMART counts unchanged and pstore empty. No further GPU runs.
+
+## Round 489 — Keep two graphics fence writes and request one completion interrupt
+
+The round 487 paced control recorded 23 commits, 46 EOP handler entries and 46 successful signals. The VM flush and final job each request an interrupt before the same ring commit. Neither the last sample with zero pending fences nor earlier samples with one pending fence prove an interrupt failure.
+
+The opt-in prime_batch489 patch against round 481 keeps the VM writeback and all cache operations. It omits the intermediate interrupt only for a synchronized, otherwise drained native graphics ring with VMID 1, an explicit preamble and normal second IB, no gang, no cleaner and no PASID remap. The final job fence still interrupts. Compute and ordinary submissions keep their original path. This can delay VM fence notification until job completion. The existing timer and VM fault handling remain in place.
+
+The offline test in tools/round489 requires build-dir.txt pointing at a patched build root containing amd/amdgpu. It compiles the selector, emission wrappers and fence processing routine with mocked hardware, pointer operations and PM. It passed 100,000 simulated job interrupts, 200,000 ordered signals and 200,000 matching PM releases, including 32-bit wrap, split writebacks and duplicate observations. It does not simulate concurrent IRQs or prove hardware reliability.
+
+Built module ID 2c3ba168b997d2290c464273f539638ad1a059a1. Hardware validation pending.
