@@ -2477,3 +2477,9 @@ The last remote sample is a lower bound on observed runtime. Local presentation 
 GPU IDD median 79, peak 89, final 79 against an idle median of 70. Reported GPU voltage ranged from 0.91875 to 0.93125 V. Median and peak feedback voltage × IDD were 1.129 and 1.280 times the idle reference. All 40 final-second samples reported 0.925 V, with current codes 70–87 and maximum GPU diode 54 C. Full observed GPU peak 54.75 C, Tctl 64.5 C. Locked DID 24 and commanded VID 104 were unchanged. Sampled peaks were 2.18 MiB VRAM and 148.28 MiB GTT.
 
 No sustained rail collapse was observed. Sampling cannot exclude fast transients, and IDD does not establish amps or VRM temperature. The two endpoints occurred close in boot time but at different fence counts and driver ages. Two runs do not establish a periodic cause. Post-reboot Btrfs counters were zero, mounts writable, SMART counts unchanged and pstore empty. No retry. See tools/round485-interrupted.csv for the remote trace.
+
+## Round 486 — Graphics placement shared by the two interrupted runs
+
+The retained vkQuake command logs from rounds 478 and 485 agree. Each has PS 0x003f0003, HS 0x0003003f and 24 NGG entries with CU mask 0x003 and zero late allocation. Compute static thread management words at 0xb858 and 0xb85c were each 3. These are command-stream fields. They do not measure wave occupancy.
+
+The graphics group included WGPs 0, 5, 10 and 15. WGP 10 shares SE1/SA0 with disabled WGP 11. Logical numbering does not establish physical adjacency or a second defect. The next controlled comparison selects graphics slot 3 (0x0c0, WGPs 3, 8, 13 and 18) on the same round 481 driver. Compute fields stay fixed. A group comparison cannot isolate an individual WGP.
