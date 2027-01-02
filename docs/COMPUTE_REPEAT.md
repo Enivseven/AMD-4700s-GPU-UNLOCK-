@@ -2426,3 +2426,9 @@ The offline check in tools/round479-progress.py excludes startup before first pr
 The tested amdgpu_ids.c forces a VM flush on eligible native jobs. All 140 surviving rate-limited VM records already requested a flush before the override. amdgpu_vm.c emits a VM fence before the main submission fence. In amdgpu_ib.c, native235_reload additionally treats a tagged preamble and ordinary IB pair as a context switch on same-context reuse. All 140 surviving reload messages identify VMID 1. The switch flag affects CONTEXT_CONTROL state loads in gfx_v10_0.c. Simply turning off this override would still leave pipeline synchronization requested by the VM flush. Counts from the rate-limited journal cannot describe the final missing 37 seconds.
 
 No evidence establishes which component stopped first. The stock graphics hang remains a failure of the tested configuration. A controlled comparison would need to isolate the same-context reload from VM synchronization while preserving the original fault checks.
+
+## Round 480 — GPU thermal and CPU/GFX current readers with an idle reference
+
+[Telemetry source, usage and calibration notes](../tools/4700s-telemetry/README.md) include all 32 GPU diodes, both SVI2 feedback words, raw current codes, separate commanded GPU VID, clock status and a same-rail comparison tool. The fixed-address module uses the kernel SMN read API. The remote monitor now includes these samples.
+
+The 95 idle records matched the remote copy. Over 18.89 seconds GFX IDD ranged from 70 to 71 with median 70. Reported GFX voltage was 0.925 V with nominal 0.900 V commanded. CPU IDD ranged from 3 to 36 with median 4. The maximum die sensor reading was 52.25 C. The GPU was not stressed. No independent current calibration is available, so measured amps, watts and VRM headroom remain unknown. The earlier failed graphics test predates current sampling.
