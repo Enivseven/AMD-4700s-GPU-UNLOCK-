@@ -2246,3 +2246,11 @@ The BC-250 recorded 18 blocking checkpoints between launch and exit. The module 
 The 4700S requested mask 0x033 in each array, with WGP 11 excluded. Stock Q3 readings before and after the test confirmed 500 MHz and nominal 0.900 V. One 128-iteration dispatch passed all 262,144 output comparisons, source and control checks, and 190 guard words. Workload Tctl peaked at 59 °C. The following 120 seconds of idle had stable counters and zero module references. No new GPU fault or storage error was detected.
 
 Both successful eight-CU smoke tests from the prior boot opened and closed between adjacent samples about 200 ms apart. Their module reference counts were zero at both endpoints while their compute counts increased by one. This shows why the final sample of the failed attempt cannot locate the hang relative to submission. The new checkpoints change timing, and this boot started with a much shorter submission history. The hang remains unexplained. This one dispatch does not establish sustained stability.
+
+## Round 457 — Last durable checkpoint was immediately before the 16-CU Vulkan submit
+
+The host hung during the 500 MHz baseline. The sequence required a locked 500 MHz and nominal 0.850 V readback before launching Vulkan. The local target readback file did not survive. The planned 600 MHz step never ran.
+
+The remote recorder kept 99 samples. The last acknowledged stage was vk-submit, after fence creation and upload. The program waits for this acknowledgement immediately before calling vkQueueSubmit. No submit-returned record arrived. The last sample showed CPU Tctl 56.125 °C, one driver reference, compute precommit count 2 and target, processed and written values all 21. No new fault appeared in that sample. This narrows the time window but cannot prove entry into the kernel, a voltage cause or a faulty CU.
+
+After reboot both Btrfs mounts were writable, device error counters were zero and SMART counts were unchanged. Persistent crash storage was empty. Further 16-CU testing is suspended.
