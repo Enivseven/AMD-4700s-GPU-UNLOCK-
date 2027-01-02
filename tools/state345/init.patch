@@ -1,0 +1,137 @@
+--- a/src/amd/vulkan/radv_device.c
++++ b/src/amd/vulkan/radv_device.c
+@@ -1010,6 +1010,125 @@
+    _mesa_blake3_final(&ctx, device->cache_hash);
+ }
+ 
++/* Host command recording only. Never log register payloads outside the
++ * allowlist, descriptor addresses, user data or packet body contents. */
++static bool
++lab344_allowed(unsigned reg)
++{
++   switch (reg) {
++   case 0xb004: /* SPI_SHADER_PGM_RSRC4_PS */
++   case 0xb01c: /* SPI_SHADER_PGM_RSRC3_PS */
++   case 0xb028: /* SPI_SHADER_PGM_RSRC1_PS */
++   case 0xb02c: /* SPI_SHADER_PGM_RSRC2_PS */
++   case 0xb118: /* SPI_SHADER_PGM_RSRC3_VS */
++   case 0xb11c: /* SPI_SHADER_LATE_ALLOC_VS */
++   case 0xb128: /* SPI_SHADER_PGM_RSRC1_VS */
++   case 0xb12c: /* SPI_SHADER_PGM_RSRC2_VS */
++   case 0xb204: /* SPI_SHADER_PGM_RSRC4_GS */
++   case 0xb21c: /* SPI_SHADER_PGM_RSRC3_GS */
++   case 0xb228: /* SPI_SHADER_PGM_RSRC1_GS */
++   case 0xb22c: /* SPI_SHADER_PGM_RSRC2_GS */
++   case 0xb404: /* SPI_SHADER_PGM_RSRC4_HS */
++   case 0xb41c: /* SPI_SHADER_PGM_RSRC3_HS */
++   case 0xb810: /* COMPUTE_START_X */
++   case 0xb814: /* COMPUTE_START_Y */
++   case 0xb818: /* COMPUTE_START_Z */
++   case 0xb858: /* COMPUTE_DESTINATION_EN_SE0 */
++   case 0xb85c: /* COMPUTE_DESTINATION_EN_SE1 */
++   case 0xb864: /* COMPUTE_DESTINATION_EN_SE2 */
++   case 0xb868: /* COMPUTE_DESTINATION_EN_SE3 */
++   case 0x28000: /* DB_RENDER_CONTROL */
++   case 0x2800c: /* DB_RENDER_OVERRIDE */
++   case 0x28038: /* DB_DFSM_CONTROL */
++   case 0x28230: /* PA_SC_EDGERULE */
++   case 0x28234: /* PA_SU_HARDWARE_SCREEN_OFFSET */
++   case 0x28238: /* CB_TARGET_MASK */
++   case 0x2823c: /* CB_SHADER_MASK */
++   case 0x28350: /* PA_SC_RASTER_CONFIG */
++   case 0x28354: /* PA_SC_RASTER_CONFIG_1 */
++   case 0x28424: /* CB_DCC_CONTROL */
++   case 0x286c4: /* SPI_VS_OUT_CONFIG */
++   case 0x286cc: /* SPI_PS_INPUT_ENA */
++   case 0x286d0: /* SPI_PS_INPUT_ADDR */
++   case 0x286d4: /* SPI_INTERP_CONTROL_0 */
++   case 0x286d8: /* SPI_PS_IN_CONTROL */
++   case 0x286e0: /* SPI_BARYC_CNTL */
++   case 0x28708: /* SPI_SHADER_IDX_FORMAT */
++   case 0x2870c: /* SPI_SHADER_POS_FORMAT */
++   case 0x28710: /* SPI_SHADER_Z_FORMAT */
++   case 0x28714: /* SPI_SHADER_COL_FORMAT */
++   case 0x28780: /* CB_BLEND0_CONTROL */
++   case 0x28800: /* DB_DEPTH_CONTROL */
++   case 0x28804: /* DB_EQAA */
++   case 0x28808: /* CB_COLOR_CONTROL */
++   case 0x2880c: /* DB_SHADER_CONTROL */
++   case 0x28810: /* PA_CL_CLIP_CNTL */
++   case 0x28814: /* PA_SU_SC_MODE_CNTL */
++   case 0x28818: /* PA_CL_VTE_CNTL */
++   case 0x28838: /* PA_CL_NGG_CNTL */
++   case 0x28a0c: /* PA_SC_LINE_STIPPLE */
++   case 0x28a40: /* VGT_GS_MODE */
++   case 0x28a44: /* VGT_GS_ONCHIP_CNTL */
++   case 0x28a48: /* PA_SC_MODE_CNTL_0 */
++   case 0x28a4c: /* PA_SC_MODE_CNTL_1 */
++   case 0x28aac: /* VGT_ESGS_RING_ITEMSIZE */
++   case 0x28b4c: /* GE_NGG_SUBGRP_CNTL */
++   case 0x28b54: /* VGT_SHADER_STAGES_EN */
++   case 0x28be0: /* PA_SC_AA_CONFIG */
++   case 0x28c44: /* PA_SC_BINNER_CNTL_0 */
++   case 0x28c48: /* PA_SC_BINNER_CNTL_1 */
++   case 0x28c58: /* VGT_VERTEX_REUSE_BLOCK_CNTL */
++   case 0x28c5c: /* VGT_OUT_DEALLOC_CNTL */
++   case 0x28c70: /* CB_COLOR0_INFO */
++   case 0x301ec: /* CP_COHER_START_DELAY */
++   case 0x30908: /* VGT_PRIMITIVE_TYPE */
++   case 0x3096c: /* GE_CNTL */
++      return true;
++   default:
++      return false;
++   }
++}
++
++static void
++lab344_trace(const struct ac_cmdbuf *cs)
++{
++   if (!cs || !cs->buf || cs->cdw > cs->max_dw || cs->cdw > 65536) {
++      fprintf(stderr, "INIT345 invalid chunk\n");
++      return;
++   }
++   fprintf(stderr, "INIT345 begin %u\n", cs->cdw);
++   for (unsigned i = 0; i < cs->cdw;) {
++      const uint32_t *p = cs->buf + i;
++      const unsigned op = (p[0] >> 8) & 255;
++      const unsigned size = (p[0] >> 30) == 2 || p[0] == PKT3_NOP_PAD ? 1 : ((p[0] >> 16) & 0x3fff) + 2;
++      if ((p[0] >> 30) < 2 || size > cs->cdw - i) {
++         fprintf(stderr, "INIT345 invalid packet\n");
++         return;
++      }
++      fprintf(stderr, "INIT345 pkt %x %u\n", p[0], size);
++      if (size > 1) {
++         unsigned base = 0;
++         if (op == PKT3_SET_CONTEXT_REG)
++            base = 0x28000;
++         else if (op == PKT3_SET_SH_REG || op == PKT3_SET_SH_REG_INDEX)
++            base = 0xb000;
++         else if (op == PKT3_SET_UCONFIG_REG || op == PKT3_SET_UCONFIG_REG_INDEX)
++            base = 0x30000;
++         if (base && size > 2) {
++            unsigned reg = base + (p[1] & 0xffff) * 4;
++            fprintf(stderr, "INIT345 set %x %u\n", reg, p[1] >> 28);
++            for (unsigned j = 2; j < size; j++, reg += 4)
++               if (lab344_allowed(reg))
++                  fprintf(stderr, "INIT345 reg %x %x\n", reg, p[j]);
++         }
++         if (op == PKT3_DRAW_INDEX_AUTO && size == 3)
++            fprintf(stderr, "INIT345 draw %u\n", p[1]);
++      }
++      i += size;
++   }
++   fprintf(stderr, "INIT345 end\n");
++}
++
+ static void
+ radv_create_gfx_preamble(struct radv_device *device)
+ {
+@@ -1023,6 +1142,8 @@
+    radeon_check_space(device->ws, cs->b, 512);
+ 
+    radv_emit_graphics(device, cs);
++   if (debug_get_bool_option("RADV_INIT345_TRACE", false))
++      lab344_trace(cs->b);
+ 
+    device->ws->cs_pad(cs->b, 0);
+ 

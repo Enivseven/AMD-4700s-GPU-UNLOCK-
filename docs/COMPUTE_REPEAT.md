@@ -1425,3 +1425,18 @@ The 4700S compiled all six R336 startup shader binaries byte for byte as observe
 The displayed 4700S device name contains 24 more non-space characters. Six vertices per glyph account for the difference of 144. The longer reference label reproduced the exact recorded sequence of ten draw lengths and shader pairs. On the BC-250, batched and unbatched captures matched within each label choice. This resolves the draw-count discrepancy and leaves the earlier graphics timeout unexplained.
 
 [Recording and label controls](../tools/record343/)
+
+## Rounds 344–345 — vkQuake graphics state recorded by Mesa
+
+The private ICD recorded two streams on both GPUs. The BC-250 used the matching compute-mask policy and longer console label from earlier experiments. Its three startup fences succeeded and its 320 × 240 capture matched the R343 padded reference. The 4700S used the recording-only engine with submissions denied. Graphics and compute progress stayed unchanged.
+
+| Stream | Dwords | Packet headers | Register packet destinations | Selected writes | Distinct registers |
+|---|---:|---:|---:|---:|---:|
+| Initial graphics state before padding | 166 | 47 | 45 | 19 | 19 |
+| Startup draw chunk before finalization | 1,163 | 286 | 221 | 75 | 34 |
+
+All compared fields matched in order, including ten direct draw lengths and their recorded shader pairs. The compute destination words for SE0 through SE3 were 3, 3, 0, 0. SPI_SHADER_PGM_RSRC3_PS was 0x003f000f on both. These are software-generated settings. They do not measure physical CU occupancy. The checker rejected eight modified traces.
+
+The selected fields show no difference explaining the prior graphics stall. GPU addresses, descriptor contents, memory mappings and the actual submission path remain unverified. No Quake pixels were rendered on the 4700S in this experiment.
+
+[Trace patches and offline comparison](../tools/state345/)
