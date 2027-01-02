@@ -2254,3 +2254,9 @@ The host hung during the 500 MHz baseline. The sequence required a locked 500 MH
 The remote recorder kept 99 samples. The last acknowledged stage was vk-submit, after fence creation and upload. The program waits for this acknowledgement immediately before calling vkQueueSubmit. No submit-returned record arrived. The last sample showed CPU Tctl 56.125 °C, one driver reference, compute precommit count 2 and target, processed and written values all 21. No new fault appeared in that sample. This narrows the time window but cannot prove entry into the kernel, a voltage cause or a faulty CU.
 
 After reboot both Btrfs mounts were writable, device error counters were zero and SMART counts were unchanged. Persistent crash storage was empty. Further 16-CU testing is suspended.
+
+## Round 458 — Eight-CU Vulkan check at 500.00 MHz and nominal 0.900 V
+
+The 4700S requested compute mask 0x003 per array with WGP 11 excluded. Q3 readback confirmed locked PLL7 DID 0x18 and VID 0x68 before and after the single dispatch. All 262,144 output words, input data, controls and 190 guards passed. The compute fence progressed from 19 to 21. Sampled CPU Tctl peaked at 59.125 °C during the instrumented client run.
+
+The board returned to 500 MHz and nominal 0.900 V. No new GPU fault or storage error was detected. Module references stayed at zero during 60 seconds of monitored idle. Remote checkpoints delay the client between Vulkan calls. This short compute check establishes neither sustained stability nor graphics correctness or VRM temperature.
