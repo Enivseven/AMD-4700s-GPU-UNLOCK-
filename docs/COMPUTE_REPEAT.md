@@ -1646,3 +1646,13 @@ The standard 30 FPS launcher ran without an automatic exit threshold in an isola
 Across eight separate vkQuake processes on this boot, the 4700S completed **4,044 gameplay frames and 5,241 graphics submissions**. This aggregate includes the two short desktop checks. It is not a continuous endurance test. One graphics marker and six WoodenEye submissions account for the remaining seven graphics jobs. At the final check the driver reported 5,248 graphics jobs, matching target, processed and written fence values of 10,496, no blocked submissions and zero outstanding module references. The compute counter stayed at its initial marker value.
 
 The tested scope remains the shareware E1M1 map, a 320×240 window, the experimental per-submission supervisor, and the private RADV library. Other maps and resolutions, long play sessions, sound and networking remain unverified.
+
+## Follow-up to Round 383 — Longer vkQuake session
+
+A subsequent user play session hung the board. The saved log contains 3,437 gameplay frame reports, 4,230 completed submissions and a request for submission 4,231. The final request is not proof of execution. The incomplete log cannot identify the cause. The earlier finite tests remain valid, but this build can still hang during ordinary play.
+
+## Rounds 384–385 — Quake II on the BC-250
+
+The first Yamagi Quake II Vulkan run reached Outer Base from the original demo. All 212 submissions completed but three captures showed the HUD over a black scene. Both full-screen effects sampled in pixel coordinates. Changing the sampler and the two shaders together to use normalized coordinates restored the world. The [renderer and RADV changes](../tools/quake2-385/) also select single-level textures, a shared graphics and transfer queue, and linear sampled color attachments for this test.
+
+The second BC-250 run completed 213 submissions with 115 presentation waits. Three captures at 320×240 showed the room, forward movement and changes in lighting. F9 exited cleanly. These are reference results, with the 4700S test still pending.

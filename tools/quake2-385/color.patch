@@ -1,0 +1,18 @@
+--- a/src/amd/vulkan/radv_image.c
++++ b/src/amd/vulkan/radv_image.c
+@@ -47,6 +47,15 @@
+ radv_choose_tiling(struct radv_device *device, const VkImageCreateInfo *pCreateInfo, VkFormat format)
+ {
+    const struct radv_physical_device *pdev = radv_device_physical(device);
++
++   /* Single-level world and postprocess targets consumed by sampled views. */
++   if (cyan227(pdev) && debug_get_bool_option("RADV_CYAN_COLOR385", false) &&
++       !pCreateInfo->flags && !pCreateInfo->pNext && pCreateInfo->tiling == VK_IMAGE_TILING_OPTIMAL &&
++       pCreateInfo->imageType == VK_IMAGE_TYPE_2D &&
++       (pCreateInfo->format == VK_FORMAT_B8G8R8A8_UNORM || pCreateInfo->format == VK_FORMAT_R8G8B8A8_UNORM) &&
++       pCreateInfo->mipLevels == 1 && pCreateInfo->arrayLayers == 1 && pCreateInfo->samples == 1 &&
++       pCreateInfo->usage == (VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT))
++      return RADEON_SURF_MODE_LINEAR_ALIGNED;
+ 
+    if (cyan227(pdev) && debug_get_bool_option("RADV_CYAN_INPUT277", false) &&
+        pCreateInfo->tiling == VK_IMAGE_TILING_OPTIMAL && !pCreateInfo->flags &&
