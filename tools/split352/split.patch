@@ -1,0 +1,28 @@
+--- a/src/amd/common/ac_cmdbuf.c
++++ b/src/amd/common/ac_cmdbuf.c
+@@ -12,6 +12,7 @@
+ #include "sid.h"
+ 
+ #include "util/u_math.h"
++#include "util/u_debug.h"
+ 
+ #define SI_GS_PER_ES 128
+ 
+@@ -445,7 +446,16 @@
+       htile_read_policy = cache_no_alloc;
+    }
+ 
+-   const unsigned cu_mask_ps = info->gfx_level >= GFX10_3 ? ac_gfx103_get_cu_mask_ps(info) : ~0u;
++   /* Private GFX1013 trial for the four-bit SPI mask. Keep a complete
++    * pair for PS and leave the geometry and compute masks alone. */
++   const bool separate_ps = info->gfx_level == GFX10 && info->family == CHIP_GFX1013 &&
++                            (info->pci_id == 0x13fd || info->pci_id == 0x13fe) &&
++                            info->min_good_cu_per_sa >= 4 && info->spi_cu_en_has_effect &&
++                            info->spi_cu_en == 0xf &&
++                            debug_get_bool_option("RADV_CYAN_NO_LATE254", false) &&
++                            debug_get_bool_option("RADV_CYAN_SEPARATE_PS351", false);
++   const unsigned cu_mask_ps = info->gfx_level >= GFX10_3 ? ac_gfx103_get_cu_mask_ps(info) :
++                               separate_ps ? 0xcu : ~0u;
+    ac_pm4_set_reg_idx3(pm4, R_00B01C_SPI_SHADER_PGM_RSRC3_PS,
+                        ac_apply_cu_en(S_00B01C_CU_EN(cu_mask_ps) |
+                                       S_00B01C_WAVE_LIMIT_GFX7(0x3F) |

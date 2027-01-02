@@ -1472,3 +1472,11 @@ The [tiled dense worker](../tools/mlp350/) accepts hidden layers up to 64 neuron
 The 64 → 64 → 48 → 32 → 10 classifier used 50 native compute submissions across ten batches on the 4700S. All 2,970 raw scores for the 297 held-out examples matched a separate untiled host evaluation exactly. Classification accuracy was 273/297 (91.92%). This establishes wider model support. It does not show an accuracy or speed improvement.
 
 A synthetic case relying on hidden neuron 64 reproduced positive and negative scores. Three previous models and the default launcher check also matched. These checks brought the total to 59 compute submissions. Graphics counters stayed unchanged. No new Quake execution is claimed.
+
+## Rounds 351–352 — Separate graphics stage masks
+
+The [optional Mesa policy](../tools/split352/) narrowed the pixel shader mask from 0xf to 0xc. The recorded NGG mask stayed at 0x3. Among the selected vkQuake startup records, the only difference was SPI_SHADER_PGM_RSRC3_PS changing from 0x003f000f to 0x003f000c. Both variants matched the BC-250 records. The 4700S recorded vkQuake without submitting it.
+
+The BC-250 rendered the Slipgate Complex with both tested rendering configurations under the split policy. The two starting captures matched their respective earlier references. Both views changed after movement. The runs logged 102 and 124 permitted graphics submissions.
+
+The 4700S ran the six-frame WoodenEye movement sequence under the split policy. Its graphics preamble matched the selected split settings and the logged NGG masks were 0x3. All 663,552 captured bytes matched the reference. Graphics completion advanced by six jobs, compute counters stayed unchanged and the closing health check passed. The test does not establish physical wave placement, longer-session stability or a fix for vkQuake.
