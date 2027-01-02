@@ -2206,3 +2206,11 @@ A preliminary 128-iteration run ended at the host time limit after 171 verified 
 At 500 MHz and nominal 0.900 V, mask 0x003 per array requested eight CUs with WGP 11 excluded. The shader ran 4,096 groups of 64 lanes per dispatch, rotating input indices between submissions. The CPU checked all 78,381,056 output words, source data, two controls and 190 guard words across 299 dispatches. All passed, covering 10,032,775,168 integer loop iterations. The shader also passed a software Vulkan check against the CPU reference.
 
 One dispatch was outstanding at a time, capped at 60 per second. Elapsed time was 5.019 s. Median and maximum host submit-to-fence times were 1.425 and 1.557 ms. Compute fence targets advanced from 365 to 963. Sampled CPU Tctl peaked at 61.750 °C. VRAM and GTT peaked at 2.16 and 11.30 MiB. No new GPU faults or storage errors were detected. Module references held at zero during 120 seconds of monitored idle. These short bursts cannot establish full-load stability, GPU occupancy or VRM temperature.
+
+## Round 452 — Vulkan compute stress at 512 iterations per output
+
+A preliminary 128-iteration run ended at the host time limit after 171 verified dispatches, before the next submission. All observed fences settled. The revised check copies mapped memory into CPU memory before comparing every word and ends at five seconds or 300 dispatches, whichever comes first.
+
+At 500 MHz and nominal 0.900 V, mask 0x003 per array requested eight CUs with WGP 11 excluded. The shader ran 4,096 groups of 64 lanes per dispatch, rotating input indices between submissions. The CPU checked all 78,118,912 output words, source data, two controls and 190 guard words across 298 dispatches. All passed, covering 39,996,882,944 integer loop iterations. The shader also passed a software Vulkan check against the CPU reference.
+
+One dispatch was outstanding at a time, capped at 60 per second. Elapsed time was 5.004 s. Median and maximum host submit-to-fence times were 5.317 and 5.457 ms. Compute fence targets advanced from 963 to 1559. Sampled CPU Tctl peaked at 60.500 °C. VRAM and GTT peaked at 2.16 and 11.30 MiB. No new GPU faults or storage errors were detected. Module references held at zero during 120 seconds of monitored idle. These short bursts cannot establish full-load stability, GPU occupancy or VRM temperature.
