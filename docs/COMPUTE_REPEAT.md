@@ -1458,3 +1458,9 @@ The experimental driver discarded a return value from the page-table update call
 The [incremental patch and host tests](../tools/vm348/) stop the native 13fd CPU walker at the first returned error, finish bookkeeping for earlier writes and preserve failed clears for retry. The SDMA path and other devices retain their existing behavior.
 
 The module linked for the running kernel and its vermagic release matched. Reapplying the patch to the baseline reproduced the built sources. Extracted control flow passed 27 simulated failures, three successful ranges and four exclusions. Changing the return to suppress the error made the test fail. The module remains unloaded. There is no new GPU execution result.
+
+## Round 349 — vkQuake final-pass synchronization
+
+The default graphics stream already requested vector L0 and L1 invalidation, L2 writeback and L2 invalidation after draw nine and before the final fullscreen draw. The stronger experimental policy kept the same release control word and replaced the two-dword PFP synchronization packet with an eight-dword acquire requesting scalar invalidation. The recorded graphics chunk grew from 1,163 to 1,169 dwords.
+
+Both 4700S recordings stopped before submission. Each matched the corresponding selected BC-250 graphics records, all nine image bindings and eight vertex ranges. The BC-250 completed three permitted submissions per variant and produced identical startup captures. The [comparison and patch](../tools/sync349/) cover this frame only. The optional policy remains off. The evidence gives no reason to attribute the earlier stall to a missing final-pass L2 request.

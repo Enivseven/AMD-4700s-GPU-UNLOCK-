@@ -1,0 +1,37 @@
+--- a/src/amd/vulkan/radv_cmd_buffer.c
++++ b/src/amd/vulkan/radv_cmd_buffer.c
+@@ -7471,6 +7471,23 @@
+          flush_bits |= RADV_CMD_FLAG_FLUSH_AND_INV_DB_META;
+    }
+ 
++   /* Private GFX1013 diagnostic for subpass input reads lowered to raw
++    * buffer loads. Use normal RADV cache operations on the graphics queue. */
++   if (cmd_buffer->qf == RADV_QUEUE_GENERAL && (dst_flags & VK_ACCESS_2_INPUT_ATTACHMENT_READ_BIT) &&
++       pdev->info.gfx_level == GFX10 && pdev->info.family == CHIP_GFX1013 &&
++       (pdev->info.pci_id == 0x13fd || pdev->info.pci_id == 0x13fe) &&
++       debug_get_bool_option("RADV_CYAN_INPUT277", false)) {
++      const bool strong = debug_get_bool_option("RADV_CYAN_INPUT_SYNC349", false);
++      const unsigned before = flush_bits;
++      if (strong)
++         flush_bits |= RADV_CMD_FLAG_INV_L2 | RADV_CMD_FLAG_INV_VCACHE | RADV_CMD_FLAG_INV_SCACHE;
++      if (debug_get_bool_option("RADV_LAB344_TRACE", false))
++         fprintf(stderr, "SYNC349 input %u %u %u %u %u %u %u\n", strong,
++                 !!(before & RADV_CMD_FLAG_INV_L2), !!(before & RADV_CMD_FLAG_INV_VCACHE),
++                 !!(before & RADV_CMD_FLAG_INV_SCACHE), !!(flush_bits & RADV_CMD_FLAG_INV_L2),
++                 !!(flush_bits & RADV_CMD_FLAG_INV_VCACHE), !!(flush_bits & RADV_CMD_FLAG_INV_SCACHE));
++   }
++
+    return flush_bits;
+ }
+ 
+@@ -8168,6 +8185,10 @@
+          return;
+       }
+       fprintf(stderr, "LAB344 pkt %x %u\n", p[0], size);
++      if (op == PKT3_RELEASE_MEM && size == 8)
++         fprintf(stderr, "SYNC349 release %x %x\n", p[1], p[2]);
++      if (op == PKT3_ACQUIRE_MEM && size == 8)
++         fprintf(stderr, "SYNC349 acquire %x %x\n", p[1], p[7]);
+       if (size > 1) {
+          unsigned base = 0;
+          if (op == PKT3_SET_CONTEXT_REG)
