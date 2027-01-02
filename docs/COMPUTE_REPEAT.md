@@ -1587,3 +1587,15 @@ vkQuake stores surface indices in R32_UINT images. The private driver allowed li
 On the BC-250, readback matched every byte for 1024×1024, 13×11 and 65×63 images. The direct level test logged a 1024×1024 integer DMA copy before submission four, which completed. The Slipgate Complex loaded. All 23 submissions completed, 12 captures had distinct hashes, and the player's Y coordinate moved from −352 to −219.6. GPU lightmap updates and compute water warp were disabled.
 
 These are reference-board results. The patch has yet to demonstrate stable gameplay on the 4700S.
+
+## Round 378 — Native vkQuake level and movement on the 4700S
+
+**The 4700S rendered 12 distinct frames of The Slipgate Complex and completed a scripted walk.** The player moved from (480, −352, 88.03) to (480, −219.6, 72.03). Eleven of the twelve raw 320×240 RGBA captures matched the corresponding BC-250 frames byte for byte, including the first and last. Frame two differed. [Frame hashes](quake378.sha256)
+
+| First frame | After moving forward |
+| --- | --- |
+| ![Starting room](quake378-start.png) | ![Approaching the corridor](quake378-walk.png) |
+
+The patched RADV driver logged a direct 1024×1024 integer texture upload before submission four. No direct draw was logged during those first four uploads. All 23 graphics submissions completed. Independent event logging on the BC-250 confirmed the sequence through the last fence. Graphics progress rose from 1 to 24 jobs, the compute counter stayed at 1, and the final check found no outstanding references or reported GPU faults.
+
+The test used vkQuake 1.13.1 with the shareware data, a virtual X display, scripted forward movement, a 200 ms minimum delay before each permit, first-pair shader masks, the [integer upload change](../tools/upload377/) and a direct level start that skipped loading-console frames. GPU lightmap updates and compute water warp were disabled. This run establishes a short native gameplay sequence. It does not isolate the cause of the two earlier hangs or establish sustained performance.
