@@ -1825,3 +1825,7 @@ The balanced mask 0x033 excludes slot 1. Both compute destination words were 0x0
 ## Round 403 — Stock scaling with 24 eligible CUs
 
 The balanced mask 0x0F3 excludes slot 1. Both compute destination words were 0x3CCF3. A single dispatch of 32 workgroups with one invocation each matched 1,344 CPU values and preserved all 64 guard words. vkQuake completed 23 graphics submissions and matched all 12 indexed BC-250 frame references. PS, HS and 24 NGG mask calculations agreed. Both workload windows passed fault, fence and module reference checks. Peak sampled CPU Tctl was 62.25 °C during compute and 67.125 °C during graphics. Minimum sampled fan speed was 2986 RPM. The settings measure eligibility. Concurrent physical occupancy was not measured.
+
+## Round 404 — Stock scaling with 32 eligible CUs
+
+The balanced mask 0x3F3 excludes slot 1. Both compute destination words were 0xFCFF3. A single dispatch of 32 workgroups with one invocation each matched 1,344 CPU values and preserved all 64 guard words. vkQuake completed 23 graphics submissions and matched all 12 indexed BC-250 frame references. PS, HS and 24 NGG mask calculations agreed. Both workload windows passed fault, fence and module reference checks. Peak sampled CPU Tctl was 62.0 °C during compute and 69.125 °C during graphics. Minimum sampled fan speed was 2986 RPM. The settings measure eligibility. Concurrent physical occupancy was not measured.
