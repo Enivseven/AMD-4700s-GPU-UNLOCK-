@@ -2416,3 +2416,13 @@ vkQuake E1M1 was rotating the camera under Xvfb at 1280×720, VSync off, no FPS 
 - After reboot both mounts were writable, five Btrfs error counters were zero and tracked SMART counts were unchanged. No workload was retried. See tools/round478-720p-interrupted.csv for cumulative counters.
 
 A higher clock is not required for this failure. The evidence cannot distinguish driver, hardware, or power causes. The patch addresses two specific fault-handling gaps and has not resolved sustained graphics hangs.
+
+## Round 479 — Driver audit after the interrupted 720p run
+
+Sustained graphics remains unresolved. Round 476 covered compute only. No GPU work was restarted.
+
+The offline check in tools/round479-progress.py excludes startup before first presentation. Across all 4,060 consecutive intervals of 25–26 ms, commits advanced by 2–6 and processed fences, writeback and successful signals each advanced by 5–11 per interval. Progress continued through sequence 32,768. A one-fence gap appeared in 2,727 of 4,061 samples. No recorded interval shows a stopped graphics queue. Telemetry ends abruptly, leaving the final unobserved interval unresolved.
+
+The tested amdgpu_ids.c forces a VM flush on eligible native jobs. All 140 surviving rate-limited VM records already requested a flush before the override. amdgpu_vm.c emits a VM fence before the main submission fence. In amdgpu_ib.c, native235_reload additionally treats a tagged preamble and ordinary IB pair as a context switch on same-context reuse. All 140 surviving reload messages identify VMID 1. The switch flag affects CONTEXT_CONTROL state loads in gfx_v10_0.c. Simply turning off this override would still leave pipeline synchronization requested by the VM flush. Counts from the rate-limited journal cannot describe the final missing 37 seconds.
+
+No evidence establishes which component stopped first. The stock graphics hang remains a failure of the tested configuration. A controlled comparison would need to isolate the same-context reload from VM synchronization while preserving the original fault checks.
