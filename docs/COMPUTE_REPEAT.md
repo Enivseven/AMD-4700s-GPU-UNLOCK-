@@ -1274,3 +1274,9 @@ The supervisor counted kernel precommit messages from a rate-limited log site. T
 The [incremental driver patch and host checks](../tools/progress317/) maintain separate graphics and compute counts and sample fence progress without relying on message delivery. The patch built for the installed 6.19.10 kernel. BTF generation was skipped because the build lacked vmlinux. The running module was left unchanged.
 
 Host checks covered 40,000 concurrent counter updates, sequence wraparound, missing samples, malformed records and inconsistent windows. Using synthetic counters with saved logs, a separate replay checked all 64 subsets of six graphics precommit lines. Both saved fault windows were rejected even with their precommit lines removed. Hardware validation of the new counters remains pending. They do not replace fence waits or output validation.
+
+## Rounds 318–320 — Checking both applications against native counters
+
+The staged validation path checks a graphics marker and a compute marker against independent before and after counter samples. The WoodenEye and digit recognition launchers retain their existing shader, output and kernel error checks. They also compare each expected job with the corresponding ring count, VMID and observed fence sequences. Any available precommit messages must agree with the recorded sequence order.
+
+Offline replay used synthetic counter snapshots and saved kernel logs and frames. All 64 subsets of the six graphics messages passed with matching counter samples, including the empty subset. The pixel audit checked all 663,552 captured bytes with both the complete log and no precommit messages. The negative checks rejected mismatched sequences, missing samples, extra traffic, quarantine and fault records. These results validate the checker only. A new boot is required to evaluate the new driver on hardware.
