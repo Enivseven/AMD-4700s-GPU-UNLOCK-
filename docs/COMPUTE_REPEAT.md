@@ -1774,3 +1774,7 @@ Exclude slot 1 from cumulative testing. The failure does not isolate a defective
 ## Round 397 — Slot 1 fault correlation
 
 The six logged precommits were all for VMID 1. All five captured GFXHUB fault messages identified VMID 3. The detailed status was 0x0030113D (TCP read), and the fault-time VMID 3 observations reported zero hardware and software roots with valid_ids 0x2. The trace confirmed PS and HS mask 0x00C and 24 NGG calculations at 0x00C with late allocation zero. This mismatch between submission and fault IDs leaves the cause unresolved. Treat the slot as excluded from scaling, without labeling its four WGPs defective.
+
+## Round 398 — Slot 2 passed after reboot
+
+Fresh marker and guard tests completed on both rings. Q3 readback confirmed 500 MHz locked and nominal 0.900 V. The balanced 0x030 selection for WGP indices 2, 7, 12 and 17 matched the requested PS and HS fields and all 24 final NGG fields with zero late allocation. All 23 vkQuake submissions completed and all 12 captures matched their BC-250 reference sets. The graphics fence reached 48, compute stayed settled at 11 and the final module reference count was zero. Peak sampled CPU Tctl was 68 °C with minimum fan speed 2,986 RPM. Slot 1 remains excluded.
