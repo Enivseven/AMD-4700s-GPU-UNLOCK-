@@ -2070,3 +2070,20 @@ AMD hardware-ring fence initialization to signal took 71 µs for one compute bat
 Profile 4 excluded WGP 11 throughout. Q3 readback after the run was `pll=0x1e ctrl=0xc ds=0x5 bypass=0x0 live=0x00c90053 tel=0x70000000 busy=0xf`. The 38-CU compute test passed 1,344 values and 64 guards. All 23 vkQuake submissions completed and all 12 indexed captures passed the per-channel tolerance of one code value. 12 frames matched exactly and 0 channel values differed by one. No larger differences were accepted. No new GPU faults or Btrfs/SATA errors were found and outstanding module references returned to zero.
 
 AMD hardware-ring fence initialization to signal took 56 µs for one compute batch and a median of 152.0 µs across 12 frame submissions. These intervals include queue and interrupt overhead and exclude network acknowledgments. Single short runs are insufficient to establish sustained performance. Maximum sampled CPU Tctl was 65.875 °C across the checks and 64.75 °C during workloads. VRM temperature remains unmeasured.
+
+## Round 434 — 38-CU PLL7 sweep and verified stock restoration
+
+The PLL7 divider followed all six targets. Each point passed one compute batch (1,344 CPU comparisons and 64 guards) and all 23 vkQuake submissions. No new GPU faults or Btrfs/SATA errors were detected during the runs. CPU Tctl peaks include checks before, between and after workloads. VRM temperature was unavailable. The 12 frame-bearing submissions per point were matched to their AMD hardware-ring fence IDs. Times include scheduling and interrupt overhead and exclude remote witness acknowledgments. Speedups compare the same voltage at 500 MHz.
+
+| MHz | Nominal V | Live DID | Exact frames | ±1 channels | Compute µs | Compute speedup | Median frame µs | Frame speedup | Peak Tctl °C |
+|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 500.00 | 0.900 | 0x18 | 12/12 | 0 | 103 | 1.00× | 275.5 | 1.00× | 63.125 |
+| 600.00 | 0.900 | 0x14 | 12/12 | 0 | 87 | 1.18× | 231.5 | 1.19× | 70.75 |
+| 500.00 | 0.850 | 0x18 | 12/12 | 0 | 101 | 1.00× | 274.5 | 1.00× | 67.25 |
+| 600.00 | 0.850 | 0x14 | 12/12 | 0 | 86 | 1.17× | 232.0 | 1.18× | 70.75 |
+| 666.67 | 0.850 | 0x12 | 12/12 | 0 | 78 | 1.29× | 214.5 | 1.28× | 69.125 |
+| 750.00 | 0.850 | 0x10 | 12/12 | 0 | 71 | 1.42× | 192.0 | 1.43× | 68.25 |
+| 857.14 | 0.850 | 0x0E | 12/12 | 0 | 71 | 1.42× | 173.0 | 1.59× | 65.375 |
+| 1000.00 | 0.850 | 0x0C | 12/12 | 0 | 56 | 1.80× | 152.0 | 1.81× | 65.875 |
+
+Stock was restored by lowering the clock first. Final Q3 readback was locked DID 0x18, status 0x01890053 and VID 0x68. This verifies short-run scaling only. The prior single-channel deviation from Round 425 is recorded separately. No persistent clock or voltage configuration was installed.
