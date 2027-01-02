@@ -1496,3 +1496,11 @@ The experimental native graphics and compute rings now resample writeback values
 The module built locally and stayed unloaded. The extracted fence processing function passed 4,480 simulated ring cases plus checks for a transient bad sample, a competing consumer and an ambiguous sequence interval. The patch also reapplied cleanly to the preceding source.
 
 The archived stall with 48 issued and 47 written and processed is inside the allowed interval. There is no evidence that a bad writeback caused the observed page faults. This change protects against false completion and cannot make an unfinished job complete. No faulting workload was repeated.
+
+## Round 357 — Graphics command VMIDs and first fault reporting
+
+The last logged graphics precommit used VMID 1 across four archived stalls. The interrupts reported 3 in three windows and 11 in one. The GC 10.1 fault status field uses bits 23 through 20. The kernel graphics and compute IB emitters encode the job VMID beginning at bit 24 of a different word. The preemption and compute validity flags in these trees are outside that four-bit ID field.
+
+Host checks of both emitters passed 5,376 control combinations per source tree across the four archived builds and the new candidate. This weakens the hypothesis that ordinary control construction alone changed the ID. The checks cannot reconstruct the hardware execution of the old jobs.
+
+The new experimental module records the top-level IB control IDs and freezes the latest graphics and compute summaries on the first qualifying fault. Host checks covered all 16 IDs, mixed controls, interleaved rings, abandoned staging, access restrictions and first-snapshot retention. The module was built but not loaded. No faulting workload was repeated. The page fault and stalled fence remain unresolved.

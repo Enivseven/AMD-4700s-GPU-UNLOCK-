@@ -1,0 +1,208 @@
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
+@@ -43,6 +43,7 @@
+ 
+ #include "amdgpu.h"
+ #include "compute122.h"
++#include "native357.h"
+ #include "native317.h"
+ #include <linux/file.h>
+ #include "amdgpu_amdkfd.h"
+@@ -3452,6 +3453,7 @@
+  * a fence, resolves a dependency, or authorizes another submission.
+  */
+ struct native317_counts {
++	struct native357_ib ib357;
+ 	u64 pre, other_vmid;
+ 	u32 target, processed, written;
+ 	u32 id341, vm341;
+@@ -3478,6 +3480,92 @@
+ 	return NULL;
+ }
+ 
++/* Like ring writes, staging has one producer per ring. Only the locked
++ * precommit copy is observable by the IRQ handler or parameter reader.
++ */
++static struct native357_ib native357_staging[2];
++
++static struct native357_ib *native357_slot(struct amdgpu_ring *ring)
++{
++	if (ring == &ring->adev->gfx.gfx_ring[0])
++		return &native357_staging[0];
++	if (ring == &ring->adev->gfx.compute_ring[0])
++		return &native357_staging[1];
++	return NULL;
++}
++
++void native357_begin(struct amdgpu_ring *ring, u32 count)
++{
++	struct native357_ib *ib = native357_slot(ring);
++
++	if (ib)
++		*ib = (struct native357_ib){ .expected = count };
++}
++
++void native357_emit(struct amdgpu_ring *ring, u32 control)
++{
++	struct native357_ib *ib = native357_slot(ring);
++
++	if (ib)
++		native357_encode(ib, control);
++}
++
++struct native357_snapshot {
++	struct native317_stats rings;
++	u32 irq_id, status;
++	bool valid;
++};
++
++static struct native357_snapshot native357_first;
++
++void native357_fault(struct amdgpu_device *adev, u32 irq_id, u32 status)
++{
++	unsigned long flags;
++
++	if (!native199_binding(adev) || adev->pdev->device != 0x13fd ||
++	    !native198_faulted(adev))
++		return;
++	spin_lock_irqsave(&native317_lock, flags);
++	if (!native357_first.valid) {
++		native357_first.rings = native317_stats;
++		native357_first.irq_id = irq_id;
++		native357_first.status = status;
++		native357_first.valid = true;
++	}
++	spin_unlock_irqrestore(&native317_lock, flags);
++}
++
++static int native357_get(char *buf, const struct kernel_param *kp)
++{
++	struct native357_snapshot s;
++	struct native317_counts *g = &s.rings.gfx, *c = &s.rings.compute;
++	unsigned long flags;
++
++	if (!native180_authorized())
++		return -EACCES;
++	spin_lock_irqsave(&native317_lock, flags);
++	s = native357_first;
++	if (!s.valid)
++		s.rings = native317_stats;
++	spin_unlock_irqrestore(&native317_lock, flags);
++
++	return scnprintf(buf, PAGE_SIZE,
++			 "v=1 frozen=%u irq=%u status=%#x "
++			 "gfx=%llu,%u,%u,%u,%u,%u,%u,%u,%u,%u "
++			 "compute=%llu,%u,%u,%u,%u,%u,%u,%u,%u,%u\n",
++			 s.valid, s.irq_id, s.status,
++			 g->pre, g->id341, g->ib357.expected, g->ib357.encoded,
++			 g->ib357.mask, g->target, g->has_vm341, g->vm341,
++			 g->sampled, g->processed,
++			 c->pre, c->id341, c->ib357.expected, c->ib357.encoded,
++			 c->ib357.mask, c->target, c->has_vm341, c->vm341,
++			 c->sampled, c->processed);
++}
++static const struct kernel_param_ops native357_ops = {
++	.get = native357_get,
++};
++module_param_cb(prime_ib357, &native357_ops, NULL, 0444);
++
+ /* Called under the same native user-VM condition as the vm218 message. */
+ void native317_precommit(struct amdgpu_ring *ring, u32 vmid, u32 seq,
+ 			 bool has_vm, u32 vm_seq)
+@@ -3487,6 +3575,7 @@
+ 
+ 	spin_lock_irqsave(&native317_lock, flags);
+ 	if (c) {
++		c->ib357 = *native357_slot(ring);
+ 		c->pre++;
+ 		c->other_vmid += vmid != 1;
+ 		c->id341 = vmid;
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_ib.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_ib.c
+@@ -35,6 +35,7 @@
+ #include "atom.h"
+ #include "amdgpu_trace.h"
+ #include "compute122.h"
++#include "native357.h"
+ #include "native317.h"
+ 
+ static bool prime_context235;
+@@ -271,6 +272,8 @@
+ 	}
+ 
+ 	amdgpu_ring_ib_begin(ring);
++	if (vm && native199_binding(adev) && adev->pdev->device == 0x13fd)
++		native357_begin(ring, num_ibs);
+ 
+ 	if (ring->funcs->emit_gfx_shadow && adev->gfx.cp_gfx_shadow)
+ 		amdgpu_ring_emit_gfx_shadow(ring, shadow_va, csa_va, gds_va,
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -29,6 +29,7 @@
+ #include <drm/ttm/ttm_tt.h>
+ #include "amdgpu.h"
+ #include "compute122.h"
++#include "native357.h"
+ #include "amdgpu_gfx.h"
+ #include "discovery.h"
+ #include "amdgpu_psp.h"
+@@ -14995,6 +14996,8 @@
+ #endif
+ 		lower_32_bits(ib->gpu_addr));
+ 	amdgpu_ring_write(ring, upper_32_bits(ib->gpu_addr));
++	if (vmid && native199_binding(ring->adev) && ring->adev->pdev->device == 0x13fd)
++		native357_emit(ring, control);
+ 	amdgpu_ring_write(ring, control);
+ }
+ 
+@@ -15030,6 +15033,8 @@
+ #endif
+ 				lower_32_bits(ib->gpu_addr));
+ 	amdgpu_ring_write(ring, upper_32_bits(ib->gpu_addr));
++	if (vmid && native199_binding(ring->adev) && ring->adev->pdev->device == 0x13fd)
++		native357_emit(ring, control);
+ 	amdgpu_ring_write(ring, control);
+ }
+ 
+--- a/drivers/gpu/drm/amd/amdgpu/gmc_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gmc_v10_0.c
+@@ -28,6 +28,7 @@
+ 
+ #include "amdgpu.h"
+ #include "compute122.h"
++#include "native357.h"
+ #include "amdgpu_atomfirmware.h"
+ #include "gmc_v10_0.h"
+ #include "umc_v8_7.h"
+@@ -175,8 +176,10 @@
+ 	}
+ 
+ 	/* Retryable faults handled above never reach this point. */
+-	if (vmhub_index == AMDGPU_GFXHUB(0) && entry->vmid)
++	if (vmhub_index == AMDGPU_GFXHUB(0) && entry->vmid) {
+ 		native198_record_fault(adev);
++		native357_fault(adev, entry->vmid, status);
++	}
+ 
+ 	if (!printk_ratelimit())
+ 		return 0;
+--- /dev/null
++++ b/drivers/gpu/drm/amd/amdgpu/native357.h
+@@ -0,0 +1,17 @@
++/* SPDX-License-Identifier: MIT */
++#ifndef AMDGPU_NATIVE357_H
++#define AMDGPU_NATIVE357_H
++struct native357_ib {
++	u32 expected, encoded, mask;
++};
++
++static inline void native357_encode(struct native357_ib *ib, u32 control)
++{
++	ib->encoded++;
++	ib->mask |= 1U << ((control >> 24) & 15);
++}
++
++void native357_begin(struct amdgpu_ring *ring, u32 count);
++void native357_emit(struct amdgpu_ring *ring, u32 control);
++void native357_fault(struct amdgpu_device *adev, u32 irq_id, u32 status);
++#endif
