@@ -10,11 +10,11 @@ n=pixels[0]
 assert 1<=n<=6
 if local:
  stop=runpy.run_path('../round318/markers.py')['STOP']
- cursor=Path('../round318.cursor').read_text().strip()
+ cursor=sys.argv[2]
 def health():
  if local:
   s=sp.check_output(['journalctl','-k','-b','-o','cat','--no-pager','--after-cursor='+cursor],text=True,timeout=3)
-  assert s and not stop.search(s)
+  assert not stop.search(s)
 health()
 sys.path.insert(0,str(Path('../round318').resolve()))
 from window import Window

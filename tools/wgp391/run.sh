@@ -6,10 +6,10 @@ for t in "$@"; do
  out=$PWD/round391/test$t
  mkdir "$out"
  python3 -I round134-cool.py
- bash round318/health.sh >"$out/before"
  cursor=$(journalctl -k -b -n1 --no-pager --show-cursor|sed -n 's/^-- cursor: //p')
  test -n "$cursor"
- echo "Starting $t"; sync "$out/before"; sleep 3; python3 -I round134-cool.py
+ bash round318/health.sh >"$out/before"
+ echo "Starting $t"; sync "$out/before"; sleep 4; python3 -I round391/cool.py
  (cd round350; python3 -I ../round391/guard.py taskset -c 3 timeout -k 2 15 python3 -I ../round391/infer.py "$out" "$cursor" digits.safetensors digits.json) >"$out/result" 2>"$out/trace" || { cat "$out/trace";exit 1; }
  sleep 1
  journalctl -k -b --no-pager -o cat --after-cursor="$cursor" >"$out/window.log"

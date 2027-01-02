@@ -1694,3 +1694,11 @@ With the GPU idle, a Q3-only telemetry snapshot returned PLL multiplier 40, requ
 All 20 requested pairs passed a pre-submit dry run with unchanged GPU counters. A thermal stop at 77.375 °C CPU Tctl prevented the first live attempt from starting. A later submission completed but was excluded because repeated preamble diagnostics interrupted the observer. The revised observer allows only identical mask reports in that position.
 
 With SE0 mask 0x3 and SE1 mask zero, the next run matched 1,344 CPU reference values, preserved the input and 64 guard words, and reproduced the saved output. The compute fence reached 15 and the graphics counter stayed unchanged. Peak sampled CPU Tctl was 74.125 °C. The post-run reference count was zero. This GPU has no VRM temperature reading. [Test sources and limits](../tools/wgp391/).
+
+## Round 392 — Graphics mask scope and compute progress
+
+The 4700S exposes two shader engines with two shader arrays each. All four arrays had the low five WGP locations enabled at driver startup. The Quake II pixel stage used a CU_EN field of 0x3. It makes the first pair eligible in each array, giving four eligible WGPs for that stage. Neither occupancy nor the exact geometry-stage placement follows from this trace. The two compute destination words of 0x3 target a different set, SA0 on each engine. Only the graphics counter advanced during the game.
+
+Mesa 26.0.3 src/amd/common/ac_gpu_info.c, set_custom_cu_en_mask, applies one graphics mask to all shader arrays and warns that a zero mask can make hardware ignore non-compute masks. Selecting one local pair cannot by itself isolate one physical WGP for a frame comparison. The graphics column stays unverified.
+
+The first six Vulkan compute selections passed, including index 05 in SE0 SA1. The updated observer checks the short per-job journal window during each test and retains the full health checks before and after. After CPU temperature pauses the pre-launch cooling target was lowered to below 63 °C. These readings are CPU Tctl only. No scaling or clock changes were made.
