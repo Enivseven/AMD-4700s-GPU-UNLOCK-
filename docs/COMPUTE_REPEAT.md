@@ -1371,3 +1371,11 @@ On the BC-250, all four 320 × 240 startup captures matched with the guard and c
 The 4700S stayed on its existing build and passed its health check. These results do not establish that the earlier fault involved an invalid texture extent or that the guard resolves it.
 
 [Incremental patch and arithmetic check](../tools/bounds336/)
+
+## Round 337 — Four-layer inference on the 4700S
+
+A 64 → 32 → 24 → 16 → 10 digit classifier trained on 1,500 examples ran on the dedicated 4700S Vulkan compute queue. The held-out 297 examples took ten batches and 30 verified submissions. Every one of the 2,970 raw scores matched the separate scalar calculation exactly. The classifier predicted 273 of 297 labels correctly (91.92%). The result measures this split only. The earlier digit classifier used a different evaluation setup.
+
+Each pass checked 1,344 intermediate and output values, unchanged input bytes and 64 guard words. Journal and fence counters agreed for all ten batches. The two older two-layer examples produced the same output as R328. No new fault or pending reference appeared in the closing health check.
+
+The [updated SafeTensors worker](../tools/mlp337/) accepts two through seven dense layers. Software Vulkan checks covered every supported depth. Hardware verification covers two and four layers. The CPU stages intermediate GPU results and checks arithmetic. This experiment provides no throughput measurement or support for arbitrary model graphs.
