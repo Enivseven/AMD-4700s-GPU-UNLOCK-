@@ -1835,3 +1835,11 @@ The balanced mask 0x3F3 excludes slot 1. Both compute destination words were 0xF
 With geometry and hull mask 0x003 and pixel mask 0x003, the 12 vkQuake captures matched the indexed BC-250 references. All 23 graphics submissions completed with zero outstanding references and clean fault checks. Peak sampled CPU Tctl was 69.25 °C and the lowest sampled fan speed was 2986 RPM. The graphics fields are shared across the four arrays. This test cannot determine which physical WGP processed any given fragment.
 
 This was the control for a separate pixel-mask build. Q3 readback after the cumulative sweep still showed locked 500 MHz and nominal 0.900 V. The [stage split and cumulative compute changes](../tools/wgp405/) use separate private builds. The PS change is relative to Round 372 and the combined compute change is relative to Round 256. The cumulative shader dispatch uses 32 groups of one invocation, one per output row.
+
+## Round 406 — Slot 1 fault reproduced with slot 0 pixels
+
+At stock 500 MHz and nominal 0.900 V, the control with both masks set to 0x003 had just passed. Changing NGG and HS to 0x00C while keeping the pixel mask at 0x003 reproduced the failure on submission 6. The PS field was 0x003, the HS field was 0x00C, and all 24 NGG calculations ended at 0x00C with late allocation zero.
+
+The first five submissions completed. All six precommits were for VMID 1. Two GFXHUB fault messages identified VMID 3 and the detailed status was again 0x0030113D (TCP read). The graphics fence stalled at 381 of 382 with one outstanding module reference. Compute stayed settled at 19. Peak sampled CPU Tctl was 67.125 °C. Submissions stopped for reboot.
+
+Slot 1 pixel eligibility is unnecessary to reproduce the observed failure. This does not identify a defective CU, prove the fault originated in geometry, or establish that slot 1 pixels work. The reciprocal test remains pending.
