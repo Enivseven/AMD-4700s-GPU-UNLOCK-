@@ -2111,3 +2111,19 @@ This control includes the initialization work. It does not isolate a completely 
 ## Round 438 — Two-minute idle control after Vulkan compute
 
 On the same stock profile 4 boot, all 1,344 CPU comparisons and 64 guards passed. The compute workload sampled peak CPU Tctl of 62.25 °C. For 120 seconds after compute, graphics fence 2 and compute fence 21 stayed settled, module references were zero, and runtime PM remained active with no suspended time. Remote samples showed peak idle-window CPU Tctl of 64.25 °C. No monitored fault or Btrfs error was observed. This did not reproduce either prior hang within the observed window.
+
+## Round 439 — Monitored post-vkQuake idle did not reproduce the hang
+
+The stock 38-CU profile with WGP 11 excluded completed 23 graphics submissions and 12 exact frame matches. The separate exit observer saw graphics fence 48 settled, then module references fall from one to zero, then the vkQuake process disappear. The module reference was already zero about 0.31 seconds before the first observation of process exit. The BC-250 also received the successful exit marker.
+
+The [telemetry CSV](../tools/idle437/telemetry.csv) contains 2,499 samples cross-checked against the independent BC-250 log. The maximum sample gap was 251 ms. Rows below include the full interval carrying each phase label, including housekeeping after each timed hold.
+
+| After | Observed seconds | Graphics / compute fences | Median / peak CPU Tctl °C |
+|---|---:|---|---|
+| Initialization and markers | 133.901 | 2 / 19 | 52.125 / 62.375 |
+| Vulkan compute | 134.399 | 2 / 21 | 52.125 / 71.000 |
+| vkQuake | 246.017 | 48 / 21 | 52.125 / 66.875 |
+
+No fence drift, residual module reference, runtime suspend, GPU fault or storage warning appeared in any idle interval. Final checks confirmed zero Btrfs counters, unchanged SMART counts, an unblocked driver, locked PLL7 DID 0x18 and VID 0x68. No clock or voltage writes were issued.
+
+The prior hangs remain unexplained. This pass provides no evidence of a stuck final fence, leaked reference or Linux runtime suspend in this run. Software runtime status cannot resolve internal clock gating. Regular monitoring and the extended pauses changed activity relative to the earlier failures. No higher-load benchmark was run during this diagnostic.
