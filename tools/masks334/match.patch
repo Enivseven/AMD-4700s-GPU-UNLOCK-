@@ -1,0 +1,14 @@
+--- a/src/amd/common/ac_cmdbuf.c
++++ b/src/amd/common/ac_cmdbuf.c
+@@ -56,7 +56,10 @@
+    /* Local 13fd diagnostic only. Keep both halves of WGP0 eligible
+     * in SA0, while leaving graphics stage masks and other ASICs alone.
+     */
+-   const bool cyan = info->pci_id == 0x13fd && info->family == CHIP_GFX1013;
++   /* Private reference build. Only match the validated four-bit policy. */
++   const bool mirror = info->pci_id == 0x13fe && info->family == CHIP_GFX1013 &&
++                       info->gfx_level == GFX10 && info->spi_cu_en_has_effect && info->spi_cu_en == 0xf;
++   const bool cyan = mirror || (info->pci_id == 0x13fd && info->family == CHIP_GFX1013);
+    const uint32_t compute_cu_en = cyan ? (info->spi_cu_en_has_effect &&
+       (info->spi_cu_en & 3u) == 3u ? 3u : 1u) :
+       (S_00B858_SH0_CU_EN(info->spi_cu_en) | S_00B858_SH1_CU_EN(info->spi_cu_en));

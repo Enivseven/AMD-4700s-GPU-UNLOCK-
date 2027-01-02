@@ -1,0 +1,31 @@
+--- a/src/amd/vulkan/nir/radv_nir_lower_vs_inputs.c
++++ b/src/amd/vulkan/nir/radv_nir_lower_vs_inputs.c
+@@ -381,6 +381,28 @@
+          for (unsigned i = 0; i < 4; ++i)
+             rgba[i] = nir_fmul_imm(b, nir_u2f32(b, nir_ubfe_imm(b, packed, 8 * i, 8)), 1.0f / 255.0f);
+          loads[num_loads++] = nir_vec(b, rgba, 4);
++      } else if (bit_size == 32 && f->is_array && !needs_swizzle &&
++                 (attrib_format == PIPE_FORMAT_R8G8B8A8_UNORM ||
++                  attrib_format == PIPE_FORMAT_R8G8B8A8_SNORM ||
++                  attrib_format == PIPE_FORMAT_R8G8B8_UNORM ||
++                  attrib_format == PIPE_FORMAT_R8G8B8_SNORM ||
++                  attrib_format == PIPE_FORMAT_R8_UNORM) &&
++                 const_off <= 4096 - channels) {
++         /* Keep the same indexed range, including skipped and trailing bytes. */
++         nir_def *values[4];
++         for (unsigned i = 0; i < channels; ++i) {
++            nir_def *raw = nir_load_buffer_amd(
++               b, 1, 8, descriptor, zero, zero, index, .base = const_off + i,
++               .memory_modes = nir_var_shader_in, .align_mul = 1, .align_offset = 0,
++               .access = ACCESS_CAN_REORDER | ACCESS_CAN_SPECULATE);
++            if (f->is_snorm) {
++               nir_def *scaled = nir_fmul_imm(b, nir_i2f32(b, nir_i2i32(b, raw)), 1.0f / 127.0f);
++               values[i] = nir_fmax(b, scaled, nir_imm_float(b, -1.0f));
++            } else {
++               values[i] = nir_fmul_imm(b, nir_u2f32(b, nir_u2u32(b, raw)), 1.0f / 255.0f);
++            }
++         }
++         loads[num_loads++] = channels == 1 ? values[0] : nir_vec(b, values, channels);
+       } else if (can_use_untyped_load(f, bit_size)) {
+          loads[num_loads++] = nir_load_buffer_amd(
+             b, channels, bit_size, descriptor, zero, zero, index, .base = const_off, .memory_modes = nir_var_shader_in,

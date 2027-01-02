@@ -1340,3 +1340,22 @@ The [optional single-level water experiment](../tools/vkquake332/) eliminated th
 The 320 × 240 starting frame was byte-identical to the preceding raster-water run. Against the separate stock-driver starting capture, the mean absolute RGB difference was 0.384 on a 0–255 scale. Movement changed the captured image. Movement timing differed across runs, so the moving frames were not compared for equality.
 
 All tests here used the BC-250. The earlier 4700S timeout occurred at startup, before this water path. These changes do not explain or resolve that timeout.
+
+## Rounds 333–335 — vkQuake compute masks and vertex loads on BC-250
+
+The private 4700S and BC-250 drivers emitted different compute masks for the same requested 0xf. With two modeled shader engines the original host packet check found 0x00000003 versus 0x000f000f on SE0 and SE1. A separate BC-250 build matched 0x00000003 for this request. Each build passed 3,060 host packet checks. Pixel shader masks stayed at 0xf. The host NGG case using scratch returned 0xf while the case without scratch returned 0x3. All 25 logged NGG policy decisions per R334 mode used 0x3 with final late allocation zero.
+
+The first raster-water frame matched R332. The compute-water comparison against the older R330 stock capture differed in 14,012 RGB channels with a maximum difference of 49. Multiple settings differed between those runs, so the cause remains open.
+
+Keeping the R334 settings fixed, R335 changed normalized byte vertex fetches in the private Mesa compiler. Both BC-250 runs reached the Slipgate Complex, captured different frames after movement and exited cleanly.
+
+| R335 path | Successful submission returns | Explicit dispatches | Unique bound binaries | Starting frame vs same R334 mode |
+|---|---:|---:|---:|---|
+| Compute water | 102 | 77 | 20 | Identical |
+| Raster water | 125 | 0 | 18 | Identical |
+
+Only two vertex binaries changed in each set. In each disassembly set 13 typed loads became 13 byte loads. The raster set had zero image instructions. The compute set retained eight. Counts are static across unique binaries. Moving frames were timing dependent.
+
+These results establish a reference comparison only. The 4700S has not demonstrated vkQuake GPU rendering. No causal link to the earlier stalled fence has been established. No live 4700S configuration changed.
+
+See [the packet checks and incremental Mesa patches](../tools/masks334/).
