@@ -1288,3 +1288,15 @@ The new kernel counters passed separate graphics and compute marker checks. Each
 WoodenEye rendered six 192 × 144 frames for the W then A input sequence. All 663,552 captured bytes matched the BC-250 reference. The kernel recorded six graphics submissions and no compute submissions in that window. The first and last captured files were 3.36 seconds apart. Each submission through first sample took 22–23 ms. The launcher includes deliberate pacing, input waits and synchronous checks, so these timings do not measure sustained frame rate.
 
 In a separate Vulkan compute submission the digit model recognized the zero sample. All 1,344 checked values and 64 guards passed. These checks cover short workloads. The earlier vkQuake graphics timeout remains unresolved on the 4700S.
+
+## Round 324 — GPU rendering comparisons on the BC-250
+
+These runs used the reference GPU only. The 4700S driver and launchers remain on the cold-boot validated versions.
+
+The experimental RADV software texture path now shares the first buffer read between nearest and bilinear sampling. The remaining three reads stay inside the filtered branch. All 24 WoodenEye frame hashes, cropped hashes, vertex counts and vertex shaders matched the previous driver. The overlay fragment shader shrank from 17,228 to 16,284 bytes, with 100 versus 80 static single-dword buffer loads. This does not measure runtime memory traffic or frame rate.
+
+For vkQuake the console fragment shader dropped from five to four static single-dword buffer loads. The startup image matched with either texture path, with console batching both enabled and disabled. All four runs used GPU rendering and stopped before the fourth queue submission. This comparison covers one startup image per run.
+
+A second comparison used an [experimental vertex attribute patch](../tools/radv324/vs.patch) against Mesa 26.0.3. It replaces a full, aligned RGBA8 UNORM vertex read with an integer load and explicit channel conversion. This is a private build experiment that affects matching attributes across applications. No system driver was replaced.
+
+In the batched startup trace through the third fence, one vertex shader changed. The compiler combined two reads at offsets 12 and 20 into a single 12-byte read at offset 12, using the same index and descriptor registers. Vertex shader size increased from 1,388 to 1,416 bytes. The fragment shaders were unchanged. The four startup captures for this comparison matched the original reference hash with and without batching. The code change has no measured speed benefit yet. It does not establish a cause or fix for the earlier 4700S timeout.

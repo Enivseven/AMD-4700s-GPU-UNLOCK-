@@ -1,0 +1,23 @@
+--- a/src/amd/vulkan/nir/radv_nir_lower_vs_inputs.c
++++ b/src/amd/vulkan/nir/radv_nir_lower_vs_inputs.c
+@@ -369,7 +369,19 @@
+       /* Prefer using untyped buffer loads if possible, to avoid potential alignment issues.
+        * Typed loads can cause GPU hangs when used with improper alignment.
+        */
+-      if (can_use_untyped_load(f, bit_size)) {
++      /* Only replace a complete, aligned four-byte RGBA attribute. Keep
++       * the original descriptor, index, stride and byte range intact. */
++      if (attrib_format == PIPE_FORMAT_R8G8B8A8_UNORM && bit_size == 32 &&
++          start == 0 && channels == 4 && !(attrib_stride & 3) &&
++          nir_combined_align(align_mul, align_offset) >= 4) {
++         nir_def *packed = nir_load_buffer_amd(
++            b, 1, 32, descriptor, zero, zero, index, .base = const_off, .memory_modes = nir_var_shader_in,
++            .align_mul = align_mul, .align_offset = align_offset, .access = ACCESS_CAN_REORDER | ACCESS_CAN_SPECULATE);
++         nir_def *rgba[4];
++         for (unsigned i = 0; i < 4; ++i)
++            rgba[i] = nir_fmul_imm(b, nir_u2f32(b, nir_ubfe_imm(b, packed, 8 * i, 8)), 1.0f / 255.0f);
++         loads[num_loads++] = nir_vec(b, rgba, 4);
++      } else if (can_use_untyped_load(f, bit_size)) {
+          loads[num_loads++] = nir_load_buffer_amd(
+             b, channels, bit_size, descriptor, zero, zero, index, .base = const_off, .memory_modes = nir_var_shader_in,
+             .align_mul = align_mul, .align_offset = align_offset, .access = ACCESS_CAN_REORDER | ACCESS_CAN_SPECULATE);
