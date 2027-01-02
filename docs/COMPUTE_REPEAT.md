@@ -1959,3 +1959,9 @@ The largest configuration verified so far is 19 WGPs (38 CUs). Static profile 0x
 * No GPU page faults appeared in the journal windows. Graphics fence 48 and compute fence 21 completed. Final driver state was unblocked with zero outstanding module references.
 
 WGP 11 passed compute and was the only isolated slot-1 candidate associated with the graphics fault. The successful combined test supports excluding it for 3D. Physical wave IDs were collected for compute only. This short sequential test establishes a working 38-CU configuration, without establishing long-session stability, VRM temperature or a permanent silicon defect. The profile applies to the test boot only. No clock or voltage changes were made.
+
+## Round 418 — 38 CU sweep at 500.00 MHz and nominal 0.900 V
+
+Static profile 4 excluded WGP 11. Q3 confirmed lock, DID 0x20 and VID 0x68 before, between and after the two workloads. Final status was `pll=0x28 ctrl=0x20 live=0x2090053 tel=0x68000000 svi=0xf mp=0x80000000 DID=0x20 VID=0x68`. Vulkan compute passed 1,344 values and 64 guards. All 23 vkQuake submissions completed and all 12 indexed captures matched the BC-250 set. The test window was free of GPU page faults and outstanding references returned to zero.
+
+CPU Tctl before / between / after was 62.125 / 66.25 / 62.625 °C. Maximum sampled Tctl was 66.25 °C and minimum monitored fan speed was 2960 RPM. VRM temperature is unmeasured. Median host time from release to observed settlement was 68.576 ms across 23 submissions and 68.634 ms across the 12 frame submissions (maximum 91.061 ms). These times include remote witness acknowledgments and host synchronization. They cannot establish GPU speedup or gameplay FPS.
