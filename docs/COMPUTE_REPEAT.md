@@ -1719,3 +1719,34 @@ All ten SE0 requests completed on both arrays, one requested pair per submission
 | 07 | 0 | 1 | 2 | Pass | Pass | Unverified | 62.25 | 29 |
 | 08 | 0 | 1 | 8 | Pass | Pass | Unverified | 62.875 | 31 |
 | 09 | 0 | 1 | 9 | Pass | Pass | Unverified | 61.375 | 33 |
+
+## Round 394 — All 20 stock Vulkan compute selections
+
+One accepted dispatch per requested WGP passed at stock settings. The 20 runs verified 26,880 floating-point outputs against CPU calculations, 1,280 guard words, unmodified inputs and exact saved output. Every consecutive compute window advanced one job. Graphics stayed at 15,826. The module reference count returned to zero with no detected GPU faults. Before and after Q3 readings agreed at 500 MHz locked and nominal 0.900 V. The highest accepted workload sample was 74.125 °C CPU Tctl. A separate cooling check stopped at 83.5 °C before index 04 was submitted. That test resumed after cooling.
+
+Each raw ID and individual CU result comes from the earlier hardware-ID kernel audit. The Vulkan test verified its programmed mask and exact result without sampling wave placement. A pair pass cannot independently certify both CUs. The graphics test will use balanced four-array slot groups.
+
+| WGP | SE | SA | Raw ID | Prior kernel CU pair | Vulkan compute | Isolated 3D | Peak CPU Tctl (°C) | Fence |
+|---:|---:|---:|---:|---|---|---|---:|---:|
+| 00 | 0 | 0 | 0 | Pass | Pass | Unverified | 74.125 | 15 |
+| 01 | 0 | 0 | 1 | Pass | Pass | Unverified | 61.875 | 17 |
+| 02 | 0 | 0 | 2 | Pass | Pass | Unverified | 62.125 | 19 |
+| 03 | 0 | 0 | 8 | Pass | Pass | Unverified | 61.5 | 21 |
+| 04 | 0 | 0 | 9 | Pass | Pass | Unverified | 61.75 | 23 |
+| 05 | 0 | 1 | 0 | Pass | Pass | Unverified | 62.75 | 25 |
+| 06 | 0 | 1 | 1 | Pass | Pass | Unverified | 62.625 | 27 |
+| 07 | 0 | 1 | 2 | Pass | Pass | Unverified | 62.25 | 29 |
+| 08 | 0 | 1 | 8 | Pass | Pass | Unverified | 62.875 | 31 |
+| 09 | 0 | 1 | 9 | Pass | Pass | Unverified | 61.375 | 33 |
+| 10 | 1 | 0 | 0 | Pass | Pass | Unverified | 62.375 | 35 |
+| 11 | 1 | 0 | 1 | Pass | Pass | Unverified | 62.75 | 37 |
+| 12 | 1 | 0 | 2 | Pass | Pass | Unverified | 61.5 | 39 |
+| 13 | 1 | 0 | 8 | Pass | Pass | Unverified | 62.125 | 41 |
+| 14 | 1 | 0 | 9 | Pass | Pass | Unverified | 61.875 | 43 |
+| 15 | 1 | 1 | 0 | Pass | Pass | Unverified | 62.75 | 45 |
+| 16 | 1 | 1 | 1 | Pass | Pass | Unverified | 61.875 | 47 |
+| 17 | 1 | 1 | 2 | Pass | Pass | Unverified | 62.5 | 49 |
+| 18 | 1 | 1 | 8 | Pass | Pass | Unverified | 61.5 | 51 |
+| 19 | 1 | 1 | 9 | Pass | Pass | Unverified | 62.875 | 53 |
+
+A replay of the BC-250 reference walk matched the earlier BC-250 run at ten of twelve frame indices. Frames 2 and 9 each have two observed hashes. The [reference set](../tools/wgp391/bc250.sha256) was fixed before grading the graphics sweep. Each hash applies only to its listed frame number.
