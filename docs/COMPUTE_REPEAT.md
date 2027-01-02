@@ -1770,3 +1770,7 @@ With 0x00C across the four arrays, five vkQuake submissions completed. Submissio
 | 4 | 0x300 | 4, 9, 14, 19 | 4/4 pass | Pending |
 
 Exclude slot 1 from cumulative testing. The failure does not isolate a defective WGP or establish a cause. No clock or voltage changes were made.
+
+## Round 397 — Slot 1 fault correlation
+
+The six logged precommits were all for VMID 1. All five captured GFXHUB fault messages identified VMID 3. The detailed status was 0x0030113D (TCP read), and the fault-time VMID 3 observations reported zero hardware and software roots with valid_ids 0x2. The trace confirmed PS and HS mask 0x00C and 24 NGG calculations at 0x00C with late allocation zero. This mismatch between submission and fault IDs leaves the cause unresolved. Treat the slot as excluded from scaling, without labeling its four WGPs defective.
