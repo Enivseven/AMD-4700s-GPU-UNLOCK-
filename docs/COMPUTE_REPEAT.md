@@ -1898,3 +1898,9 @@ This control tests a restricted graphics mask on an asymmetrically harvested con
 | D | 16 | 1/1 | 7 | 0x00F |
 
 Each profile requires fresh initialization and a 17-location hardware-ID pass before vkQuake. No clock or voltage changes were made.
+
+## Round 412 — Profile checks before Test A
+
+All four staged profiles passed an offline consistency check. Synthetic variations of the pilot log modeled exactly one remaining slot 1 location (1, 6, 11 or 16). The checker accepted the intended profile and rejected the other three in each case. The [fixture script](../tools/slot408/check-profiles.py) requires the local lab captures.
+
+Test A initially stopped before loading the test module. The expected framebuffer verification and preflight module were absent, and the first Q3 telemetry read returned status 0xFD. This is a startup condition. No WGP result was recorded, no graphics job was submitted, and no clock or voltage changes were made.
