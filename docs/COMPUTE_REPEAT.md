@@ -1883,3 +1883,18 @@ The hardware-ID shader offered one CU selection in every WGP on both engines (0x
 | 32 | 0x3070305 | 0x3070307 |
 
 The compute and graphics marker windows then passed with zero outstanding references. Peak CPU Tctl across the monitored initialization was 70.625 °C. These measurements establish one static exclusion in compute. They do not establish that 38 CUs work in graphics. The four graphics candidates require distinct boot-time configurations.
+
+## Round 411 — Static-mask graphics control
+
+With WGP 1 still disabled, the private graphics build checked all four kernel CU bitmaps (0x3F3, 0x3FF, 0x3FF, 0x3FF) and the 38-CU count. The control selected only slot 0 for graphics (0x003). The recorded PS and HS fields matched, as did all 24 NGG calculations with zero late allocation. All 23 submissions completed and all 12 indexed captures matched the BC-250 reference set. The graphics fence reached 48, compute remained at 19, and health checks found zero outstanding module references. Peak sampled CPU Tctl was 66.25 °C and the minimum fan reading was 2,986 RPM.
+
+This control tests a restricted graphics mask on an asymmetrically harvested configuration. A 38-CU graphics pass has not been demonstrated. The [Mesa topology check](../tools/slot408/graphics-topology.patch) is relative to Mesa 26.0.3 and replaces the earlier mask patch in the private graphics build.
+
+| Pending test | Only enabled slot 1 WGP | SE/SA | Disabled banks (hex) | Requested graphics mask |
+|---|---:|---|---:|---:|
+| A | 1 | 0/0 | E | 0x00F |
+| B | 6 | 0/1 | D | 0x00F |
+| C | 11 | 1/0 | B | 0x00F |
+| D | 16 | 1/1 | 7 | 0x00F |
+
+Each profile requires fresh initialization and a 17-location hardware-ID pass before vkQuake. No clock or voltage changes were made.
