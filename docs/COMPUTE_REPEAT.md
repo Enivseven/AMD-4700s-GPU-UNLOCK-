@@ -1904,3 +1904,11 @@ Each profile requires fresh initialization and a 17-location hardware-ID pass be
 All four staged profiles passed an offline consistency check. Synthetic variations of the pilot log modeled exactly one remaining slot 1 location (1, 6, 11 or 16). The checker accepted the intended profile and rejected the other three in each case. The [fixture script](../tools/slot408/check-profiles.py) requires the local lab captures.
 
 Test A initially stopped before loading the test module. The expected framebuffer verification and preflight module were absent, and the first Q3 telemetry read returned status 0xFD. This is a startup condition. No WGP result was recorded, no graphics job was submitted, and no clock or voltage changes were made.
+
+## Round 413 — Test A passes with WGP 1 eligible
+
+Stock Q3 readings before and after initialization confirmed locked 500 MHz and VID 0x68 (nominal 0.900 V). Static profile 0xE excluded WGPs 6, 11 and 16. The indexed register checks passed. The compute shader observed exactly 17 WGPs (SE0 0x03050307, SE1 0x03050305), including WGP 1 in SE0/SA0. All 1,920 sums and guards passed.
+
+Mesa confirmed the 34-CU topology. Graphics requested only slots 0 and 1 (0x00F), with slot 0 available in every array. PS and HS fields matched and all 24 NGG calculations reported 0x00F with zero late allocation. All 23 vkQuake submissions completed, including submission 6. All 12 indexed frames matched the BC-250 reference set. No GPU page faults appeared in the test window. Graphics and compute fences finished at 48 and 19 with zero outstanding module references. Peak sampled CPU Tctl was 65.875 °C and the minimum fan speed was 3,000 RPM.
+
+This passes the mixed-slot test with WGP 1 as the sole eligible slot-1 candidate. Compute directly measured placement. The graphics test established eligibility and output correctness without logging physical graphics wave IDs. It does not qualify all 34 enabled CUs together. Tests B, C and D remain pending.
