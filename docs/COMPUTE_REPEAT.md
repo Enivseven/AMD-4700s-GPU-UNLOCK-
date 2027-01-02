@@ -1941,3 +1941,21 @@ Profile 0x7 excluded WGPs 1, 6 and 11. Q3 confirmed locked 500 MHz and nominal 0
 | D | 16 | 1/1 | Pass | 12/12 indexed frames |
 
 Only the WGP 11 profile reproduced the failure. Physical ID coverage was measured in compute. The graphics tests checked eligibility and output, so the exact hardware cause remains open. Next candidate is 38 CUs with only WGP 11 disabled (profile 0x4). The largest combined graphics pass so far remains 32 CUs.
+
+## Round 417 — 38 CUs pass stock compute and vkQuake together
+
+The largest configuration verified so far is 19 WGPs (38 CUs). Static profile 0x4 disabled only WGP 11 at SE1/SA0, local slot 1. Indexed inactive register values were 0, 0, 0x20000, 0 in bank order. Read-only Q3 checks before and after initialization showed locked 500 MHz and VID 0x68 (nominal 0.900 V).
+
+| SE/SA | Enabled WGP IDs | Excluded | CU bitmap | CUs |
+|---|---|---|---|---:|
+| 0/0 | 0, 1, 2, 3, 4 | None | 0x3FF | 10 |
+| 0/1 | 5, 6, 7, 8, 9 | None | 0x3FF | 10 |
+| 1/0 | 10, 12, 13, 14 | 11 | 0x3F3 | 8 |
+| 1/1 | 15, 16, 17, 18, 19 | None | 0x3FF | 10 |
+
+* The physical ID survey saw all 19 expected WGPs and no others (SE0 0x03070307, SE1 0x03070305). All 1,920 sums and guards passed.
+* The [private compute preamble](../tools/slot408/compute38.patch) checks the exact 38-CU topology and requests both SE masks at 0x000FFFFF under the static exclusion. Vulkan compute matched 1,344 CPU reference values and 64 guards. Sampled CPU Tctl peaked at 62.125 °C.
+* On the same boot, Mesa verified profile 4 and 38 CUs. Graphics requested 0x3FF across all arrays. PS and HS fields matched, and all 24 NGG calculations matched with zero late allocation. All 23 vkQuake submissions completed, including submission 6. All 12 indexed 320×240 RGBA captures matched the BC-250 reference set. Sampled CPU Tctl peaked at 64.25 °C. Minimum sampled fan speed across both workloads was 2,973 RPM.
+* No GPU page faults appeared in the journal windows. Graphics fence 48 and compute fence 21 completed. Final driver state was unblocked with zero outstanding module references.
+
+WGP 11 passed compute and was the only isolated slot-1 candidate associated with the graphics fault. The successful combined test supports excluding it for 3D. Physical wave IDs were collected for compute only. This short sequential test establishes a working 38-CU configuration, without establishing long-session stability, VRM temperature or a permanent silicon defect. The profile applies to the test boot only. No clock or voltage changes were made.
