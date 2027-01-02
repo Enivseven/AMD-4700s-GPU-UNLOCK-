@@ -1548,3 +1548,20 @@ The 4700S recorded matching startup shader binaries and selected descriptors. It
 Both saved Round 279 traces include 16 DMA recording messages before submission two, including the 640×512 copy. The submission wrapper logged a successful fence wait for submission two before requesting submission three on the same queue. The third wait timed out. Earlier draw messages indicate command recording and do not establish early GPU execution.
 
 The build uses the Round 256 image copy helper, which requests a DMA idle wait after copying the rows. The Mesa general queue emits PFP synchronization for a synchronized DMA. This weakens the hypothesis that the host failed to wait for the upload submission. The logs do not prove which allocation was read, whether its mapping remained valid, or whether the shader saw the copied bytes. No new GPU work was issued.
+
+## Round 368 — Accounting for vkQuake startup draws
+
+Two 4700S recordings matched individual engine draw calls to RADV records, with a separate marker around the driver’s render clear. Both blocked GPU submission and left the kernel progress counters unchanged.
+
+| Source | Individual glyphs | Batched glyphs |
+| --- | ---: | ---: |
+| Driver clear | 1 | 1 |
+| Picture draws | 2 | 2 |
+| Individual character draws | 547 | 2 |
+| Character batches | 0 | 4 |
+| Final pass | 1 | 1 |
+| Total | 551 | 10 |
+
+The original symbol logger counted the two pictures and the final pass. The engine used a cached function pointer for glyphs. Expanding the batches into six-vertex records reproduced the individual recording’s call categories, vertex counts and shader pairs in order. This comparison does not check vertex contents or pixels.
+
+The Round 279 archive contains one additional six-vertex binding with the same shader pair used for pictures and text. Its precise source remains unknown. The archived first shader pair matches the recorded driver clear and has no explicit shader loads in the disassembly. The picture and text pair has buffer loads in both stages, and the final pass has fragment loads. These are static instructions. The trace cannot tell which ran at the fault or establish a cause.
