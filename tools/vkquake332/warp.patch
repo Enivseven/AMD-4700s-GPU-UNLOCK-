@@ -1,0 +1,19 @@
+--- a/src/amd/vulkan/radv_image.c
++++ b/src/amd/vulkan/radv_image.c
+@@ -54,6 +54,16 @@
+        pCreateInfo->samples == 1 && pCreateInfo->mipLevels == 1 && pCreateInfo->arrayLayers == 1 &&
+        !pCreateInfo->pNext && pCreateInfo->usage == (VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT |
+           VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT))
++      return RADEON_SURF_MODE_LINEAR_ALIGNED;
++
++   if (cyan227(pdev) && debug_get_bool_option("RADV_CYAN_WARP332", false) &&
++       !pCreateInfo->flags && !pCreateInfo->pNext && pCreateInfo->tiling == VK_IMAGE_TILING_OPTIMAL &&
++       pCreateInfo->imageType == VK_IMAGE_TYPE_2D && pCreateInfo->format == VK_FORMAT_R8G8B8A8_UNORM &&
++       pCreateInfo->extent.width == 512 && pCreateInfo->extent.height == 512 && pCreateInfo->extent.depth == 1 &&
++       pCreateInfo->mipLevels == 1 && pCreateInfo->arrayLayers == 1 && pCreateInfo->samples == 1 &&
++       pCreateInfo->usage == (VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT |
++                              VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT |
++                              VK_IMAGE_USAGE_STORAGE_BIT))
+       return RADEON_SURF_MODE_LINEAR_ALIGNED;
+ 
+    if (cyan227(pdev) && debug_get_bool_option("RADV_CYAN_STORAGE288", false) &&

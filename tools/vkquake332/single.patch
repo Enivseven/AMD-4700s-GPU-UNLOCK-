@@ -1,0 +1,108 @@
+diff --git a/Quake/gl_texmgr.c b/Quake/gl_texmgr.c
+index 696285f..47ee994 100644
+--- a/Quake/gl_texmgr.c
++++ b/Quake/gl_texmgr.c
+@@ -677,7 +677,7 @@ static void TexMgr_LoadImage32 (gltexture_t *glt, unsigned *data)
+ 
+ 	const qboolean warp_image = (glt->flags & TEXPREF_WARPIMAGE);
+ 	if (warp_image)
+-		num_mips = WARPIMAGEMIPS;
++		num_mips = COM_CheckParm ("-singlewarpmip") ? 1 : WARPIMAGEMIPS;
+ 
+ 	// Check for sanity. This should never be reached.
+ 	if (num_mips > MAX_MIPS)
+diff --git a/Quake/gl_warp.c b/Quake/gl_warp.c
+index a74ee19..89cb8e5 100644
+--- a/Quake/gl_warp.c
++++ b/Quake/gl_warp.c
+@@ -286,6 +286,9 @@ void R_UpdateWarpTextures (void)
+ 
+ 	texture_t *tx;
+ 	int        i, mip;
++	const int warp_levels = COM_CheckParm ("-singlewarpmip") ? 1 : WARPIMAGEMIPS;
++	const VkPipelineStageFlags warp_stage = r_waterwarpcompute.value ? VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT : VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
++	const VkAccessFlags warp_access = r_waterwarpcompute.value ? VK_ACCESS_SHADER_WRITE_BIT : VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+ 	float      warptess;
+ 
+ 	if (cl.paused)
+@@ -321,7 +324,7 @@ void R_UpdateWarpTextures (void)
+ 			image_barrier->image = tx->warpimage->image;
+ 			image_barrier->subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+ 			image_barrier->subresourceRange.baseMipLevel = 0;
+-			image_barrier->subresourceRange.levelCount = WARPIMAGEMIPS;
++			image_barrier->subresourceRange.levelCount = warp_levels;
+ 			image_barrier->subresourceRange.baseArrayLayer = 0;
+ 			image_barrier->subresourceRange.layerCount = 1;
+ 		}
+@@ -346,6 +349,9 @@ void R_UpdateWarpTextures (void)
+ 		else
+ 			R_RasterWarpTexture (tx, warptess);
+ 
++		if (warp_levels == 1)
++			continue;
++
+ 		VkImageMemoryBarrier *image_barrier = &warp_image_barriers[i];
+ 		image_barrier->sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+ 		image_barrier->pNext = NULL;
+@@ -358,7 +364,7 @@ void R_UpdateWarpTextures (void)
+ 		image_barrier->image = tx->warpimage->image;
+ 		image_barrier->subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+ 		image_barrier->subresourceRange.baseMipLevel = 1;
+-		image_barrier->subresourceRange.levelCount = WARPIMAGEMIPS - 1;
++		image_barrier->subresourceRange.levelCount = warp_levels - 1;
+ 		image_barrier->subresourceRange.baseArrayLayer = 0;
+ 		image_barrier->subresourceRange.layerCount = 1;
+ 	}
+@@ -371,12 +377,12 @@ void R_UpdateWarpTextures (void)
+ 	memory_barrier.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+ 
+ 	// Transfer all other mips from UNDEFINED to GENERAL layout
+-	vkCmdPipelineBarrier (
+-		vulkan_globals.command_buffer, r_waterwarpcompute.value ? VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT : VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+-		VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1, &memory_barrier, 0, NULL, num_warp_textures, warp_image_barriers);
++	if (warp_levels > 1)
++		vkCmdPipelineBarrier (
++			vulkan_globals.command_buffer, warp_stage, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1, &memory_barrier, 0, NULL, num_warp_textures, warp_image_barriers);
+ 
+ 	// Generate mip chains
+-	for (mip = 1; mip < WARPIMAGEMIPS; ++mip)
++	for (mip = 1; mip < warp_levels; ++mip)
+ 	{
+ 		int srcSize = WARPIMAGESIZE >> (mip - 1);
+ 		int dstSize = WARPIMAGESIZE >> mip;
+@@ -405,7 +411,7 @@ void R_UpdateWarpTextures (void)
+ 				VK_FILTER_LINEAR);
+ 		}
+ 
+-		if (mip < (WARPIMAGEMIPS - 1))
++		if (mip < (warp_levels - 1))
+ 		{
+ 			memory_barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+ 			memory_barrier.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+@@ -422,7 +428,7 @@ void R_UpdateWarpTextures (void)
+ 		VkImageMemoryBarrier *image_barrier = &warp_image_barriers[i];
+ 		image_barrier->sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+ 		image_barrier->pNext = NULL;
+-		image_barrier->srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
++		image_barrier->srcAccessMask = warp_levels == 1 ? warp_access : VK_ACCESS_TRANSFER_WRITE_BIT;
+ 		image_barrier->dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+ 		image_barrier->oldLayout = VK_IMAGE_LAYOUT_GENERAL;
+ 		image_barrier->newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+@@ -431,7 +437,7 @@ void R_UpdateWarpTextures (void)
+ 		image_barrier->image = tx->warpimage->image;
+ 		image_barrier->subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+ 		image_barrier->subresourceRange.baseMipLevel = 0;
+-		image_barrier->subresourceRange.levelCount = WARPIMAGEMIPS;
++		image_barrier->subresourceRange.levelCount = warp_levels;
+ 		image_barrier->subresourceRange.baseArrayLayer = 0;
+ 		image_barrier->subresourceRange.layerCount = 1;
+ 
+@@ -439,7 +445,7 @@ void R_UpdateWarpTextures (void)
+ 	}
+ 
+ 	vkCmdPipelineBarrier (
+-		vulkan_globals.command_buffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, NULL, 0, NULL, num_warp_textures,
++		vulkan_globals.command_buffer, warp_levels == 1 ? warp_stage : VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, NULL, 0, NULL, num_warp_textures,
+ 		warp_image_barriers);
+ 
+ 	// if warp render went down into sbar territory, we need to be sure to refresh it next frame

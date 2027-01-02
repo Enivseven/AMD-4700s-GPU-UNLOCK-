@@ -1328,3 +1328,15 @@ The [SafeTensors adapter and Vulkan worker](../tools/mlp328/) accept a batch of 
 Two hardware submissions completed on the 4700S compute queue. The four XOR inputs returned the expected classes. The digit model classified 30 of 32 distinct examples correctly. All 328 requested raw output scores matched a separate software Vulkan reference exactly. Each GPU submission also passed the internal scalar check of 1,344 hidden and output values, unchanged input checks and 64 guard checks. Kernel counters recorded two compute jobs and no graphics jobs during validation.
 
 The offline adapter rejected 14 malformed or unsupported model and input examples. These results cover the two tested model files. They do not establish support for arbitrary models.
+
+## Rounds 329–332 — vkQuake shader and presentation checks on BC-250
+
+With the same small-constant inlining threshold as the 4700S build, the baseline BC-250 driver reproduced all six archived 4700S startup shader stages byte for byte. Direct presentation removed the separate SDMA copy in four startup captures. All four matched the earlier startup image.
+
+In The Slipgate Complex, the normal reference trace included native image sampling, loads and stores. Rasterized water and CPU lightmap updates removed the explicit compute dispatches in the captured section. One native image sampler remained, alongside 12 blits.
+
+The [optional single-level water experiment](../tools/vkquake332/) eliminated those 12 blits. The run logged 3,615 shader bindings and 18 distinct stage binaries. Disassembly found no image instructions in this set. Two vertex shaders still used typed buffer loads. The trace recorded 124 successful queue submission returns, no explicit compute dispatches and no SDMA submissions. Queue return codes alone do not certify GPU completion.
+
+The 320 × 240 starting frame was byte-identical to the preceding raster-water run. Against the separate stock-driver starting capture, the mean absolute RGB difference was 0.384 on a 0–255 scale. Movement changed the captured image. Movement timing differed across runs, so the moving frames were not compared for equality.
+
+All tests here used the BC-250. The earlier 4700S timeout occurred at startup, before this water path. These changes do not explain or resolve that timeout.
