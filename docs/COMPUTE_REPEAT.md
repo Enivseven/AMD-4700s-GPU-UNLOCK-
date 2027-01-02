@@ -2101,3 +2101,9 @@ Fresh profile 4 initialization confirmed the 19 expected physical WGPs, with WGP
 The independent BC-250 witness recorded all 23 completed graphics submissions, fence 48 settled, all 12 indexed hashes matching exactly and the final pass marker. The supervisor emits that marker only after vkQuake exits successfully. The local progress record also showed compute fence 21 settled with no driver block. The final capture was timestamped 16:06:51 local time. The saved kernel journal stops earlier, so the final fault window, post-run reference count and graphics temperature peak cannot be certified.
 
 The board hung again before any uncapped or higher-resolution trial. After reboot, Btrfs counters were zero and SMART reallocation, pending, offline-uncorrectable and CRC counts were unchanged. Persistent crash storage contained no report. The repeated observation warrants checking driver cleanup and idle behavior independently of rendering. No root cause is established. Higher-load testing is suspended.
+
+## Round 437 — Two-minute idle control after initialization and markers
+
+Fresh 38-CU profile 4 at locked PLL7 DID 0x18 and nominal VID 0x68. The standard initialization includes a physical-ID compute survey and one userspace marker on each engine. All 19 expected locations were observed. A separate BC-250 process acknowledged and saved samples at approximately four per second. During the first 120 seconds of idle, graphics fence 2 and compute fence 19 stayed settled. Module references were zero, Linux runtime PM stayed active with zero suspended time, and peak CPU Tctl was 62.375 °C. No monitored fault or Btrfs error was observed.
+
+This control includes the initialization work. It does not isolate a completely unused device or rule out internal clock gating.
