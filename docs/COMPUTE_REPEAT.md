@@ -1440,3 +1440,13 @@ All compared fields matched in order, including ten direct draw lengths and thei
 The selected fields show no difference explaining the prior graphics stall. GPU addresses, descriptor contents, memory mappings and the actual submission path remain unverified. No Quake pixels were rendered on the 4700S in this experiment.
 
 [Trace patches and offline comparison](../tools/state345/)
+
+## Rounds 346–347 — vkQuake startup texture and vertex bindings
+
+The 4700S recorded ten draws under the submission filter. Its kernel progress counters stayed unchanged. The BC-250 completed the three permitted submissions and reproduced the expected startup image. The harness rejected subsequent submissions as designed.
+
+All nine sampled or input image descriptors retained the same eight auxiliary words from update to draw recording. Each byte range fit its backing object and began at the binding base. All eight vertex draws fit the declared buffer ranges with a 24-byte stride. The selected graphics initialization and command records still matched.
+
+Two diagnostic details mattered. RADV used global tracking with kernel-tracked local objects, so the per-set slot was inconclusive. The raw buffer descriptor stores 48 address bits. Sign-extending bit 47 for comparison with the full Mesa address corrected false range failures on both machines. No GPU addresses or commands were changed.
+
+This narrows the search to issues the recording cannot observe, including GPU mapping visibility and execution-time synchronization. Neither is established as the cause. The 4700S has yet to render this frame. The [offline validator](../tools/bindings347) checks the selected profile.
