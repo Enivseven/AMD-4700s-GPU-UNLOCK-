@@ -1464,3 +1464,11 @@ The module linked for the running kernel and its vermagic release matched. Reapp
 The default graphics stream already requested vector L0 and L1 invalidation, L2 writeback and L2 invalidation after draw nine and before the final fullscreen draw. The stronger experimental policy kept the same release control word and replaced the two-dword PFP synchronization packet with an eight-dword acquire requesting scalar invalidation. The recorded graphics chunk grew from 1,163 to 1,169 dwords.
 
 Both 4700S recordings stopped before submission. Each matched the corresponding selected BC-250 graphics records, all nine image bindings and eight vertex ranges. The BC-250 completed three permitted submissions per variant and produced identical startup captures. The [comparison and patch](../tools/sync349/) cover this frame only. The optional policy remains off. The evidence gives no reason to attribute the earlier stall to a missing final-pass L2 request.
+
+## Round 350 — Wider SafeTensors inference on the 4700S
+
+The [tiled dense worker](../tools/mlp350/) accepts hidden layers up to 64 neurons. The Vulkan shader and dispatch shape stayed unchanged. The host stages pairs of GPU outputs for wider layers and checks the results. The six-submission limit still applies per batch.
+
+The 64 → 64 → 48 → 32 → 10 classifier used 50 native compute submissions across ten batches on the 4700S. All 2,970 raw scores for the 297 held-out examples matched a separate untiled host evaluation exactly. Classification accuracy was 273/297 (91.92%). This establishes wider model support. It does not show an accuracy or speed improvement.
+
+A synthetic case relying on hidden neuron 64 reproduced positive and negative scores. Three previous models and the default launcher check also matched. These checks brought the total to 59 compute submissions. Graphics counters stayed unchanged. No new Quake execution is claimed.
