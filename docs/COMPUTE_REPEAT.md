@@ -1514,3 +1514,11 @@ Across 43 mipmapped and seven single-level RGBA8 shapes, four filter pairs and 1
 BC-250 vkQuake completed the two level runs with 102 and 124 permitted submissions. Both starting images matched the corresponding Round 351 captures. In a separate startup comparison, the 4700S recorded ten draws with matching shader binaries and selected command records. The BC-250 completed the three permitted submissions before the harness withheld further work. The 4700S submitted no Quake work and its progress counters stayed unchanged.
 
 This is a rendering correctness fix on the reference path. It does not explain the earlier GPU page faults or establish native Quake gameplay on the 4700S.
+
+## Round 360 — Native convolutional inference on the 4700S
+
+The SafeTensors adapter now accepts small convolutional networks. A trained digit model used six 4×4 filters with stride two, ReLU, and a 54-to-10 linear classifier. The host expanded the shared weights and staged intermediate results. The 4700S ran the arithmetic on its dedicated Vulkan compute queue with the existing shader.
+
+All 2,970 output scores for 297 held-out images matched an independent direct convolution calculation exactly. The classifier predicted 274 labels correctly (92.26%). All 30 GPU submissions across ten batches passed output, guard, journal and fence checks. Graphics counters stayed unchanged. The final health check reported no outstanding module references.
+
+Offline checks covered 343 convolution layouts and identical packing for five older dense models. The adapter retains the 64-feature limit at each convolution boundary and the six-pass limit per batch. It does not provide general model support or address the graphics fault.
