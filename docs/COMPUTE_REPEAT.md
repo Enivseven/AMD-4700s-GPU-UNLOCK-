@@ -1656,3 +1656,11 @@ A subsequent user play session hung the board. The saved log contains 3,437 game
 The first Yamagi Quake II Vulkan run reached Outer Base from the original demo. All 212 submissions completed but three captures showed the HUD over a black scene. Both full-screen effects sampled in pixel coordinates. Changing the sampler and the two shaders together to use normalized coordinates restored the world. The [renderer and RADV changes](../tools/quake2-385/) also select single-level textures, a shared graphics and transfer queue, and linear sampled color attachments for this test.
 
 The second BC-250 run completed 213 submissions with 115 presentation waits. Three captures at 320×240 showed the room, forward movement and changes in lighting. F9 exited cleanly. These are reference results, with the 4700S test still pending.
+
+## Round 386 — Quake II on the 4700S
+
+Yamagi Quake II loaded the original demo map demo1 (Outer Base) on 1002:13fd with the Round 385 Vulkan changes. The test ran in an isolated X display at 320×240 with sound disabled. The supervisor held W between frames 35 and 69 and sent F9 at frame 115. The graphics count advanced from 1 to 217 with all 216 submissions completed and the compute count unchanged at 1. The final sampled graphics fence values all matched at 434. Peak sampled Tctl was 67.5 °C.
+
+![Outer Base, first capture](quake2-386.png)
+
+This establishes a short run with input and visible 3D geometry. The 30 FPS setting is a cap. No sustained frame rate or long-session stability claim follows from this test.
