@@ -1,0 +1,9 @@
+# Mixed texture filtering in the private Cyan RADV path
+
+Incremental patch against the Round 336 linear sampler. The private path requires RADV_CYAN_LINEAR227, RADV_CYAN_MIPS285 and RADV_CYAN_MIXED358 enabled. The last flag is new and defaults off. Keep the shader cache disabled for experimental variants. No system driver installation is included.
+
+The previous filter guard rejected nearest/linear pairs. The new path uses the sampler-clamped level of detail to select minification or magnification before choosing a mip level. See [Vulkan sampling and filtering](https://docs.vulkan.org/spec/latest/chapters/textures.html#textures-texel-filtering). When the sampler clears TRUNC_COORD the point lookup rounds position to eight fractional bits and reapplies repeat or clamp at the edge. That precision choice is empirical for the tested BC-250. It is not a general Vulkan requirement.
+
+The included reference test is restricted to PCI 1002:13fe. It uses synthetic RGBA8 pixels, checks uploaded levels and guard bytes, and saves output for four sampling operations. The two shape lists contain dimensions and level counts only. The flat run used a separate build accepting one level, included here in the combined test source. The shader headers are generated with glslang -V --vn vert sample.vert -o game-vert.h and the corresponding frag command. The private instrumented ICD and stock RADV are external prerequisites.
+
+The reference runner expects a tar stream containing the compiled test, the selected shapes named unique, the experimental ICD manifest named 4700s.json and its shared library. Save stdout as bc.log and use compare.py from a directory containing the same unique file. The runner is for the reference system only. No Quake data, binary driver, personal logs or local configuration are included.

@@ -1504,3 +1504,13 @@ The last logged graphics precommit used VMID 1 across four archived stalls. The 
 Host checks of both emitters passed 5,376 control combinations per source tree across the four archived builds and the new candidate. This weakens the hypothesis that ordinary control construction alone changed the ID. The checks cannot reconstruct the hardware execution of the old jobs.
 
 The new experimental module records the top-level IB control IDs and freezes the latest graphics and compute summaries on the first qualifying fault. Host checks covered all 16 IDs, mixed controls, interleaved rings, abandoned staging, access restrictions and first-snapshot retention. The module was built but not loaded. No faulting workload was repeated. The page fault and stalled fence remain unresolved.
+
+## Rounds 358–359 — Mixed texture filters in the experimental Vulkan driver
+
+On the BC-250 the previous private sampler returned all-zero images when the minification and magnification filters differed. An opt-in change selects the appropriate filter using the sampler-clamped level of detail and handles point-coordinate rounding when truncation is disabled. The initial implementation still had large discrepancies near texel boundaries. The revised path passed both mixed combinations.
+
+Across 43 mipmapped and seven single-level RGBA8 shapes, four filter pairs and 1,024 output pixels per case, all 819,200 channel comparisons against stock RADV were within one 8-bit step. The two equal-filter modes retained byte-identical output relative to the private control. Tests covered explicit integer and fractional levels, gradients and implicit level selection. This is a limited reference comparison.
+
+BC-250 vkQuake completed the two level runs with 102 and 124 permitted submissions. Both starting images matched the corresponding Round 351 captures. In a separate startup comparison, the 4700S recorded ten draws with matching shader binaries and selected command records. The BC-250 completed the three permitted submissions before the harness withheld further work. The 4700S submitted no Quake work and its progress counters stayed unchanged.
+
+This is a rendering correctness fix on the reference path. It does not explain the earlier GPU page faults or establish native Quake gameplay on the 4700S.
