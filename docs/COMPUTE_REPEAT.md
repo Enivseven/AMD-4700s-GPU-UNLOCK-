@@ -2509,3 +2509,14 @@ Built module ID 2c3ba168b997d2290c464273f539638ad1a059a1. Hardware validation pe
 Stock 500 MHz, commanded 0.900 V, WGP 11 excluded. Both marker jobs and the 19-WGP placement and guard check passed. The same 0x0c0 graphics mask produced 12 exact frames. With prime_batch489 enabled, 23 graphics commits produced 23 EOP handler entries, down from 46 in round 487. All 46 signals completed, with zero timer fallbacks or signal errors. Graphics target, processed and written reached 48. References returned to zero through 30 seconds idle. No new GPU or storage errors were logged.
 
 The paced phase peaked at Tctl 65 °C and GPU hotspot 52.25 °C. GPU IDD median/peak 72/73 and CPU IDD 4/43. Peak GPU feedback voltage × IDD was 1.043 times the reference idle level. See tools/round490-paced.csv. Interrupt reduction is verified for this control. Sustained stability remains open.
+
+## Round 491 — Short uncapped graphics with one EOP per job
+
+Both five-second E1M1 runs on the round 489 candidate passed with the 0x0c0 graphics mask, WGP 11 excluded, 500 MHz and nominal 0.900 V. The first completed the stage interrupted in round 488. These are offscreen Xvfb presentation intervals with the diagnostic submission handshake.
+
+| Size | Frames | FPS | Min / median / p99 / max ms | Commits / EOP / signals | GPU IDD median / peak | CPU IDD median / peak | Peak hotspot / Tctl °C |
+|---|---:|---:|---|---|---|---|---|
+| 320×240 | 3476 | 687.94 | 1.056 / 1.399 / 2.184 / 3.191 | 3494 / 3494 / 6988 | 73 / 83 | 29 / 40 | 52.50 / 56.625 |
+| 1280×720 | 672 | 132.77 | 5.806 / 7.628 / 9.546 / 9.955 | 702 / 702 / 1404 | 80 / 90 | 16 / 43 | 52.25 / 66.750 |
+
+Rail and temperature columns cover first through last presentation. Peak GPU voltage × IDD relative to reference idle reached 1.186 and 1.286 respectively. The two round491 CSVs include startup and teardown. No fallback, failed signal, logged GPU fault or storage warning. Both 30-second idle checks passed with zero references. Longer tests remain necessary.
