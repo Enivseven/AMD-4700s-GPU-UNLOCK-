@@ -4,7 +4,7 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
-**Quake II now renders Outer Base on the 4700S GPU.** The first 320×240 Vulkan demo test completed 216 graphics submissions and 115 frames with movement and a clean exit. [Test details](docs/COMPUTE_REPEAT.md#round-386--quake-ii-on-the-4700s)
+**Quake II ran on the 4700S GPU at 27.1 FPS over a 45-second sample.** The 320×240 Outer Base demo test completed 1,401 frames and 2,395 graphics submissions with movement, firing and SDL audio enabled. [Launcher test and limits](docs/COMPUTE_REPEAT.md#round-388--quake-ii-with-sound-and-input) · [First run](docs/COMPUTE_REPEAT.md#round-386--quake-ii-on-the-4700s)
 
 ![Outer Base on the 4700S](docs/quake2-386.png)
 

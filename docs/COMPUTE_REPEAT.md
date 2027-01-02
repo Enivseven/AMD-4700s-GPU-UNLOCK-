@@ -1668,3 +1668,11 @@ This establishes a short run with input and visible 3D geometry. The 30 FPS sett
 ## Round 387 — Separate game output from submission requests
 
 With SDL sound enabled, buffered game output ended partway through the loading message immediately before Q2READY 28. The combined line failed the supervisor's prefix check and the game waited for permission. All 27 preceding jobs had completed and the counters agreed at 488. The test process was stopped without rebooting. The [supervisor](../tools/quake2-385/client.py) now directs standard output to a separate file and reads the submission protocol from standard error. This finding concerns the Quake II launcher only. It does not explain the earlier board hang.
+
+## Round 388 — Quake II with sound and input
+
+The interactive launcher ran under an isolated X display on the 4700S. Yamagi selected RADV GFX1013, loaded Outer Base from the free demo and initialized SDL PulseAudio at 44.1 kHz. Captures showed movement and weapon impacts. The test sent keyboard and mouse input, then exited with F9. Audio initialization was checked in the log. Playback quality was not assessed.
+
+![Weapon impacts in Outer Base](quake2-388.png)
+
+All 2,395 graphics submissions completed, including 1,401 frame submissions. After movement and firing, the supervisor counted 1,220 frame requests in 45.003 seconds, or 27.1 FPS at a 30 FPS cap. This measures the game loop in a stationary view at 320×240. Desktop presentation and extended gameplay remain untested. Peak sampled Tctl was 67.25 °C and the lowest sampled fan speed was 2,960 RPM. The post-run device, fence, kernel log and cooling checks passed.
