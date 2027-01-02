@@ -1253,3 +1253,16 @@ The desktop WoodenEye run with S then W passed all six frame checks on the 4700S
 For the same isolated W then A input, the elapsed time between the first and sixth capture files fell from 10.778 seconds to 5.834 seconds after shorter waits, bounded X11 resampling and caching shader validation by exact bytes. Grouping diagnostic writes at submission and frame boundaries brought the interval to 3.091 seconds. Each version had one timed run. The new launcher still commits its checks to a synchronous log before granting each graphics submission. All six frames in the final run matched on the first sample. Six kernel graphics jobs were recorded and no outstanding module reference remained. This measures the paced test harness, not sustained GPU frame rate.
 
 A separate Vulkan loader layer counted direct draws on the third vkQuake startup submission. The original application logger reported three on both renderers. The layer counted 546 on llvmpipe and 527 on the BC-250. On the BC-250, 526 six-vertex draws used successive vertex-buffer offsets spaced 144 bytes apart, followed by one three-vertex draw. RADV logged 528 shader records including an additional leading three-vertex record. Each renderer matched its own earlier startup capture. The application logger missed most draws in these captures. The exact count varies by run, so these results cannot assign an exact application count to the earlier 4700S failure. Quake was not resubmitted to the 4700S.
+
+## Round 316 — vkQuake console batching
+
+The vkQuake 1.13.1 console issues separate glyph draws through a device function pointer. This explains why logging only calls through the exported draw symbol missed many draws. The [optional source patch](../tools/vkquake316/) groups adjacent console glyphs and flushes before the input prompt. A host test compared the vertex bytes of both paths across 50 cases.
+
+| Renderer | Direct draws before | Direct draws after | Vertices in both runs |
+| --- | ---: | ---: | ---: |
+| BC-250 with experimental RADV | 526 | 8 | 3,153 |
+| llvmpipe | 545 | 9 | 3,267 |
+
+For each renderer, the same rebuilt executable ran with batching off and on. Both startup captures matched byte for byte within each pair at 320 × 240. The supervisor stopped further submissions after the capture. These counts describe the first graphics command buffer. No gameplay speedup was measured. The previously failing 4700S GPU workload was not rerun.
+
+A separate review of the saved 24-frame WoodenEye reference found identical shader bytes and draw counts in the last three frames. The 4700S matched the first two of those images and repeated the penultimate image on the final capture. The additional fragment shader appeared four frames from the end. Its presence alone does not distinguish success from failure.

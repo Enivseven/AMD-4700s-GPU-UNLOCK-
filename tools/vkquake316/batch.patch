@@ -1,0 +1,126 @@
+diff --git a/Quake/console.c b/Quake/console.c
+index dfbaec8..fac0090 100644
+--- a/Quake/console.c
++++ b/Quake/console.c
+@@ -1190,6 +1190,10 @@ void Con_DrawConsole (int lines, qboolean drawinput)
+ 	// draw the background
+ 	Draw_ConsoleBackground ();
+ 
++	draw_text_batch_t storage;
++	storage.count = 0;
++	draw_text_batch_t *batch = COM_CheckParm ("-batchconsole") ? &storage : NULL;
++
+ 	// draw the buffer text
+ 	rows = (con_vislines + 7) / 8;
+ 	y = vid.conheight - rows * 8;
+@@ -1204,7 +1208,7 @@ void Con_DrawConsole (int lines, qboolean drawinput)
+ 		text = con_text + (j % con_totallines) * con_linewidth;
+ 
+ 		for (x = 0; x < con_linewidth; x++)
+-			Draw_Character ((x + 1) << 3, y, text[x]);
++			Draw_AppendGlyph (batch, (x + 1) << 3, y, text[x]);
+ 	}
+ 
+ 	// draw scrollback arrows
+@@ -1212,19 +1216,23 @@ void Con_DrawConsole (int lines, qboolean drawinput)
+ 	{
+ 		y += 8; // blank line
+ 		for (x = 0; x < con_linewidth; x += 4)
+-			Draw_Character ((x + 1) << 3, y, '^');
++			Draw_AppendGlyph (batch, (x + 1) << 3, y, '^');
+ 		y += 8;
+ 	}
+ 
+ 	// draw the input prompt, user text, and cursor
+ 	if (drawinput)
++	{
++		Draw_FlushGlyphs (&storage);
+ 		Con_DrawInput ();
++	}
+ 
+ 	// draw version number in bottom right
+ 	y += 8;
+ 	q_snprintf (ver, sizeof (ver), "vkQuake " VKQUAKE_VER_STRING);
+ 	for (x = 0; x < (int)strlen (ver); x++)
+-		Draw_Character ((con_linewidth - strlen (ver) + x + 2) << 3, y, ver[x] /*+ 128*/);
++		Draw_AppendGlyph (batch, (con_linewidth - strlen (ver) + x + 2) << 3, y, ver[x] /*+ 128*/);
++	Draw_FlushGlyphs (&storage);
+ }
+ 
+ /*
+diff --git a/Quake/draw.h b/Quake/draw.h
+index 39bc412..ddac46a 100644
+--- a/Quake/draw.h
++++ b/Quake/draw.h
+@@ -30,6 +30,22 @@ extern qpic_t *draw_disc; // also used on sbar
+ 
+ void    Draw_Init (void);
+ void    Draw_Character (int x, int y, int num);
++// A local batch may span only adjacent glyphs on the same canvas.
++typedef struct
++{
++	int x, y;
++	char glyph;
++} draw_glyph_t;
++
++typedef struct
++{
++	unsigned count;
++	draw_glyph_t items[256];
++} draw_text_batch_t;
++
++void Draw_AppendGlyph (draw_text_batch_t *batch, int x, int y, int num);
++void Draw_FlushGlyphs (draw_text_batch_t *batch);
++
+ void    Draw_Pic (int x, int y, qpic_t *pic, float alpha, qboolean alpha_blend);
+ void    Draw_SubPic (float x, float y, float w, float h, qpic_t *pic, float s1, float t1, float s2, float t2, float *rgb, float alpha);
+ void    Draw_TransPicTranslate (int x, int y, qpic_t *pic, int top, int bottom); // johnfitz -- more parameters
+diff --git a/Quake/gl_draw.c b/Quake/gl_draw.c
+index 1ee3143..e45e526 100644
+--- a/Quake/gl_draw.c
++++ b/Quake/gl_draw.c
+@@ -532,6 +532,44 @@ void Draw_Character (int x, int y, int num)
+ 	vulkan_globals.vk_cmd_draw (vulkan_globals.command_buffer, 6, 1, 0, 0);
+ }
+ 
++void Draw_FlushGlyphs (draw_text_batch_t *batch)
++{
++	const unsigned count = batch->count;
++	if (!count)
++		return;
++
++	VkBuffer buffer;
++	VkDeviceSize buffer_offset;
++	basicvertex_t *vertices = (basicvertex_t *)R_VertexAllocate (count * 6 * sizeof (basicvertex_t), &buffer, &buffer_offset);
++	for (unsigned i = 0; i < count; ++i)
++	{
++		const draw_glyph_t *item = &batch->items[i];
++		Draw_FillCharacterQuad (item->x, item->y, item->glyph, vertices + 6 * i);
++	}
++	batch->count = 0;
++
++	vulkan_globals.vk_cmd_bind_vertex_buffers (vulkan_globals.command_buffer, 0, 1, &buffer, &buffer_offset);
++	R_BindPipeline (VK_PIPELINE_BIND_POINT_GRAPHICS, vulkan_globals.basic_alphatest_pipeline[render_pass_index]);
++	vulkan_globals.vk_cmd_bind_descriptor_sets (
++		vulkan_globals.command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vulkan_globals.basic_pipeline_layout.handle, 0, 1, &char_texture->descriptor_set, 0,
++		NULL);
++	vulkan_globals.vk_cmd_draw (vulkan_globals.command_buffer, count * 6, 1, 0, 0);
++}
++
++void Draw_AppendGlyph (draw_text_batch_t *batch, int x, int y, int num)
++{
++	if (!batch)
++	{
++		Draw_Character (x, y, num);
++		return;
++	}
++	if (y <= -8 || (num & 255) == 32)
++		return;
++	if (batch->count == sizeof (batch->items) / sizeof (batch->items[0]))
++		Draw_FlushGlyphs (batch);
++	batch->items[batch->count++] = (draw_glyph_t){x, y, (char)(num & 255)};
++}
++
+ /*
+ ================
+ Draw_String
