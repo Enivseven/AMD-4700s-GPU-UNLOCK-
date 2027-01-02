@@ -1858,3 +1858,9 @@ All six recorded precommits used VMID 1. Of ten GFXHUB page-fault messages, nine
 | 0x003 | 0x00C | Device lost on submission 6 |
 
 The slot 1 association reproduced with either stage assignment across three boots. The tests do not isolate an individual defective WGP or establish the underlying fault mechanism. Individual Vulkan compute requests for WGPs 1, 6, 11 and 16 passed. Keep 0x00C excluded from graphics. The largest clean short stock run to date used 0x3F3 (32 eligible CUs), with no claim of sustained stability.
+
+## Round 408 — Static masking preflight
+
+The 13fd initialization path cleared GC_USER_SHADER_ARRAY_CONFIG immediately after the normal per-array mask setter. The later WGP wake check also expected zero in every bank. A stock disable_cu parameter alone would not preserve a per-array selection in this test build.
+
+The [separate diagnostic patch and checker](../tools/slot408/) apply only local WGP 1, selected by one bit per SE × 2 + SA bank, using the existing indexed initialization path. Readback is checked again after wake. The existing hardware-ID vector-add survey requests every physical position with 4, 8, 16 and 32 workgroups. Its destination mask stays wide. The offline check requires exact raw ID coverage of the remaining locations and intact guards. A mask readback alone cannot pass the test. The pilot requests bank 0 only. Q3 readback before loading the test build confirmed 500 MHz locked and nominal 0.900 V. Hardware results pending.

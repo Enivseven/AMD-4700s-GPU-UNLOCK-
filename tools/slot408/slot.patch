@@ -1,0 +1,97 @@
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v10_0.c
+@@ -10597,6 +10597,18 @@
+  */
+ static const u8 raw132[10] = { 0, 1, 2, 8, 9, 16, 17, 18, 24, 25 };
+ 
++/* 13fd lab: one bit per SE/SA bank, affecting only local slot 1.
++ * Boot-time constant. No live register interface. */
++static unsigned int slot408;
++module_param_named(slot408, slot408, uint, 0444);
++MODULE_PARM_DESC(slot408, "13fd inactive local WGP 1, bit per SE*2+SA");
++
++static u32 user408(unsigned bank)
++{
++	return (slot408 & BIT(bank)) ?
++		2U << GC_USER_SHADER_ARRAY_CONFIG__INACTIVE_WGPS__SHIFT : 0;
++}
++
+ static bool gfx10_ramp132(u32 target)
+ {
+ 	return target >= 304 && target <= 320 && !(target % 4);
+@@ -11792,7 +11804,7 @@
+ 		old_spi[i] = RREG32_SOC15(GC, 0, mmSPI_PG_ENABLE_STATIC_WGP_MASK);
+ 		if ((old_spi[i] != 0xffff && !(mode == 913 && old_spi[i] == 0x1f)) ||
+ 		    RREG32_SOC15(GC, 0, mmCC_GC_SHADER_ARRAY_CONFIG) != 0xffe00000 ||
+-		    RREG32_SOC15(GC, 0, mmGC_USER_SHADER_ARRAY_CONFIG)) {
++		    RREG32_SOC15(GC, 0, mmGC_USER_SHADER_ARRAY_CONFIG) != user408(i)) {
+ 			r = -EIO;
+ 			goto restore;
+ 		}
+@@ -11835,7 +11847,13 @@
+ 	else {
+ 		for (i = 0; i < 4; i++) {
+ 			gfx_v10_0_select_se_sh(adev, i / 2, i % 2, U32_MAX, 0);
++			u32 user;
+ 			cc = RREG32_SOC15(GC, 0, mmCC_GC_SHADER_ARRAY_CONFIG);
++			user = RREG32_SOC15(GC, 0, mmGC_USER_SHADER_ARRAY_CONFIG);
++			if (user != user408(i))
++				r = -EIO;
++			dev_info(adev->dev, "4700S slot408 bank=%u expected=%#x observed=%#x\n",
++				 i, user408(i), user);
+ 			spi = RREG32_SOC15(GC, 0, mmSPI_PG_ENABLE_STATIC_WGP_MASK);
+ 			aon = RREG32_SOC15(GC, 0, mmRLC_PG_ALWAYS_ON_WGP_MASK);
+ 			if (cc != 0xffe00000 || spi != (((mode - 910) & 2) ? 0x1f : old_spi[i]) || aon != 0x1f)
+@@ -13039,6 +13057,9 @@
+ 	u64 addr;
+ 	int r, check, unload;
+ 
++	if (slot408 && (slot408 > 15 || !prime_wgp193 || !prime_cs177 ||
++			adev->pdev->device != 0x13fd))
++		return -EINVAL;
+ 	if (prime_wgp193 && (!prime_gfx189 || !prime_shader_trial || !prime_wide_mqd ||
+ 			     adev->pdev->device != 0x13fd))
+ 		return -EINVAL;
+@@ -13167,6 +13188,27 @@
+ 		dev_info(adev->dev, "4700S prime: wgp193 policy=%u rc=%d\n",
+ 			 d->shader.wake132, r);
+ 	}
++	/* Repeat the existing small 4/8/16/32-workgroup placement probe.
++	 * The destination masks deliberately still offer every WGP. */
++	if (!r && slot408) {
++		int put408;
++
++		dev_info(adev->dev, "4700S slot408 begin mask=%#x seq=%u\n",
++			 slot408, q->fence_drv.sync_seq);
++		r = amdgpu_irq_get(adev, q->fence_drv.irq_src, q->fence_drv.irq_type);
++		if (!r) {
++			d->shader.target = 320;
++			q->sched.ready = true;
++			r = gfx10_sched119(q, &d->shader, slot, addr);
++			q->sched.ready = false;
++			d->shader.target = 0;
++			put408 = amdgpu_irq_put(adev, q->fence_drv.irq_src, q->fence_drv.irq_type);
++			if (!r)
++				r = put408;
++		}
++		dev_info(adev->dev, "4700S slot408 end seq=%u rc=%d\n",
++			 q->fence_drv.sync_seq, r);
++	}
+ 	if (!r && prime_kgq181) {
+ 		bool uncertain = false;
+ 
+@@ -16427,12 +16469,12 @@
+ 		gfx_v10_0_select_se_sh(adev, se, sh, 0, 0);
+ 		raw_cc = RREG32_SOC15(GC, 0, mmCC_GC_SHADER_ARRAY_CONFIG);
+ 		do {
+-			WREG32_SOC15(GC, 0, mmGC_USER_SHADER_ARRAY_CONFIG, 0);
++			WREG32_SOC15(GC, 0, mmGC_USER_SHADER_ARRAY_CONFIG, user408(2 * se + sh));
+ 			WREG32_SOC15(GC, 0, mmCC_GC_SHADER_ARRAY_CONFIG, raw_cc & ~valid);
+ 			cc_rb = RREG32_SOC15(GC, 0, mmCC_GC_SHADER_ARRAY_CONFIG);
+ 			user_rb = RREG32_SOC15(GC, 0, mmGC_USER_SHADER_ARRAY_CONFIG);
+ 			attempts++;
+-		} while (((cc_rb | user_rb) & valid) && attempts < 4);
++		} while (((cc_rb & valid) || user_rb != user408(2 * se + sh)) && attempts < 4);
+ 		dev_info(adev->dev,
+ 			 "4700S perf: CC se%u sh%u raw=%#x cc_rb=%#x user_rb=%#x valid=%#x attempts=%u\n",
+ 			 se, sh, raw_cc, cc_rb, user_rb, valid, attempts);
