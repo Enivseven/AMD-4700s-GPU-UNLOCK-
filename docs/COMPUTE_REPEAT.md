@@ -2222,3 +2222,13 @@ The workload doubles the previous arithmetic depth while retaining the same CU m
 At 500 MHz and nominal 0.900 V, mask 0x003 per array requested eight CUs with WGP 11 excluded. The shader ran 4,096 groups of 64 lanes per dispatch, rotating input indices between submissions. The CPU checked all 62,390,272 output words, source data, two controls and 190 guard words across 238 dispatches. All passed, covering 63,887,638,528 integer loop iterations. The shader also passed a software Vulkan check against the CPU reference.
 
 One dispatch was outstanding at a time, capped at 60 per second. Elapsed time was 5.009 s. Median and maximum host submit-to-fence times were 10.494 and 10.645 ms. Compute fence targets advanced from 1559 to 2035. Sampled CPU Tctl peaked at 68.000 °C. VRAM and GTT peaked at 2.16 and 11.30 MiB. No new GPU faults or storage errors were detected. Module references held at zero during 120 seconds of monitored idle. These short bursts cannot establish full-load stability, GPU occupancy or VRM temperature.
+
+## Round 454 — Hard hang at the 16-CU compute smoke-test boundary
+
+Testing stopped after a hard hang and reboot. The planned smoke test was one 128-iteration dispatch at 500 MHz and nominal 0.900 V, requesting mask 0x033 per shader array with WGP 11 excluded. The test sequence required stock readback before the phase change. The local readback file did not survive.
+
+The remote recorder retained 60 samples at 5 Hz. The last sample was the first tagged for the smoke test, before the launcher's phase acknowledgement completed. It recorded Tctl 61.25 °C, fan 2,986 RPM, zero module references, zero Btrfs error counters and no flagged kernel events. All samples showed unchanged graphics and compute precommit counts of 3,073 and 1,009. The corresponding fence targets, processed values and writebacks remained equal at 6,146 and 2,035. No subsequent sample or normal recorder termination marker arrived.
+
+There is no confirmation that the first dispatch reached the GPU. Activity after the last sample remains unknown. Classify this attempt as inconclusive. Neither a defective WGP nor a power trip is established. The prior eight-CU bursts passed their short checks. Long-term stability remains unresolved.
+
+After reboot both mounts were writable, Btrfs device counters were zero and SMART counts were unchanged. No persistent crash record was available. Several newly created local harness files had zero length. Keep GPU testing suspended and preserve launch, device-open, submission and fence milestones remotely before any future reproduction.
