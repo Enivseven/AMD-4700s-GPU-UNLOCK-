@@ -2087,3 +2087,9 @@ The PLL7 divider followed all six targets. Each point passed one compute batch (
 | 1000.00 | 0.850 | 0x0C | 12/12 | 0 | 56 | 1.80× | 152.0 | 1.81× | 65.875 |
 
 Stock was restored by lowering the clock first. Final Q3 readback was locked DID 0x18, status 0x01890053 and VID 0x68. This verifies short-run scaling only. The prior single-channel deviation from Round 425 is recorded separately. No persistent clock or voltage configuration was installed.
+
+## Round 435 — Host hang reported after the stock verification
+
+The stock 500 MHz, nominal 0.900 V verification completed all 23 submissions and 12 exact captures, independently acknowledged by the witness. Graphics fence 436 and compute fence 37 were settled, with zero outstanding references. Peak sampled CPU Tctl was 65.125 °C. The last graphics submission was logged at 15:52:40 local time. The new benchmark executable finished building at 15:53:01 and ordinary desktop journal entries continued through 15:53:46. No timed benchmark or new clock change had started.
+
+A host hang and reboot followed. No GPU fault, storage error, machine check or persistent crash dump explains it. The gap after the test prevents attributing it to a particular cause. One kernel callback suppression notice was present. A short correctness pass cannot establish idle or long-session stability.
