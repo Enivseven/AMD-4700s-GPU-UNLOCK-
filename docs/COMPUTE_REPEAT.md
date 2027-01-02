@@ -2003,3 +2003,22 @@ This point is incomplete and unsuitable for use. The cause of the system errors 
 **Withdraw the GFXCLK labels derived from PLL0 selector 7 throughout this log. Do not repeat that sweep.** The previous helper used 0x0005B22C and the corresponding PLL0 status. The selector is suspected to affect SoC I/O. It cannot establish GPU frequency. This includes the earlier 500 MHz labels, the purported 571.43 MHz pass and the incomplete 666.67 MHz point. The nominal GFX VID readings and the recorded correctness tests remain observations at their original settings. No GPU frequency gain was established.
 
 After a cold cycle both Btrfs subvolumes mounted read-write. All five device counters were zero. Journald reported unclean or damaged journal files. SMART passed overall with zero pending and offline-uncorrectable sectors, but historical reallocations and interface CRC errors are present. These observations cannot establish a single cause. A read-only filesystem scrub is in progress. The previous sweep helper and launchers have been retired. No clock changes were made this boot.
+
+## Round 425 — Cold boot storage scrub passes, stock frame 4 differs by one byte
+
+The read-only Btrfs scrub completed in 26 minutes 33 seconds over approximately 110.35 GiB with no errors found. Both subvolumes remained read-write. All five device counters were zero. SMART reallocation and interface CRC counts stayed unchanged through the scrub, with no pending or offline-uncorrectable sectors. This cannot exclude intermittent storage issues or establish the cause of the earlier incident.
+
+Fresh static profile 4 excluded WGP 11. All 19 expected locations were observed, with 1,920 correct sums and clean guards. Vulkan compute passed 1,344 checks and 64 guards. The stock graphics test stopped after submission 10. Frames 1–3 matched. Frame 4 differed from the prior BC-250-matched capture in one of 307,200 bytes. At zero-based (152, 194) the blue channel was 11 instead of 10. The reference hash starts with 308723b93c80 and the new capture starts with 980d5459ad92. No tolerance or new reference was added. Graphics fence 22 and compute fence 21 completed, the driver was unblocked with zero outstanding references and the test window showed no GPU page fault or storage error. Peak sampled CPU Tctl was 62.25 °C in compute and 64 °C during graphics.
+
+Three read-only Q3 snapshots after the stop returned identical values.
+
+| SMN | Raw value | Interpretation under the proposed PLL7 mapping |
+|---|---|---|
+| 0x0005F834 | 0x0000001E | Multiplier 30, VCO 3,000 MHz |
+| 0x0005F8FC | 0x00000018 | Control DID 24 |
+| 0x0005F910 | 0x00000005 | Deep sleep divisor 32 |
+| 0x0005F91C | 0x00000000 | Bypass field zero |
+| 0x0005F920 | 0x01890053 | Locked, live DID 24, divisor 6 |
+| 0x0005A058 | 0x68000000 | VID 0x68, nominal 0.900 V |
+
+The indicated PLL7 divided frequency is 500 MHz. The snapshots alone cannot establish clock routing or sustained in-game frequency. No clock or voltage writes were made. The exact stock graphics baseline remains unresolved and the frequency sweep is on hold.
