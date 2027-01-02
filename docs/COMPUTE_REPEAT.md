@@ -1542,3 +1542,9 @@ The optional RADV [nearest-filter path](../tools/point366/) retains the level bo
 On the BC-250, point samples matched stock exactly across seven texture shapes. Other tested filters differed by at most one channel level. All sampled output bytes matched Round 359. The startup capture and both initial level images matched Round 364 exactly. The two level runs completed with 102 and 124 submissions. Moving frames depend on timing.
 
 The 4700S recorded matching startup shader binaries and selected descriptors. Its submission counters stayed unchanged. Native Quake rendering and fault recovery remain unverified on that board.
+
+## Round 367 — Archived vkQuake upload ordering
+
+Both saved Round 279 traces include 16 DMA recording messages before submission two, including the 640×512 copy. The submission wrapper logged a successful fence wait for submission two before requesting submission three on the same queue. The third wait timed out. Earlier draw messages indicate command recording and do not establish early GPU execution.
+
+The build uses the Round 256 image copy helper, which requests a DMA idle wait after copying the rows. The Mesa general queue emits PFP synchronization for a synchronized DMA. This weakens the hypothesis that the host failed to wait for the upload submission. The logs do not prove which allocation was read, whether its mapping remained valid, or whether the shader saw the copied bytes. No new GPU work was issued.
