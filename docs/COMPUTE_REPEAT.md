@@ -2520,3 +2520,9 @@ Both five-second E1M1 runs on the round 489 candidate passed with the 0x0c0 grap
 | 1280×720 | 672 | 132.77 | 5.806 / 7.628 / 9.546 / 9.955 | 702 / 702 / 1404 | 80 / 90 | 16 / 43 | 52.25 / 66.750 |
 
 Rail and temperature columns cover first through last presentation. Peak GPU voltage × IDD relative to reference idle reached 1.186 and 1.286 respectively. The two round491 CSVs include startup and teardown. No fallback, failed signal, logged GPU fault or storage warning. Both 30-second idle checks passed with zero references. Longer tests remain necessary.
+
+## Round 492 — 30 seconds of uncapped 720p on the IRQ candidate
+
+At 500 MHz, nominal 0.900 V and graphics mask 0x0c0, moving E1M1 completed 4,048 frames in 30.052 s (134.67 FPS, slowest 1% mean interval equivalent to 102.55 FPS). Min / median / p99 / max intervals were 5.702 / 7.620 / 9.452 / 12.500 ms. There were 4,172 commits, 4,172 EOP entries, 8,344 successful signals and zero fallbacks or failed signals. No logged GPU fault or storage error. The 30-second idle check passed at zero references.
+
+Across presentation, GPU IDD median/peak 80/90 and CPU IDD 17/38. GPU proxy peaked at 1.286 times reference idle. Including launch and teardown, Tctl peaked at 67.25 °C and GPU hotspot at 52.75 °C. See tools/round492-mid.csv. This remains shorter than the previous 720p failures.
