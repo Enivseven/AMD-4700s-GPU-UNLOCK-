@@ -2360,3 +2360,15 @@ The compute client requests coherent host-visible memory, issues a shader-write 
 Loaded the passive counter build 0bb93d7c484f6801989f45fa4aab5fcbfe013679 for this boot. Both queues reported flags 7 (ready, scheduler timeout disabled, completion IRQ reference held). Neither had the tracked VM fault IRQ reference. This does not establish hardware mask state or prove a missed fault.
 
 Each isolated native marker added one tracked commit, two EOP handler entries and two successful fence signals on its own queue. No timer fallback or signal error was counted. Both marker and guard checks passed, invalidation engines were distinct, and module references returned to zero through the idle check. This validates the counters on short successful jobs only.
+
+## Round 473 — Stock four-CU Vulkan compute with passive completion counters
+
+The four-CU mask was requested on the WGP 11 exclusion profile. Actual occupancy was not independently measured. Before and after readbacks showed locked DID 0x18 on a 3000 MHz PLL7 (500 MHz nominal), VID 0x68 (0.900 V nominal). No clock or voltage change.
+
+- Two checkpointed dispatches followed by 946 timed dispatches over 20.013 s. All 948 passed, including guards, across 248,512,512 output values. Median submit/wait 10.425 ms, maximum 10.567 ms. The previous stock run measured 10.433 ms median.
+- Compute deltas were 948 commits, 1,896 EOP handler entries and 1,896 successful fence signals. Zero fallback timer entries or signal errors. Graphics counters stayed fixed. Final compute target, processed and written sequences all reached 1915.
+- Peak Tctl during workload monitoring was 64.5 C. The wider launch through exit window reached 69.75 C. Neither measures the GPU power stage.
+- See tools/round473-events.csv for asynchronous cumulative counters. The timed phase had 800 samples, median spacing 25 ms and maximum 26 ms. Equal aggregate counts do not associate individual interrupts with specific fences.
+- The 30 s idle check passed. References returned to zero, memory use returned to baseline, both filesystems remained writable, and checks showed zero Btrfs device errors and no logged GPU or storage faults.
+
+No hang reproduced here. A clean serialized compute run cannot clear the graphics path, prove fault delivery, or distinguish power loss from a higher-clock driver stall. Scheduler timeout and VM fault reporting remain open diagnostic issues.
