@@ -1,0 +1,168 @@
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
+@@ -43,6 +43,7 @@
+ 
+ #include "amdgpu.h"
+ #include "compute122.h"
++#include "native317.h"
+ #include <linux/file.h>
+ #include "amdgpu_amdkfd.h"
+ #include "amdgpu_dma_buf.h"
+@@ -3442,6 +3443,102 @@
+ 	return uid_valid(owner) && uid_eq(current_euid(), owner);
+ }
+ 
++/* The native binding is single-board. Store only scalar observations, never
++ * device or client pointers. Counters survive close until module unload.
++ * A precommit is software intent. Neither it nor a sampled sequence signals
++ * a fence, resolves a dependency, or authorizes another submission.
++ */
++struct native317_counts {
++	u64 pre, other_vmid;
++	u32 target, processed, written;
++	bool sampled;
++};
++
++struct native317_stats {
++	struct native317_counts gfx, compute;
++	u64 other_ring;
++};
++
++static DEFINE_SPINLOCK(native317_lock);
++static struct native317_stats native317_stats;
++
++static struct native317_counts *native317_select(struct amdgpu_ring *ring)
++{
++	struct amdgpu_device *adev = ring->adev;
++
++	if (ring == &adev->gfx.gfx_ring[0])
++		return &native317_stats.gfx;
++	if (ring == &adev->gfx.compute_ring[0])
++		return &native317_stats.compute;
++	return NULL;
++}
++
++/* Called under the same native user-VM condition as the vm218 message. */
++void native317_precommit(struct amdgpu_ring *ring, u32 vmid, u32 seq)
++{
++	struct native317_counts *c = native317_select(ring);
++	unsigned long flags;
++
++	spin_lock_irqsave(&native317_lock, flags);
++	if (c) {
++		c->pre++;
++		c->other_vmid += vmid != 1;
++		c->target = seq;
++		c->sampled = false;
++	} else {
++		native317_stats.other_ring++;
++	}
++	spin_unlock_irqrestore(&native317_lock, flags);
++}
++
++/* The fence processor already owns a live ring here. Sample the latest
++ * values under the lock so concurrent processing cannot publish a stale
++ * local sequence over a later observation. No MMIO or fence callbacks.
++ */
++void native317_progress(struct amdgpu_ring *ring)
++{
++	struct amdgpu_fence_driver *drv = &ring->fence_drv;
++	struct native317_counts *c = native317_select(ring);
++	unsigned long flags;
++
++	if (!c || !drv->cpu_addr)
++		return;
++	spin_lock_irqsave(&native317_lock, flags);
++	c->processed = (u32)atomic_read(&drv->last_seq);
++	c->written = le32_to_cpu(READ_ONCE(*drv->cpu_addr));
++	c->sampled = true;
++	spin_unlock_irqrestore(&native317_lock, flags);
++}
++
++static int native317_get(char *buf, const struct kernel_param *kp)
++{
++	struct native317_stats s;
++	unsigned long flags;
++	int blocked;
++
++	if (!native180_authorized())
++		return -EACCES;
++	spin_lock_irqsave(&native317_lock, flags);
++	s = native317_stats;
++	blocked = atomic_read(&native198_fault);
++	spin_unlock_irqrestore(&native317_lock, flags);
++
++	return scnprintf(buf, PAGE_SIZE,
++			 "v=1 blocked=%d other=%llu "
++			 "gfx=%llu,%llu,%u,%u,%u,%u compute=%llu,%llu,%u,%u,%u,%u\n",
++			 blocked, s.other_ring,
++			 s.gfx.pre, s.gfx.other_vmid, s.gfx.target,
++			 s.gfx.processed, s.gfx.written, s.gfx.sampled,
++			 s.compute.pre, s.compute.other_vmid, s.compute.target,
++			 s.compute.processed, s.compute.written, s.compute.sampled);
++}
++
++static const struct kernel_param_ops native317_ops = {
++	.get = native317_get,
++};
++module_param_cb(prime_progress317, &native317_ops, NULL, 0444);
++MODULE_PARM_DESC(prime_progress317, "13fd native precommit counts and last observed fence sequences");
++
+ static int native180_create(struct drm_device *dev, void *data, struct drm_file *file)
+ {
+ 	const union drm_amdgpu_gem_create *args = data;
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_ib.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_ib.c
+@@ -35,6 +35,7 @@
+ #include "atom.h"
+ #include "amdgpu_trace.h"
+ #include "compute122.h"
++#include "native317.h"
+ 
+ static bool prime_context235;
+ module_param_named(prime_context235, prime_context235, bool, 0444);
+@@ -371,11 +372,13 @@
+ 	 * Avoid addresses and client identifiers. Limit output on busy rings.
+ 	 */
+ 	if (vm && native199_binding(adev) && adev->pdev->device == 0x13fd &&
+-	    compute122_active(adev) && ring->vm_hub == AMDGPU_GFXHUB(0))
++	    compute122_active(adev) && ring->vm_hub == AMDGPU_GFXHUB(0)) {
++		native317_precommit(ring, vmid, (u32)af->base.seqno);
+ 		dev_info_ratelimited(adev->dev,
+ 				     "4700S prime: vm218 precommit ring=%s vmid=%u fence=%u ibs=%u\n",
+ 				     ring->name, (unsigned int)vmid,
+ 				     (u32)af->base.seqno, num_ibs);
++	}
+ 
+ 	amdgpu_ring_ib_end(ring);
+ 	amdgpu_ring_commit(ring);
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_fence.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_fence.c
+@@ -40,6 +40,8 @@
+ #include "amdgpu.h"
+ #include "amdgpu_trace.h"
+ #include "amdgpu_reset.h"
++#include "compute122.h"
++#include "native317.h"
+ 
+ /*
+  * Cast helper
+@@ -236,6 +238,9 @@
+ 	if (unlikely(seq == last_seq))
+ 		return false;
+ 
++	if (unlikely(native199_binding(adev)) && adev->pdev->device == 0x13fd)
++		native317_progress(ring);
++
+ 	last_seq &= drv->num_fences_mask;
+ 	seq &= drv->num_fences_mask;
+ 
+--- /dev/null
++++ b/drivers/gpu/drm/amd/amdgpu/native317.h
+@@ -0,0 +1,6 @@
++/* SPDX-License-Identifier: MIT */
++#ifndef AMDGPU_NATIVE317_H
++#define AMDGPU_NATIVE317_H
++void native317_precommit(struct amdgpu_ring *ring, u32 vmid, u32 seq);
++void native317_progress(struct amdgpu_ring *ring);
++#endif

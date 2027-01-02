@@ -1266,3 +1266,11 @@ The vkQuake 1.13.1 console issues separate glyph draws through a device function
 For each renderer, the same rebuilt executable ran with batching off and on. Both startup captures matched byte for byte within each pair at 320 × 240. The supervisor stopped further submissions after the capture. These counts describe the first graphics command buffer. No gameplay speedup was measured. The previously failing 4700S GPU workload was not rerun.
 
 A separate review of the saved 24-frame WoodenEye reference found identical shader bytes and draw counts in the last three frames. The 4700S matched the first two of those images and repeated the penultimate image on the final capture. The additional fragment shader appeared four frames from the end. Its presence alone does not distinguish success from failure.
+
+## Round 317 — Native submission and fence observations
+
+The supervisor counted kernel precommit messages from a rate-limited log site. This kernel defines a default burst of 10 messages in five seconds. At higher submission rates the log alone can undercount jobs. This limitation does not explain the earlier TCP read faults or missing fence progress.
+
+The [incremental driver patch and host checks](../tools/progress317/) maintain separate graphics and compute counts and sample fence progress without relying on message delivery. The patch built for the installed 6.19.10 kernel. BTF generation was skipped because the build lacked vmlinux. The running module was left unchanged.
+
+Host checks covered 40,000 concurrent counter updates, sequence wraparound, missing samples, malformed records and inconsistent windows. Using synthetic counters with saved logs, a separate replay checked all 64 subsets of six graphics precommit lines. Both saved fault windows were rejected even with their precommit lines removed. Hardware validation of the new counters remains pending. They do not replace fence waits or output validation.
