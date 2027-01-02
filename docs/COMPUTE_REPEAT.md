@@ -1682,3 +1682,9 @@ All 2,395 graphics submissions completed, including 1,401 frame submissions. Aft
 Two desktop sessions stopped after 10 and 91 completed submissions. In both traces, a new Vulkan initialization with the expected CU mask preceded a renderer sequence reset to 1. The supervisor still expected the preceding sequence to continue. It rejected the request before granting permission. This was an application exit and does not establish a cause for any board hang.
 
 The supervisor now keeps the total completed count separate from the renderer sequence. It accepts a reset to 1 only immediately following verified initialization with no outstanding request. Both recorded failures passed offline replay through that check. Missing initialization, invalid numbering and a duplicate outstanding request were rejected. A separate live desktop run on RADV GFX1013 reached at least 370 frame requests with audio initialized. That run did not exercise the restart, so live restart verification remains open.
+
+## Round 390 — Desktop Quake II and stock baseline
+
+A desktop Quake II session completed 8,192 frame submissions and 13,086 graphics jobs. Sampled peak CPU Tctl reached 70 °C and the lowest sampled fan reading was 2,960 RPM. The player reported occasional stutter. The launcher deliberately waits 12 ms per submission after startup and periodically syncs the log. The trace lacks the timing needed to assign a cause. The module reference count returned to zero, and the health and fence checks passed.
+
+With the GPU idle, a Q3-only telemetry snapshot returned PLL multiplier 40, requested and locked DID 0x20, and graphics VID 0x68 (500 MHz, nominal 0.900 V). No settings changed. The previous Round 134 raw-placement and guard audit passed again for all 40 individual selections. Those 1,740,800 checked sums belong to the earlier kernel tests. They do not establish per-WGP Vulkan compute or graphics health.
