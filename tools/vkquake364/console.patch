@@ -1,0 +1,13 @@
+--- a/Quake/gl_draw.c
++++ b/Quake/gl_draw.c
+@@ -290,6 +290,10 @@
+ 	qpic_t     *dat;
+ 	glpic_t     gl;
+ 
++	/* The startup console is rendered before archived settings load. */
++	if (!strcmp (path, "gfx/conback.lmp") && COM_CheckParm ("-pointconsole"))
++		texflags = (texflags & ~TEXPREF_LINEAR) | TEXPREF_NEAREST;
++
+ 	for (pic = menu_cachepics, i = 0; i < menu_numcachepics; pic++, i++)
+ 	{
+ 		if (!strcmp (path, pic->name))

@@ -1522,3 +1522,13 @@ The SafeTensors adapter now accepts small convolutional networks. A trained digi
 All 2,970 output scores for 297 held-out images matched an independent direct convolution calculation exactly. The classifier predicted 274 labels correctly (92.26%). All 30 GPU submissions across ten batches passed output, guard, journal and fence checks. Graphics counters stayed unchanged. The final health check reported no outstanding module references.
 
 Offline checks covered 343 convolution layouts and identical packing for five older dense models. The adapter retains the 64-feature limit at each convolution boundary and the six-pass limit per batch. It does not provide general model support or address the graphics fault.
+
+## Rounds 362–364 — Narrowing the vkQuake startup fault
+
+Two independent 4700S startup recordings used the older shader path with GPU submission blocked. Each matched the three shader pairs from Round 279 and recorded 551 draws, one fewer than the archive. One initial build omitted the range instrumentation and was excluded.
+
+In both instrumented recordings all ten distinct archived fault page values overlapped the same 640×512 RGBA8 texture range. No overlap appeared in the other sampled images, input attachment, inspected descriptor ranges, vertex spans or executable shader ranges. The engine archive contains a console background of that size. The original failing allocation map was not captured. These later recordings cannot identify the original object, the faulting instruction or the cause of the VMID discrepancy.
+
+Changing the saved filter preference did not change the startup sampler. An [optional engine patch](../tools/vkquake364/) changed just the console background sampler in the ten-draw startup comparison. The BC-250 produced a different startup image and completed the level runs with 102 and 124 permitted submissions. Both starting level captures matched their earlier counterparts byte for byte. Movement images varied with timing.
+
+The 4700S and BC-250 matched on the selected startup records and bound shader binaries. Only the BC-250 submitted Quake work. The 4700S progress counters remained unchanged, so this is not a verified fix for the page fault.
