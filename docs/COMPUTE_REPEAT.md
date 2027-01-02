@@ -2127,3 +2127,14 @@ The [telemetry CSV](../tools/idle437/telemetry.csv) contains 2,499 samples cross
 No fence drift, residual module reference, runtime suspend, GPU fault or storage warning appeared in any idle interval. Final checks confirmed zero Btrfs counters, unchanged SMART counts, an unblocked driver, locked PLL7 DID 0x18 and VID 0x68. No clock or voltage writes were issued.
 
 The prior hangs remain unexplained. This pass provides no evidence of a stuck final fence, leaked reference or Linux runtime suspend in this run. Software runtime status cannot resolve internal clock gating. Regular monitoring and the extended pauses changed activity relative to the earlier failures. No higher-load benchmark was run during this diagnostic.
+
+## Round 440 — Correction to the timeline of both host hangs
+
+The previous conclusion that benchmark startup had not begun was too strong. A later search found separate benchmark run directories with a durable pre-launch journal cursor on **both** boots. In the surviving launcher the cursor is saved before starting Xvfb or vkQuake. It does not show whether any later draw was submitted. Neither directory retained a render log, frame, configuration or fence trace. The exact workload, clock and rail state at the instant of the hangs are unknown.
+
+| Boot | Last verified workload | Last surviving graphics evidence | Later surviving setup artifact (local time) |
+|---|---|---|---|
+| First | 320×240, 38 CUs, 500 MHz, nominal 0.900 V, 200 ms pacing | Fence 436 and 12 exact captures, successful exit | Benchmark cursor saved 15:53:50, after the last desktop journal message at 15:53:46 |
+| Second | 320×240, 38 CUs, 500 MHz, nominal 0.900 V, 200 ms pacing | Fence 48 and 12 exact captures, successful exit | Benchmark cursor saved 16:07:03 after the final capture at 16:06:51 |
+
+The second cursor references a kernel record at 16:06:50.842 that was absent from the persisted kernel journal. Several recent intermediate files were empty after the abrupt shutdowns. The surviving logs cannot distinguish a power event from a driver, allocation or other host failure. They do not prove a 1 GHz run. The cold-start diagnostic will use capped rendering only. Current checks found both mounts read-write, five zero Btrfs counters, unchanged SMART counts and no current kernel storage errors. The last completed scrub predates both hangs.
