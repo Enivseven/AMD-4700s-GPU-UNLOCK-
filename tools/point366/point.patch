@@ -1,0 +1,56 @@
+--- a/src/amd/vulkan/nir/radv_nir_apply_pipeline_layout.c
++++ b/src/amd/vulkan/nir/radv_nir_apply_pipeline_layout.c
+@@ -197,6 +197,42 @@
+    }
+    const bool unorm = t->dest_type == nir_type_float32;
+    const unsigned filters = S_008F38_XY_MAG_FILTER(3) | S_008F38_XY_MIN_FILTER(3);
++   /* Single-level RGBA8, normalized repeat, nearest in both directions.
++    * Only uniform combined samplers reach this lowering. Use the complete
++    * level guard even on the short path. Retain the general path for all
++    * other descriptors, including mipmapped and mixed-filter textures.
++    */
++   nir_def *quick366 = NULL;
++   if (unorm && !t->texture_non_uniform && !t->sampler_non_uniform &&
++       debug_get_bool_option("RADV_CYAN_POINT366", false)) {
++      nir_def *mode = nir_channel(b, s, 0);
++      const unsigned mask = S_008F30_CLAMP_X(7) | S_008F30_CLAMP_Y(7) |
++                            S_008F30_FILTER_MODE(3) | S_008F30_FORCE_UNNORMALIZED(1) |
++                            S_008F30_TRUNC_COORD(1);
++      nir_def *simple = nir_ieq_imm(b, nir_channel(b, a, 7), 0x43593239);
++      simple = nir_iand(b, simple, nir_ieq_imm(b, nir_iand_imm(b, mode, mask), S_008F30_TRUNC_COORD(1)));
++      simple = nir_iand(b, simple, nir_ieq_imm(b, nir_iand_imm(b, nir_channel(b, s, 2), filters), 0));
++      nir_push_if(b, simple);
++      nir_push_if(b, cyan_level_fits336(b, a, false));
++      nir_def *xy[2];
++      for (unsigned i = 0; i < 2; i++) {
++         nir_def *dim = nir_channel(b, a, 4 + i);
++         nir_def *f = nir_ffract(b, nir_channel(b, uv, i));
++         nir_def *p = nir_fmul(b, f, nir_u2f32(b, dim));
++         /* Preserve the previous sampler's edge policy at a rounded 1.0. */
++         if (debug_get_bool_option("RADV_CYAN_MIXED358", false) &&
++             debug_get_bool_option("RADV_CYAN_MIPS285", false))
++            xy[i] = cyan_edge234(b, nir_f2i32(b, p), dim, nir_imm_true(b));
++         else
++            xy[i] = nir_umin(b, nir_f2u32(b, p), nir_iadd_imm(b, dim, -1));
++      }
++      nir_def *value = cyan_texel_base286(b, a, false, xy[0], xy[1], true);
++      nir_push_else(b, NULL);
++      nir_def *zero = nir_imm_ivec4(b, 0, 0, 0, 0);
++      nir_pop_if(b, NULL);
++      quick366 = nir_if_phi(b, value, zero);
++      nir_push_else(b, NULL);
++   }
+    nir_def *ok = nir_ieq_imm(b, nir_channel(b, a, 7), unorm ? 0x43593239 : 0x43593237);
+    nir_def *bgra = nir_ieq_imm(b, nir_channel(b, a, 7), 0x43593242);
+    if (unorm)
+@@ -298,6 +334,10 @@
+    nir_def *sentinel = nir_imm_ivec4(b, 0, 0, 0, 0);
+    nir_pop_if(b, NULL);
+    nir_def *result = nir_if_phi(b, rgba, sentinel);
++   if (quick366) {
++      nir_pop_if(b, NULL);
++      result = nir_if_phi(b, quick366, result);
++   }
+    nir_def_replace(&t->def, result);
+    fprintf(stderr, "cyan234 guarded buffer lowering\n");
+ }

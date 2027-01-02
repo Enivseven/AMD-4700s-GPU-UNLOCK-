@@ -1532,3 +1532,13 @@ In both instrumented recordings all ten distinct archived fault page values over
 Changing the saved filter preference did not change the startup sampler. An [optional engine patch](../tools/vkquake364/) changed just the console background sampler in the ten-draw startup comparison. The BC-250 produced a different startup image and completed the level runs with 102 and 124 permitted submissions. Both starting level captures matched their earlier counterparts byte for byte. Movement images varied with timing.
 
 The 4700S and BC-250 matched on the selected startup records and bound shader binaries. Only the BC-250 submitted Quake work. The 4700S progress counters remained unchanged, so this is not a verified fix for the page fault.
+
+## Rounds 365–366 — vkQuake address comparison and nearest filtering
+
+On the 4700S, two recordings checked 46 selected memory spans apiece with submissions blocked. The shader binaries and selected descriptor records matched. With buffer presentation, all ten archived page values fell within the recorded console texture, spanning parts of rows 289–306. With linear presentation, none fell within any checked span. The original allocation map is missing. This comparison shows how strongly the overlap depends on allocation layout. It cannot identify the original faulting resource.
+
+The optional RADV [nearest-filter path](../tools/point366/) retains the level bounds check. In the recorded console fragment shader, the first texture load moved from instruction 245 to 58. The short branch waits for one load and skips the fallback loads. Total static instruction count rose from 505 to 565. No timing improvement has been established.
+
+On the BC-250, point samples matched stock exactly across seven texture shapes. Other tested filters differed by at most one channel level. All sampled output bytes matched Round 359. The startup capture and both initial level images matched Round 364 exactly. The two level runs completed with 102 and 124 submissions. Moving frames depend on timing.
+
+The 4700S recorded matching startup shader binaries and selected descriptors. Its submission counters stayed unchanged. Native Quake rendering and fault recovery remain unverified on that board.
