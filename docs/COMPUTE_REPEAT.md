@@ -1579,3 +1579,11 @@ With the smaller 128×128 console image, batched text, linear presentation and s
 **Both attempts required a restart. No gameplay frame was verified on the 4700S.** The first log preserved 15 successful fence waits, 11 for submissions with presentation waits. Its last saved event was the request for submission 16. The second test skipped the console, spaced submissions by at least 200 ms and synced evidence more often. Three upload fences completed with matching driver counters. The last saved event was the request for submission four, before a recorded permit or completion.
 
 Neither log establishes the last command executed by the GPU. The second recording includes a 1024×1024 integer image view and a three-vertex draw during upload preparation. The descriptor logger could not classify that draw. No surviving kernel fault record identifies a cause.
+
+## Rounds 376–377 — Integer texture uploads on the BC-250
+
+vkQuake stores surface indices in R32_UINT images. The private driver allowed linear storage for that format but excluded it from its four-byte DMA copy path. The [optional upload patch](../tools/upload377/) extends that path to eligible single-level images. Host tests passed a full copy, a padded subregion, an RGBA8 control and 12 rejection cases.
+
+On the BC-250, readback matched every byte for 1024×1024, 13×11 and 65×63 images. The direct level test logged a 1024×1024 integer DMA copy before submission four, which completed. The Slipgate Complex loaded. All 23 submissions completed, 12 captures had distinct hashes, and the player's Y coordinate moved from −352 to −219.6. GPU lightmap updates and compute water warp were disabled.
+
+These are reference-board results. The patch has yet to demonstrate stable gameplay on the 4700S.

@@ -1,0 +1,32 @@
+--- a/src/amd/vulkan/meta/radv_meta_copy.c
++++ b/src/amd/vulkan/meta/radv_meta_copy.c
+@@ -301,13 +301,19 @@
+                struct radv_image *dst, const VkBufferImageCopy2 *r)
+ {
+    const struct radv_physical_device *pdev = radv_device_physical(radv_cmd_buffer_device(cmd));
++   /* Single-level surface indices have the same four-byte copy geometry
++    * as RGBA8. Copy the original bits without a float conversion. */
++   const bool indices = dst->vk.format == VK_FORMAT_R32_UINT &&
++                        dst->vk.mip_levels == 1 &&
++                        (dst->vk.usage & ~VK_IMAGE_USAGE_TRANSFER_SRC_BIT) == (VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT) &&
++                        debug_get_bool_option("RADV_CYAN_R32_UPLOAD376", false);
+    if (!cyan227(pdev) || cmd->qf != RADV_QUEUE_GENERAL || !src->bo || !dst->bindings[0].bo ||
+        dst->vk.create_flags || dst->vk.image_type != VK_IMAGE_TYPE_2D ||
+        (dst->vk.mip_levels != 1 && (dst->vk.mip_levels > 8 ||
+           dst->vk.format != VK_FORMAT_R8G8B8A8_UNORM ||
+           !debug_get_bool_option("RADV_CYAN_MIPS285", false))) ||
+        dst->vk.array_layers != 1 || dst->vk.samples != 1 ||
+-       (dst->vk.format != VK_FORMAT_R8G8B8A8_UNORM && dst->vk.format != VK_FORMAT_B8G8R8A8_UNORM) ||
++       (!indices && dst->vk.format != VK_FORMAT_R8G8B8A8_UNORM && dst->vk.format != VK_FORMAT_B8G8R8A8_UNORM) ||
+        r->imageSubresource.aspectMask != VK_IMAGE_ASPECT_COLOR_BIT || r->imageSubresource.mipLevel >= dst->vk.mip_levels ||
+        r->imageSubresource.baseArrayLayer || r->imageSubresource.layerCount != 1 ||
+        r->imageOffset.z || r->imageExtent.depth != 1 || r->pNext ||
+@@ -356,6 +362,8 @@
+    for (uint64_t row = 0; row < h; row++)
+       radv_cp_dma_copy_memory(cmd, sv + r->bufferOffset + row * sp * 4, dv + ((row + y) * dp + x) * 4, w * 4);
+    radv_cp_dma_wait_for_idle(cmd);
++   if (indices)
++      fprintf(stderr, "R32_UPLOAD376 copied %ux%u\n", (unsigned)w, (unsigned)h);
+    if (dst->vk.mip_levels > 1)
+       fprintf(stderr, "MIP285 level=%u pitch=%u width=%u height=%u\n", level, (unsigned)dp, (unsigned)w, (unsigned)h);
+    fprintf(stderr, "CYAN245 DMA %ux%u src_pitch=%u dst_pitch=%u\n", (unsigned)w, (unsigned)h, (unsigned)sp, (unsigned)dp);
