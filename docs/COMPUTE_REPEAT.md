@@ -2093,3 +2093,11 @@ Stock was restored by lowering the clock first. Final Q3 readback was locked DID
 The stock 500 MHz, nominal 0.900 V verification completed all 23 submissions and 12 exact captures, independently acknowledged by the witness. Graphics fence 436 and compute fence 37 were settled, with zero outstanding references. Peak sampled CPU Tctl was 65.125 °C. The last graphics submission was logged at 15:52:40 local time. The new benchmark executable finished building at 15:53:01 and ordinary desktop journal entries continued through 15:53:46. No timed benchmark or new clock change had started.
 
 A host hang and reboot followed. No GPU fault, storage error, machine check or persistent crash dump explains it. The gap after the test prevents attributing it to a particular cause. One kernel callback suppression notice was present. A short correctness pass cannot establish idle or long-session stability.
+
+## Round 436 — A second host hang after the stock verification
+
+Fresh profile 4 initialization confirmed the 19 expected physical WGPs, with WGP 11 excluded. The short compute check passed at peak sampled CPU Tctl 62.25 °C. Q3 readback before graphics was PLL7 DID 0x18 locked, nominal 0.900 V. No clock or voltage writes were issued.
+
+The independent BC-250 witness recorded all 23 completed graphics submissions, fence 48 settled, all 12 indexed hashes matching exactly and the final pass marker. The supervisor emits that marker only after vkQuake exits successfully. The local progress record also showed compute fence 21 settled with no driver block. The final capture was timestamped 16:06:51 local time. The saved kernel journal stops earlier, so the final fault window, post-run reference count and graphics temperature peak cannot be certified.
+
+The board hung again before any uncapped or higher-resolution trial. After reboot, Btrfs counters were zero and SMART reallocation, pending, offline-uncorrectable and CRC counts were unchanged. Persistent crash storage contained no report. The repeated observation warrants checking driver cleanup and idle behavior independently of rendering. No root cause is established. Higher-load testing is suspended.
