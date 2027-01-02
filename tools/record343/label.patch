@@ -1,0 +1,13 @@
+diff --git a/Quake/gl_vidsdl.c b/Quake/gl_vidsdl.c
+index e3961e9..fe00397 100644
+--- a/Quake/gl_vidsdl.c
++++ b/Quake/gl_vidsdl.c
+@@ -789,7 +789,7 @@ static void GL_InitDevice (void)
+ 		Con_Printf ("Vendor: Unknown (0x%x)\n", vulkan_globals.device_properties.vendorID);
+ 	}
+ 
+-	Con_Printf ("Device: %s\n", vulkan_globals.device_properties.deviceName);
++	Con_Printf ("Device: %s%s\n", vulkan_globals.device_properties.deviceName, COM_CheckParm ("-consolepad") ? " [reference-check-000001]" : "");
+ 
+ 	uint32_t device_extension_count;
+ 	err = vkEnumerateDeviceExtensionProperties (vulkan_physical_device, NULL, &device_extension_count, NULL);

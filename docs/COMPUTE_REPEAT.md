@@ -1411,3 +1411,17 @@ The pattern is consistent with the ring reaching a VM-stage fence while the fina
 The [incremental R341 diagnostic patch](../tools/stages341/) records actual same-context setup and final fence targets and counts deferred file holds. It leaves GPU commands and completion semantics unchanged. The module compiled and linked with the expected kernel release. Kbuild warned about a compiler version difference and skipped BTF because vmlinux was unavailable. The module has not been loaded. The working R317 binding passed its closing health check.
 
 Host tests preserved the prior output byte for byte, including 40,000 concurrent counter updates. The new reader accepted eleven paired fixtures and rejected forty malformed or changing pairs. Separate file and fence stubs covered duplicate closes, callback races, failed allocations and balanced releases. No historical fault workload was replayed.
+
+## Rounds 342–343 — Recording vkQuake startup on the 4700S
+
+The 4700S compiled all six R336 startup shader binaries byte for byte as observed on the BC-250. Two recording-only runs ended before submission. The first launcher's closing check used the wrong working directory and was repeated separately. After correcting that path the full wrapper passed. Both runs left graphics and compute progress records unchanged with no logged precommit. No 4700S Quake frame was rendered.
+
+| Device and console text | Unbatched draws | Batched draws | Total batched vertices |
+|---|---:|---:|---:|
+| BC-250 original | 527 | 9 | 3,156 |
+| BC-250 with 24 extra visible characters | 551 | 10 | 3,300 |
+| 4700S original, recording only | Unmeasured | 10 | 3,300 |
+
+The displayed 4700S device name contains 24 more non-space characters. Six vertices per glyph account for the difference of 144. The longer reference label reproduced the exact recorded sequence of ten draw lengths and shader pairs. On the BC-250, batched and unbatched captures matched within each label choice. This resolves the draw-count discrepancy and leaves the earlier graphics timeout unexplained.
+
+[Recording and label controls](../tools/record343/)
