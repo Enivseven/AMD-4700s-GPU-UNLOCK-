@@ -1960,6 +1960,8 @@ The largest configuration verified so far is 19 WGPs (38 CUs). Static profile 0x
 
 WGP 11 passed compute and was the only isolated slot-1 candidate associated with the graphics fault. The successful combined test supports excluding it for 3D. Physical wave IDs were collected for compute only. This short sequential test establishes a working 38-CU configuration, without establishing long-session stability, VRM temperature or a permanent silicon defect. The profile applies to the test boot only. No clock or voltage changes were made.
 
+> **Clock correction (Round 424).** PLL0 selector 7 does not establish GFXCLK. Disregard the MHz labels below and do not repeat the sweep. Host filesystem errors occurred.
+
 ## Round 418 — 38 CU sweep at 500.00 MHz and nominal 0.900 V
 
 Static profile 4 excluded WGP 11. Q3 confirmed lock, DID 0x20 and VID 0x68 before, between and after the two workloads. Final status was `pll=0x28 ctrl=0x20 live=0x2090053 tel=0x68000000 svi=0xf mp=0x80000000 DID=0x20 VID=0x68`. Vulkan compute passed 1,344 values and 64 guards. All 23 vkQuake submissions completed and all 12 indexed captures matched the BC-250 set. The test window was free of GPU page faults and outstanding references returned to zero.
@@ -1995,3 +1997,9 @@ CPU Tctl before / between / after was 61.625 / 68.25 / 61.5 °C. Maximum sampled
 The 38-CU run at nominal 0.900 V reached locked DID 0x18 (live 0x01890053, VID 0x68) with WGP 11 excluded. The short compute check passed at peak sampled CPU Tctl 62 °C. Between workloads Tctl read 66.25 °C. The independent witness received the first frame hash and success through vkQuake submission 7. The host then reported a read-only filesystem, Btrfs checksum failures, application crashes and lost journal messages. Both root and home were read-only. Last observed graphics and compute fences were complete at 292 and 33 with zero module references and no driver block.
 
 This point is incomplete and unsuitable for use. The cause of the system errors is unknown. A clean GPU fault window cannot be certified. No further workloads or live clock writes were attempted on the compromised host. Stock restoration is unconfirmed. The 800 and 1000 MHz points were skipped. Earlier short passes up to 571.43 MHz do not establish safe sustained operation. Return to stock and check system and storage integrity before any further testing.
+
+## Round 424 — Correction to clock identification and cold boot storage checks
+
+**Withdraw the GFXCLK labels derived from PLL0 selector 7 throughout this log. Do not repeat that sweep.** The previous helper used 0x0005B22C and the corresponding PLL0 status. The selector is suspected to affect SoC I/O. It cannot establish GPU frequency. This includes the earlier 500 MHz labels, the purported 571.43 MHz pass and the incomplete 666.67 MHz point. The nominal GFX VID readings and the recorded correctness tests remain observations at their original settings. No GPU frequency gain was established.
+
+After a cold cycle both Btrfs subvolumes mounted read-write. All five device counters were zero. Journald reported unclean or damaged journal files. SMART passed overall with zero pending and offline-uncorrectable sectors, but historical reallocations and interface CRC errors are present. These observations cannot establish a single cause. A read-only filesystem scrub is in progress. The previous sweep helper and launchers have been retired. No clock changes were made this boot.
