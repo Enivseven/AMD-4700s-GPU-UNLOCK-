@@ -1237,3 +1237,11 @@ The [private WSI patch](../tools/linear305/linear.patch) against Mesa 26.0.3 inc
 The conditional path passed all six frames on the BC-250. On the 4700S desktop, three frames matched before the child output stream closed unexpectedly. The runner did not capture the child exit status. There was no GPU fault or timeout in the recorded window. A separate run on an isolated X server passed all six frames on the 4700S with six kernel graphics submissions, identical pixels and zero remaining module references.
 
 The prior longer-run fault remains unresolved. Neither replay establishes sustained play or a performance gain.
+
+## Rounds 308–312 — Two moves in WoodenEye
+
+The BC-250 rendered all 16 scripted pairs of W, A, S and D. Each pair produced a distinct final frame. In an early keyboard test, the 4700S supervisor stopped before submitting the second frame because its draw counts differed from the reference. On the BC-250, those keyboard runs produced only four distinct final frames. A software-rendered trace showed the first key assigning a keyboard ID while movement stayed zero.
+
+The input wrapper now initializes the entire SDL event and sets the keyboard ID explicitly. With simulated keyboard input, W then A and D then A both matched their scripted draws and pixels on the BC-250. On the 4700S, W then A passed in an isolated X server using Vulkan on 1002:13fd. Six graphics jobs completed. All six 192 × 144 RGBA frames matched the reference hashes across 663,552 bytes. The kernel checks found no new fault or timeout and zero remaining driver references.
+
+This test uses fixed game time, paced submissions and a six-frame limit. Physical keyboard play on the desktop and sustained gameplay remain unverified. The earlier longer-run fault remains unresolved.
