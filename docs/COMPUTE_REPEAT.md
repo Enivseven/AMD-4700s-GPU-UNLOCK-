@@ -2438,3 +2438,9 @@ The 95 idle records matched the remote copy. Over 18.89 seconds GFX IDD ranged f
 Built candidate 23813cb842d277e1763b59d17dd8f790ee101743 against round 474. The opt-in prime_reuse481 flag preserves the explicit preamble, VM flush, pipeline sync and normal first-use and context-switch handling. For an eligible repeated native graphics job on VMID 1 with no preemption, it removes the forced switch flag only from the CONTEXT_CONTROL emission. A read-only count tracks commits taking this path.
 
 An offline C test of the extracted predicate, call and GFX10 packet emitter passed 1,024 flag combinations and a null-job case. The selected case emitted control word 0x80000000 instead of 0x91018003. The test expects build-dir.txt pointing at a patched build root containing amd/amdgpu. Packet selection is verified offline. This is an experiment, with no stability result yet.
+
+## Round 482 — Same-context reuse passes twelve captured frames
+
+With round 481 enabled, the isolated native graphics and compute markers passed and neither incremented the reuse counter. The subsequent 320×240 vkQuake check used graphics mask 0x003 across four arrays, WGP 11 excluded, 500 MHz and nominal 0.900 V. The first graphics submission kept normal handling. The counter reached 22 across 23 submissions, with 46 successful fence signals and zero fallbacks or signal errors. All twelve captured frames matched saved reference hashes exactly. The 30 s idle check passed.
+
+The sampled GPU current code was 69–72 with median 70 and feedback 0.925 V, versus 70–71 at idle. Peak sensor temperature was 53 C. The check used 200 ms submission spacing and can miss brief peaks. This verifies short-path correctness only. See tools/round482-pixels.csv.
