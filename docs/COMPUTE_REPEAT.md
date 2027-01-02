@@ -2107,3 +2107,7 @@ The board hung again before any uncapped or higher-resolution trial. After reboo
 Fresh 38-CU profile 4 at locked PLL7 DID 0x18 and nominal VID 0x68. The standard initialization includes a physical-ID compute survey and one userspace marker on each engine. All 19 expected locations were observed. A separate BC-250 process acknowledged and saved samples at approximately four per second. During the first 120 seconds of idle, graphics fence 2 and compute fence 19 stayed settled. Module references were zero, Linux runtime PM stayed active with zero suspended time, and peak CPU Tctl was 62.375 °C. No monitored fault or Btrfs error was observed.
 
 This control includes the initialization work. It does not isolate a completely unused device or rule out internal clock gating.
+
+## Round 438 — Two-minute idle control after Vulkan compute
+
+On the same stock profile 4 boot, all 1,344 CPU comparisons and 64 guards passed. The compute workload sampled peak CPU Tctl of 62.25 °C. For 120 seconds after compute, graphics fence 2 and compute fence 21 stayed settled, module references were zero, and runtime PM remained active with no suspended time. Remote samples showed peak idle-window CPU Tctl of 64.25 °C. No monitored fault or Btrfs error was observed. This did not reproduce either prior hang within the observed window.
