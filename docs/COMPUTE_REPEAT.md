@@ -1320,3 +1320,11 @@ Each panel requires a separate submission permit, a matching kernel counter incr
 - Seven keyboard moves produced eight matching screen inputs and 16 graphics submissions.
 - A separate temporary profile moved once, saved with F10, reopened in a second process at turn one and saved again. This took six more graphics submissions.
 - The two checks used an isolated X11 display. All 22 graphics jobs completed with no compute jobs or outstanding module references afterward. The tests do not establish long-session stability or native vkQuake compatibility.
+
+## Round 328 — Loading external neural-network weights on the 4700S
+
+The [SafeTensors adapter and Vulkan worker](../tools/mlp328/) accept a batch of up to 32 independent inputs. The shader remains the fixed FP32 two-layer ReLU network. Smaller networks are padded to the original dimensions.
+
+Two hardware submissions completed on the 4700S compute queue. The four XOR inputs returned the expected classes. The digit model classified 30 of 32 distinct examples correctly. All 328 requested raw output scores matched a separate software Vulkan reference exactly. Each GPU submission also passed the internal scalar check of 1,344 hidden and output values, unchanged input checks and 64 guard checks. Kernel counters recorded two compute jobs and no graphics jobs during validation.
+
+The offline adapter rejected 14 malformed or unsupported model and input examples. These results cover the two tested model files. They do not establish support for arbitrary models.
