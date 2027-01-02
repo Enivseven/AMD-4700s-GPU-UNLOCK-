@@ -2397,3 +2397,9 @@ The round 474 module passed a timed 300.007639 s on the physical 1002:13fd devic
 - The privilege timestamp expired after successful workload exit. Only the readback and idle checks were resumed. Memory returned to baseline, references returned to zero, and 30 s idle passed. The remote witness matched all 13,476 local monitor records after removing receipt times. See tools/round476-timed.csv and tools/round476-diodes.csv. Their time origin is the second checkpoint acknowledgement, slightly before timed dispatches begin.
 
 This validates the stock compute configuration and earlier native graphics smoke check. No real stall or VM fault was injected. The timer recheck was tested with simulated failures. The historical higher-clock hangs and sustained 3D stability remain unproven.
+
+## Round 477 — Uncapped vkQuake check at 320×240
+
+The patched module ran vkQuake E1M1 in Xvfb on the 0x003 graphics mask (eight eligible CUs across four arrays, WGP 11 excluded). Stock clock and VID before and after. Removed host_maxfps and the supervisor pacing delay, with VSync off and render scale 1 verified at presentation. The scene includes a brief forward movement and camera rotation. The supervisor still checks every submission synchronously.
+
+3,536 presentations over 5.050 s gave 699.95 FPS across 3,535 intervals. The median was 1.382 ms and p99 was 2.166 ms. All 3,554 submissions completed with 7,108 successful signals and zero fallbacks or signal errors. Peak Tctl 66.75 C, peak GPU diode 53.25 C. The 30 s idle check passed. This measures application presentations without pixel capture, not monitor refresh or a full playthrough. See tools/round477-320.csv.
