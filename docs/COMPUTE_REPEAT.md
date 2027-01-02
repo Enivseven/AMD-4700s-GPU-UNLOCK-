@@ -2444,3 +2444,14 @@ An offline C test of the extracted predicate, call and GFX10 packet emitter pass
 With round 481 enabled, the isolated native graphics and compute markers passed and neither incremented the reuse counter. The subsequent 320×240 vkQuake check used graphics mask 0x003 across four arrays, WGP 11 excluded, 500 MHz and nominal 0.900 V. The first graphics submission kept normal handling. The counter reached 22 across 23 submissions, with 46 successful fence signals and zero fallbacks or signal errors. All twelve captured frames matched saved reference hashes exactly. The 30 s idle check passed.
 
 The sampled GPU current code was 69–72 with median 70 and feedback 0.925 V, versus 70–71 at idle. Peak sensor temperature was 53 C. The check used 200 ms submission spacing and can miss brief peaks. This verifies short-path correctness only. See tools/round482-pixels.csv.
+
+## Round 483 — Short uncapped graphics and rail comparison
+
+Stock round 481, eight eligible graphics CUs, 60 FPS pacing removed, immediate presentation, rotating E1M1 camera with one checked submission in flight. The 320×240 and 1280×720 checks ran for about five seconds each. Both passed 30 s idle and post-run checks. The reuse counter increased by 3,558 of 3,559 submissions at 320×240 and 703 of 704 at 720p. No fallback or signal error was observed.
+
+| Size | FPS | 1% low FPS | Median / peak GPU IDD | Median / peak relative proxy | Hottest diode |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 320×240 | 700.92 | 430.52 | 71 / 82 | 1.014 / 1.171 | 53.25 C |
+| 1280×720 | 133.07 | 99.42 | 78 / 88 | 1.114 / 1.257 | 52.75 C |
+
+Current comparisons and diode peaks use 201 samples between first and last presentation per run. The reference is GPU IDD 70 at 0.925 V feedback. Ratios assume proportional current. No amps or MOSFET temperature calibration is available. The 1% low is 1000 divided by the mean of the slowest 1% of intervals in milliseconds. The tools/round483-rails files also include setup and cleanup.
