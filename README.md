@@ -4,7 +4,7 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
-**The 4700S GPU rendered vkQuake gameplay in The Slipgate Complex.** A scripted walk completed 23 graphics submissions and produced 12 distinct frames. Eleven matched the BC-250 byte for byte. Two earlier level tests hung the board. Sustained stability remains unverified. [Results and limitations](docs/COMPUTE_REPEAT.md#round-378--native-vkquake-level-and-movement-on-the-4700s)
+**The 4700S GPU completed 360 vkQuake gameplay frames and 570 graphics submissions in The Slipgate Complex.** The paced 320×240 test averaged 13.45 FPS under a 15 FPS cap. This experimental build still needs longer testing. Two earlier level tests hung the board. [Gameplay results](docs/COMPUTE_REPEAT.md#round-380--360-gameplay-frames-on-the-4700s) · [Cross-board comparison](docs/COMPUTE_REPEAT.md#round-378--native-vkquake-level-and-movement-on-the-4700s)
 
 ![vkQuake on the 4700S GPU](docs/quake378-start.png)
 

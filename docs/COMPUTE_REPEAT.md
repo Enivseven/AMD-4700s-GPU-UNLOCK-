@@ -1614,3 +1614,11 @@ On an isolated X display, the test pressed and released W, A and S through XTest
 | 32 | S | 424.0 | −296.8 |
 
 Graphics progress advanced from 24 to 140 jobs. The compute counter stayed at 1. Both runs passed closing fence, kernel log and module reference checks. These tests used a 35 ms delay before each permit after the first five submissions. They do not measure unrestricted game speed or long-session stability.
+
+## Round 380 — 360 gameplay frames on the 4700S
+
+The isolated X11 run completed **360 vkQuake gameplay frames and 570 fenced graphics submissions**. All 17 sampled images had distinct SHA-256 hashes. The input sequence included movement, turning, jumping and firing. The driver reported 710 total graphics jobs at exit, up from 140, with processed and written fences equal to the target. No GPU fault, reset or outstanding module reference appeared in the closing checks.
+
+![The Slipgate Complex on the 4700S at frame 60](quake380.png)
+
+The measured rate was 13.45 gameplay frames per second between the first and last frame reports at 320×240. This includes capture overhead, a 15 FPS game cap and a 35 ms wait before each permit after the first five submissions. It does not establish uncapped throughput, long-session stability or reliable operation on other levels.
