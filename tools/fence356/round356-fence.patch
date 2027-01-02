@@ -1,0 +1,64 @@
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_fence.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_fence.c
+@@ -42,6 +42,7 @@
+ #include "amdgpu_reset.h"
+ #include "compute122.h"
+ #include "native317.h"
++#include "native356.h"
+ 
+ /*
+  * Cast helper
+@@ -84,7 +85,7 @@
+ 	u32 seq = 0;
+ 
+ 	if (drv->cpu_addr)
+-		seq = le32_to_cpu(*drv->cpu_addr);
++		seq = le32_to_cpu(READ_ONCE(*drv->cpu_addr));
+ 	else
+ 		seq = atomic_read(&drv->last_seq);
+ 
+@@ -228,7 +229,26 @@
+ 	do {
+ 		last_seq = atomic_read(&ring->fence_drv.last_seq);
+ 		seq = amdgpu_fence_read(ring);
+-
++		if (unlikely(native199_binding(adev)) &&
++		    adev->pdev->device == 0x13fd &&
++		    (ring == &adev->gfx.gfx_ring[0] ||
++		     ring == &adev->gfx.compute_ring[0]) &&
++		    !native356_in_window(last_seq, seq, READ_ONCE(drv->sync_seq))) {
++			u32 emitted;
++
++			/* Resample before rejecting. A concurrent consumer that
++			 * moved last_seq will force a retry via cmpxchg below.
++			 */
++			seq = amdgpu_fence_read(ring);
++			emitted = READ_ONCE(drv->sync_seq);
++			if (!native356_in_window(last_seq, seq, emitted)) {
++				if (atomic_read(&drv->last_seq) == last_seq)
++					dev_warn_ratelimited(adev->dev,
++						"4700S prime: ignoring fence sample ring=%s last=%u wb=%u emitted=%u\n",
++						ring->name, last_seq, seq, emitted);
++				seq = last_seq;
++			}
++		}
+ 	} while (atomic_cmpxchg(&drv->last_seq, last_seq, seq) != last_seq);
+ 
+ 	if (timer_delete(&ring->fence_drv.fallback_timer) &&
+--- /dev/null
++++ b/drivers/gpu/drm/amd/amdgpu/native356.h
+@@ -0,0 +1,14 @@
++/* SPDX-License-Identifier: MIT */
++#ifndef AMDGPU_NATIVE356_H
++#define AMDGPU_NATIVE356_H
++
++/* Polling fences also consume sequence numbers. Use serial arithmetic
++ * rather than assuming a fixed ratio of fences to scheduler slots.
++ */
++static inline bool native356_in_window(u32 last, u32 sample, u32 emitted)
++{
++	u32 span = emitted - last;
++
++	return span < 0x80000000U && sample - last <= span;
++}
++#endif

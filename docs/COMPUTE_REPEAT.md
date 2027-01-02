@@ -1488,3 +1488,11 @@ The BC-250 ran four 120-frame WoodenEye sequences with scripted movement, a jump
 On the 4700S the same [ordered capture library](../tools/present355/) passed the existing six-frame movement check with zero retries. All 663,552 captured bytes matched the independent reference, and all six graphics jobs completed. The permit-to-capture interval was 2–3 ms compared with 22 ms under the previous fixed-delay check. The 200 ms minimum pacing remains. This timing is not game FPS.
 
 This resolves a measurement ambiguity for future runs. It cannot explain the earlier GPU fault or establish sustained rendering on the 4700S. The reference runs used a deterministic game clock and the target retained its six-frame limit.
+
+## Round 356 — Checking fence progress before releasing work
+
+The experimental native graphics and compute rings now resample writeback values outside the interval from the last processed sequence to the latest issued sequence. If the second sample is still outside that interval, the consumer leaves the outstanding slots alone and reports a rate-limited warning. The check handles 32-bit wraparound and retries if a concurrent consumer advances the sequence.
+
+The module built locally and stayed unloaded. The extracted fence processing function passed 4,480 simulated ring cases plus checks for a transient bad sample, a competing consumer and an ambiguous sequence interval. The patch also reapplied cleanly to the preceding source.
+
+The archived stall with 48 issued and 47 written and processed is inside the allowed interval. There is no evidence that a bad writeback caused the observed page faults. This change protects against false completion and cannot make an unfinished job complete. No faulting workload was repeated.
