@@ -2260,3 +2260,9 @@ After reboot both Btrfs mounts were writable, device error counters were zero an
 The 4700S requested compute mask 0x003 per array with WGP 11 excluded. Q3 readback confirmed locked PLL7 DID 0x18 and VID 0x68 before and after the single dispatch. All 262,144 output words, input data, controls and 190 guards passed. The compute fence progressed from 19 to 21. Sampled CPU Tctl peaked at 59.125 °C during the instrumented client run.
 
 The board returned to 500 MHz and nominal 0.900 V. No new GPU fault or storage error was detected. Module references stayed at zero during 60 seconds of monitored idle. Remote checkpoints delay the client between Vulkan calls. This short compute check establishes neither sustained stability nor graphics correctness or VRM temperature.
+
+## Round 459 — Eight-CU Vulkan check at 600.00 MHz and nominal 0.900 V
+
+The 4700S requested compute mask 0x003 per array with WGP 11 excluded. Q3 readback confirmed locked PLL7 DID 0x14 and VID 0x68 before and after the single dispatch. All 262,144 output words, input data, controls and 190 guards passed. The compute fence progressed from 21 to 23. Sampled CPU Tctl peaked at 58.500 °C during the instrumented client run.
+
+The board returned to 500 MHz and nominal 0.900 V. No new GPU fault or storage error was detected. Module references stayed at zero during 60 seconds of monitored idle. Remote checkpoints delay the client between Vulkan calls. This short compute check establishes neither sustained stability nor graphics correctness or VRM temperature.
