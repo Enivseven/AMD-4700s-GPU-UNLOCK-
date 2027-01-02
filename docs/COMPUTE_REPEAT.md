@@ -2144,3 +2144,9 @@ The second cursor references a kernel record at 16:06:50.842 that was absent fro
 The current boot showed a stock driver discovery failure (-22), an unbound GPU and no verified GFXHUB framebuffer or expected preflight module. The first read-only Q3 readiness check returned status 0xFD. Neither the live clock nor the rail VID could be verified. No test module was loaded, no graphics work was submitted and no clock or voltage writes were attempted.
 
 Both Btrfs mounts were read-write. All five device counters remained zero, SMART counts were unchanged, and the current kernel log showed no new storage errors. The 60 FPS harness passed offline file and synthetic timing checks only. There are no measured low-CU performance or power results for this boot.
+
+## Round 442 — Capped vkQuake at 320x240, 8 graphics CUs requested
+
+The 38-CU static profile excluded WGP 11. PS, HS and NGG requested mask 0x003. This tests eligible graphics CUs, without measuring per-wave occupancy or rail power. Q3 readbacks before and after the test confirmed stock PLL7 DID 0x18 and nominal VID 0x68. The E1M1 run used a 60 FPS cap with synchronous fence checks, Xvfb and no per-frame capture.
+
+Across 300 presentation intervals the measured rate was 59.74 FPS. Frame times were 16.089 / 16.748 / 17.445 ms (minimum / median / maximum). The run completed 341 graphics submissions, with fence counter 2 → 684. CPU Tctl peaked at 66.25 °C and the final one-second median was 58.9375 °C. These readings cannot establish steady-state VRM temperature. Sampled peaks were 2.17 MiB VRAM and 131.11 MiB GTT. No new GPU fault or storage error was detected. Post-run idle checks held for 120 seconds with zero module references.
