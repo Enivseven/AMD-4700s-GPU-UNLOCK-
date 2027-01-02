@@ -41,7 +41,8 @@ if not test:
 env=dict(os.environ,Q2_LINEAR='1',Q2_SERIAL=str(r),CYAN_SUBMIT_FD=str(b.fileno()))
 p=sp.Popen(args,stdin=sp.DEVNULL,stdout=open('engine.log','wb'),stderr=sp.PIPE,pass_fds=(b.fileno(),r),env=env)
 os.close(r)
-count=frames=0
+count=frames=serial=0
+fresh=False
 ready=permitted=mask=False
 try:
  for raw in p.stderr:
@@ -49,9 +50,14 @@ try:
   if not l.startswith(('cyan227 ','CYAN245 ','SPAN371 ','DESC346 ','BACK347 ','DESC347 ','LATE254 ')):print(l,flush=True)
   if l.startswith('INIT345 reg b01c '):
    assert l=='INIT345 reg b01c 3f0003'
-   mask=True
+   assert not ready and not permitted
+   mask=fresh=True
   if l.startswith('Q2READY '):
-   assert mask and not ready and not permitted and l==f'Q2READY {count+1} {l[-1]}' and l[-1] in '01'
+   if fresh and serial and l in ("Q2READY 1 0","Q2READY 1 1"):
+    print("Renderer restarted after",count,"completed submissions",flush=True)
+    serial=0
+   fresh=False
+   assert mask and not ready and not permitted and l==f'Q2READY {serial+1} {l[-1]}' and l[-1] in '01'
    if test:assert count<900 and frames<145
    ready=True
    if l[-1]=='1':
@@ -72,9 +78,9 @@ try:
    assert ready and not permitted and l=='CYAN244 permitted graphics submit'
    permitted=True
   elif l.startswith('Q2DONE '):
-   assert permitted and l==f'Q2DONE {count+1} 0'
+   assert permitted and l==f'Q2DONE {serial+1} 0'
    if not bc:before=settled(before,1,0)
-   count+=1;ready=permitted=False
+   count+=1;serial+=1;ready=permitted=False
  assert p.wait(timeout=5)==0 and not ready and frames>0
  if test:assert frames>=115
  print('PASS384',count,frames)

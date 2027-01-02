@@ -1676,3 +1676,9 @@ The interactive launcher ran under an isolated X display on the 4700S. Yamagi se
 ![Weapon impacts in Outer Base](quake2-388.png)
 
 All 2,395 graphics submissions completed, including 1,401 frame submissions. After movement and firing, the supervisor counted 1,220 frame requests in 45.003 seconds, or 27.1 FPS at a 30 FPS cap. This measures the game loop in a stationary view at 320×240. Desktop presentation and extended gameplay remain untested. Peak sampled Tctl was 67.25 °C and the lowest sampled fan speed was 2,960 RPM. The post-run device, fence, kernel log and cooling checks passed.
+
+## Round 389 — Quake II desktop renderer restarts
+
+Two desktop sessions stopped after 10 and 91 completed submissions. In both traces, a new Vulkan initialization with the expected CU mask preceded a renderer sequence reset to 1. The supervisor still expected the preceding sequence to continue. It rejected the request before granting permission. This was an application exit and does not establish a cause for any board hang.
+
+The supervisor now keeps the total completed count separate from the renderer sequence. It accepts a reset to 1 only immediately following verified initialization with no outstanding request. Both recorded failures passed offline replay through that check. Missing initialization, invalid numbering and a duplicate outstanding request were rejected. A separate live desktop run on RADV GFX1013 reached at least 370 frame requests with audio initialized. That run did not exercise the restart, so live restart verification remains open.
