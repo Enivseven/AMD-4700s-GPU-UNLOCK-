@@ -1450,3 +1450,11 @@ All nine sampled or input image descriptors retained the same eight auxiliary wo
 Two diagnostic details mattered. RADV used global tracking with kernel-tracked local objects, so the per-set slot was inconclusive. The raw buffer descriptor stores 48 address bits. Sign-extending bit 47 for comparison with the full Mesa address corrected false range failures on both machines. No GPU addresses or commands were changed.
 
 This narrows the search to issues the recording cannot observe, including GPU mapping visibility and execution-time synchronization. Neither is established as the cause. The 4700S has yet to render this frame. The [offline validator](../tools/bindings347) checks the selected profile.
+
+## Round 348 — Preserve CPU page-table write errors
+
+The experimental driver discarded a return value from the page-table update callback. A CPU reservation wait can return an interruption before any entries in that fragment are written. The old loop could advance past the fragment and report success. No saved Quake trace establishes that this happened during a stall.
+
+The [incremental patch and host tests](../tools/vm348/) stop the native 13fd CPU walker at the first returned error, finish bookkeeping for earlier writes and preserve failed clears for retry. The SDMA path and other devices retain their existing behavior.
+
+The module linked for the running kernel and its vermagic release matched. Reapplying the patch to the baseline reproduced the built sources. Extracted control flow passed 27 simulated failures, three successful ranges and four exclusions. Changing the return to suppress the error made the test fail. The module remains unloaded. There is no new GPU execution result.

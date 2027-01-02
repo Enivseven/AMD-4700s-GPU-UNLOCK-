@@ -1,0 +1,7 @@
+# CPU page-table error handling for the experimental 4700S driver
+
+The incremental patch targets the Round 341 tree. It depends on that tree's native binding predicate and its CPU update backend. The backend writes synchronously and its commit routine always returns zero. The normal commit path includes a barrier and the existing HDP flush helper. Recheck those assumptions before rebasing.
+
+The page-table walker previously discarded the callback result. In this tree the CPU callback can fail before the first write of a fragment when a reservation wait is interrupted. The native 13fd CPU path now returns the error before advancing the fragment cursor. Earlier CPU writes may have replaced child tables, so the existing commit, TLB bookkeeping and deferred table release run before the range returns the error. This does not roll back earlier writes. Failed clears return to the pending list. Command submission checks the VM update result. The separate eager GEM VA helper retains its existing deferred retry behavior.
+
+Run `python3 -I test.py /path/to/patched/amdgpu` against a trusted source tree. The test compiles extracted control flow with a host C compiler. It substitutes ordinary functions for hardware operations, lists and synchronization. It checks nine possible failure positions with three error codes, three success cases and four device/backend exclusions. It cannot test kernel locking, real fence ordering, hardware page visibility or game stability.
