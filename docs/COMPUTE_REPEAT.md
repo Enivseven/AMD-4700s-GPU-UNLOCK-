@@ -1920,3 +1920,11 @@ Static profile 0xD excluded WGPs 1, 11 and 16. Q3 confirmed locked 500 MHz and n
 Mesa checked the 34-CU topology. PS and HS fields matched the requested 0x00F graphics mask and all 24 NGG calculations matched with zero late allocation. All 23 vkQuake submissions completed, including submission 6. All 12 indexed captures matched the BC-250 references. No GPU page faults appeared in the test window. Graphics and compute fences finished at 48 and 19, with zero outstanding references. Peak sampled CPU Tctl was 67.75 °C and minimum fan speed was 3,000 RPM.
 
 Tests A and B both passed with slot 0 available across all four shader arrays. Graphics eligibility is verified, while physical wave IDs were measured only for compute. Neither result establishes the maximum combined graphics count. Tests C and D remain pending.
+
+## Round 415 — WGP 11 profile reproduces the submission 6 fault
+
+Test C used static profile 0xB to exclude WGPs 1, 6 and 16. Stock Q3 readings before and after initialization confirmed locked 500 MHz and nominal 0.900 V. Indexed readback and all 1,920 sums and guards passed. Physical compute IDs covered exactly the expected 17 WGPs (SE0 0x03050305, SE1 0x03050307), including WGP 11 in SE1/SA0.
+
+Mesa confirmed 34 CUs. PS and HS fields matched the requested 0x00F graphics mask and all 24 NGG calculations matched with zero late allocation. With slot 0 available everywhere and only WGP 11 eligible in slot 1, vkQuake submissions 1–5 completed. Submission 6 returned -4 (device lost). GFXHUB recorded VMID 3 TCP faults with status 0x0030113D. Graphics fence 14 remained outstanding at 13, compute was at 19, the driver blocked further work and one module reference remained. Testing stopped without a live retry or forced unload. Peak sampled CPU Tctl was 69.75 °C and minimum fan speed was 3,000 RPM.
+
+The same mixed-slot workload passed profiles A and B. WGP 11 is the first isolated candidate associated with this failure. This does not distinguish a silicon fault from a graphics configuration or routing issue. Test D and combined verification are pending.
