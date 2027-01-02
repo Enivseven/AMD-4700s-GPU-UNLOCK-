@@ -1480,3 +1480,11 @@ The [optional Mesa policy](../tools/split352/) narrowed the pixel shader mask fr
 The BC-250 rendered the Slipgate Complex with both tested rendering configurations under the split policy. The two starting captures matched their respective earlier references. Both views changed after movement. The runs logged 102 and 124 permitted graphics submissions.
 
 The 4700S ran the six-frame WoodenEye movement sequence under the split policy. Its graphics preamble matched the selected split settings and the logged NGG masks were 0x3. All 663,552 captured bytes matched the reference. Graphics completion advanced by six jobs, compute counters stayed unchanged and the closing health check passed. The test does not establish physical wave placement, longer-session stability or a fix for vkQuake.
+
+## Rounds 353–355 — Ordered X11 frame verification
+
+The BC-250 ran four 120-frame WoodenEye sequences with scripted movement, a jump input and the FPS overlay. All 120 image hashes and draw signatures matched at corresponding positions across all four runs. Before explicit ordering, 232 of 240 initial checks needed another sample because the current upload and window contents had not yet been verified together. After ordering, all 240 passed on the first read.
+
+On the 4700S the same [ordered capture library](../tools/present355/) passed the existing six-frame movement check with zero retries. All 663,552 captured bytes matched the independent reference, and all six graphics jobs completed. The permit-to-capture interval was 2–3 ms compared with 22 ms under the previous fixed-delay check. The 200 ms minimum pacing remains. This timing is not game FPS.
+
+This resolves a measurement ambiguity for future runs. It cannot explain the earlier GPU fault or establish sustained rendering on the 4700S. The reference runs used a deterministic game clock and the target retained its six-frame limit.
