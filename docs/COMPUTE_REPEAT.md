@@ -1868,3 +1868,18 @@ The [separate diagnostic patch and checker](../tools/slot408/) apply only local 
 ## Round 409 — Offline placement-check validation
 
 An offline fixture assembled from archived control logs caught a false positive where a case-insensitive kernel bug check matched the end of the word debug. The corrected audit requires a word boundary. It accepted a synthetic 19-location fixture and rejected three alterations covering a forbidden raw ID, a bad register readback and a guard change. These are parser tests only.
+
+## Round 410 — Hardware-ID proof of a single static exclusion
+
+The pilot disabled only local slot 1 in SE0/SA0 (index 1). The active WGP bitmaps at initialization were 0x1D, 0x1F, 0x1F and 0x1F in SE-major order. After wake, indexed GC_USER_SHADER_ARRAY_CONFIG read back 0x00020000, 0, 0 and 0. Before and after Q3 readings agreed at 500 MHz locked and nominal 0.900 V.
+
+The hardware-ID shader offered one CU selection in every WGP on both engines (0x55555 each). It checked 1,920 vector additions with intact guard words and no misplaced lanes. Each bit below represents one raw (SA << 4) | WGP_ID location. The disabled location never appeared. The 32-group dispatch alone reached all 19 remaining WGPs.
+
+| Workgroups | SE0 raw mask | SE1 raw mask |
+|---:|---:|---:|
+| 4 | 0x0010304 | 0x0000000 |
+| 8 | 0x0000000 | 0x1070306 |
+| 16 | 0x3060305 | 0x2030307 |
+| 32 | 0x3070305 | 0x3070307 |
+
+The compute and graphics marker windows then passed with zero outstanding references. Peak CPU Tctl across the monitored initialization was 70.625 °C. These measurements establish one static exclusion in compute. They do not establish that 38 CUs work in graphics. The four graphics candidates require distinct boot-time configurations.
