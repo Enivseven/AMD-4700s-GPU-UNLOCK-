@@ -1702,3 +1702,20 @@ The 4700S exposes two shader engines with two shader arrays each. All four array
 Mesa 26.0.3 src/amd/common/ac_gpu_info.c, set_custom_cu_en_mask, applies one graphics mask to all shader arrays and warns that a zero mask can make hardware ignore non-compute masks. Selecting one local pair cannot by itself isolate one physical WGP for a frame comparison. The graphics column stays unverified.
 
 The first six Vulkan compute selections passed, including index 05 in SE0 SA1. The updated observer checks the short per-job journal window during each test and retains the full health checks before and after. After CPU temperature pauses the pre-launch cooling target was lowered to below 63 °C. These readings are CPU Tctl only. No scaling or clock changes were made.
+
+## Round 393 — SE0 Vulkan compute selections
+
+All ten SE0 requests completed on both arrays, one requested pair per submission. Each dispatch checked 1,344 numerical results and 64 guard words. The graphics count stayed fixed at 15,826. The selected engine and pair are the driver programming, with raw location IDs from the earlier kernel captures. The Vulkan shader does not read hardware IDs.
+
+| WGP | SE | SA | Raw ID | Prior kernel CU pair | Vulkan compute | Isolated 3D | Peak CPU Tctl (°C) | Fence |
+|---:|---:|---:|---:|---|---|---|---:|---:|
+| 00 | 0 | 0 | 0 | Pass | Pass | Unverified | 74.125 | 15 |
+| 01 | 0 | 0 | 1 | Pass | Pass | Unverified | 61.875 | 17 |
+| 02 | 0 | 0 | 2 | Pass | Pass | Unverified | 62.125 | 19 |
+| 03 | 0 | 0 | 8 | Pass | Pass | Unverified | 61.5 | 21 |
+| 04 | 0 | 0 | 9 | Pass | Pass | Unverified | 61.75 | 23 |
+| 05 | 0 | 1 | 0 | Pass | Pass | Unverified | 62.75 | 25 |
+| 06 | 0 | 1 | 1 | Pass | Pass | Unverified | 62.625 | 27 |
+| 07 | 0 | 1 | 2 | Pass | Pass | Unverified | 62.25 | 29 |
+| 08 | 0 | 1 | 8 | Pass | Pass | Unverified | 62.875 | 31 |
+| 09 | 0 | 1 | 9 | Pass | Pass | Unverified | 61.375 | 33 |
