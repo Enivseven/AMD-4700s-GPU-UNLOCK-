@@ -1628,3 +1628,13 @@ The measured rate was 13.45 gameplay frames per second between the first and las
 The 4700S ran vkQuake on the desktop X display for 90 gameplay frames. The 320×240 window test disabled mouse capture and exited automatically after 135 successful graphics submissions. It averaged 13.94 FPS under the 15 FPS cap. The earlier isolated test covered keyboard movement. [Engine changes and conditions](../tools/vkquake381/)
 
 Without reloading the kernel driver, the same private Vulkan library rendered six WoodenEye frames using SDL Vulkan. All 663,552 captured bytes matched the BC-250 reference. No X11 read retry was needed. Both closing checks passed. The two programs use different rendering options and supervised submissions. These results do not imply general Vulkan compatibility.
+
+## Round 382 — 1,800 vkQuake gameplay frames on the 4700S
+
+**The Slipgate Complex ran for 1,800 gameplay frames at 27.30 FPS under a 30 FPS cap.** The 4700S completed all 2,301 graphics submissions. Each submission had a successful fence wait and a corresponding increase in driver progress. All 65 sampled 320×240 frames had distinct hashes. [Raw RGBA hashes](quake382.sha256)
+
+![Moving and firing in The Slipgate Complex on the 4700S](quake382.png)
+
+The isolated X11 test repeated keyboard movement, turning, jumping and firing. A separate 90-frame desktop window check with mouse capture disabled completed 115 submissions at 29.34 FPS. Both runs passed the closing driver checks. The desktop check counted frame reports and fences without capturing the display.
+
+The driver binary was unchanged from Round 377. Relative to Round 380, the game cap rose from 15 to 30 FPS, the wait before each permit after the first five submissions fell from 35 to 10 ms, and the isolated exit threshold rose from 360 to 1,800 frames. Measurements use the elapsed monotonic time between the first and last game frame reports. Rendering used the private buffer-based texture path and a supervised graphics queue. The earlier board hangs remain relevant. This covers about 66 seconds of one level, with sound, GPU lightmap updates and compute water warp disabled.

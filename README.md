@@ -4,9 +4,9 @@ Open research, BIOS patcher, runtime SMU wake scripts, patched `amdgpu` driver s
 
 ## Current Status (Verified on Real Hardware)
 
-**The 4700S GPU completed 360 vkQuake gameplay frames and 570 graphics submissions in The Slipgate Complex.** The paced 320×240 test averaged 13.45 FPS under a 15 FPS cap. This experimental build still needs longer testing. Two earlier level tests hung the board. [Gameplay results](docs/COMPUTE_REPEAT.md#round-380--360-gameplay-frames-on-the-4700s) · [Cross-board comparison](docs/COMPUTE_REPEAT.md#round-378--native-vkquake-level-and-movement-on-the-4700s)
+**vkQuake ran on the 4700S GPU for 1,800 gameplay frames at 27.30 FPS** in a 320×240 test capped at 30 FPS. All 2,301 graphics submissions completed. A separate 90-frame desktop run averaged 29.34 FPS. These tests used an experimental driver and a modified game. Two earlier level tests hung the board. [Test details and limits](docs/COMPUTE_REPEAT.md#round-382--1800-vkquake-gameplay-frames-on-the-4700s) · [Cross-board comparison](docs/COMPUTE_REPEAT.md#round-378--native-vkquake-level-and-movement-on-the-4700s)
 
-![vkQuake on the 4700S GPU](docs/quake378-start.png)
+![vkQuake on the 4700S GPU](docs/quake382.png)
 
 **The 4700S rendered eight textured Vulkan frames through an experimental buffer-based texture path.** All 98,304 pixels matched native rendering on the BC-250. The CPU filled the source image. Native texture sampling on the 4700S remains unresolved. [Captured frames and limitations](docs/COMPUTE_REPEAT.md#rounds-232-and-233-textured-frames-on-the-4700s)
 
