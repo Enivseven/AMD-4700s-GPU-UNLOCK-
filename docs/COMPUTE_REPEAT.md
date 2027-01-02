@@ -2354,3 +2354,9 @@ Built a separate diagnostic module for kernel 6.19.10 with build ID 0bb93d7c484f
 The previous remote filter matched “timed out” but could miss “ring … timeout” and fence fallback warnings. Both updated filters passed synthetic checks and replay of 1,186 retained kernel messages following native queue startup across five prior boots. No matching fault was found there. Some boots retained only a few messages after startup, so the replay cannot exclude a late error. The new recorder targets 25 ms during Vulkan work. This rate and the diagnostic counters still need hardware validation.
 
 The compute client requests coherent host-visible memory, issues a shader-write to host-read barrier and waits for the fence before checking results. Its 4,096 groups of 64 lanes cover the 262,144 outputs. The reviewed clock helper uses Q3 and the CLKB0 target at fixed nominal 0.900 V. Its checks bracket the workload and cannot detect a voltage transient during execution. Neither a driver race nor a hardware cause is confirmed. No new GPU workload was launched.
+
+## Round 472 — Native queue markers at stock
+
+Loaded the passive counter build 0bb93d7c484f6801989f45fa4aab5fcbfe013679 for this boot. Both queues reported flags 7 (ready, scheduler timeout disabled, completion IRQ reference held). Neither had the tracked VM fault IRQ reference. This does not establish hardware mask state or prove a missed fault.
+
+Each isolated native marker added one tracked commit, two EOP handler entries and two successful fence signals on its own queue. No timer fallback or signal error was counted. Both marker and guard checks passed, invalidation engines were distinct, and module references returned to zero through the idle check. This validates the counters on short successful jobs only.
